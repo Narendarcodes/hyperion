@@ -32,3 +32,5 @@ Rules: NHAI pages, PDFs, renders and `details.json` never enter git (see
 **AI first-pass review, exploratory, not gold** until a human freezes the gold set.
 
 Latest scored run: `reports/2026-12-04-phase-a-ai-first-pass.md`.
+
+Docs: `docs/IMPLEMENTATION-PLAN.md` (milestones M1-M10, facts.json contract, order to the deadline), `docs/EVALS.md` (tests, benchmark, eval protocol, results), `docs/CODE-REVIEW-dsh-documents.md` (review of @yadsh/dsh-documents 0.9.3).

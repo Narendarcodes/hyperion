@@ -103,3 +103,4 @@ body { font-family: var(--font-family-body); background: var(--color-background-
 .hy-compare span { color: var(--color-text-secondary); }
 .hy-compare--clauses { grid-template-columns: 1fr 1fr; }
 .hy-answer-part > .hy-chip, .hy-answer-part > span { align-self: flex-start; }
+.hy-muted { color: var(--color-text-secondary); }

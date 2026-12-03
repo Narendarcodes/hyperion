@@ -16,20 +16,23 @@ const ProjectsHome = lazy(() => import('./screens/ProjectsHome').then(m => ({def
 const ReviewDesk = lazy(() => import('./screens/ReviewDesk').then(m => ({default: m.ReviewDesk})));
 const Register = lazy(() => import('./screens/Register').then(m => ({default: m.Register})));
 const Corridor = lazy(() => import('./screens/Corridor').then(m => ({default: m.Corridor})));
+const KnowledgeBase = lazy(() => import('./screens/KnowledgeBase').then(m => ({default: m.KnowledgeBase})));
+const ModelHub = lazy(() => import('./screens/ModelHub').then(m => ({default: m.ModelHub})));
+const Settings = lazy(() => import('./screens/Settings').then(m => ({default: m.Settings})));
 const EvaluationCentre = lazy(() => import('./screens/EvaluationCentre').then(m => ({default: m.EvaluationCentre})));
 
 export type ColorMode = 'light' | 'dark' | 'system';
 
 const STEP: Record<string, string> = {
-  'knowledge-base': 'step 8',
-  'model-hub': 'step 8',
-  settings: 'step 8',
   'cross-doc-diff': 'a later "should" step',
   'audit-trail': 'a later step',
 };
 
 function Screen({route}: {route: Route}) {
   if (route.kind === 'workspace' && route.screen === 'projects') return <ProjectsHome />;
+  if (route.kind === 'workspace' && route.screen === 'knowledge-base') return <KnowledgeBase />;
+  if (route.kind === 'workspace' && route.screen === 'model-hub') return <ModelHub />;
+  if (route.kind === 'workspace' && route.screen === 'settings') return <Settings />;
   if (route.kind === 'project' && route.screen === 'review-desk') return <ReviewDesk />;
   if (route.kind === 'project' && route.screen === 'corridor') return <Corridor projectId={route.projectId} />;
   if (route.kind === 'project' && route.screen === 'register') return <Register projectId={route.projectId} />;

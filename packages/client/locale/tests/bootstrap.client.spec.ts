@@ -28,7 +28,8 @@ describe('native locale initialization', () => {
     const host = stubConfigForm<LocaleSettings>()
     try {
       const locale = new LocaleRuntime(ctx, host.scope, { languages: ['ja-JP', 'zh-Hant', 'en-US'], preference: null })
-      expect(locale.getSnapshot().active).toBe('zh')
+      // Neither ja (unregistered on a bare runtime) nor zh (not shipped) matches: English.
+      expect(locale.getSnapshot().active).toBe('en')
       expect(host.set).not.toHaveBeenCalled()
       locale.setLocale('en')
       expect(host.set).toHaveBeenCalledExactlyOnceWith('preference', 'en')
@@ -55,11 +56,11 @@ describe('native locale initialization', () => {
     const ctx = new Context()
     try {
       const locale = new LocaleRuntime(ctx, undefined, { languages: ['zh-CN'], preference: 'ja' })
-      expect(locale.getSnapshot().active).toBe('zh')
+      expect(locale.getSnapshot().active).toBe('en')
       const remove = locale.addLanguage({ id: 'ja', label: '日本語', fallback: 'en' })
       expect(locale.getSnapshot().active).toBe('ja')
       remove()
-      expect(locale.getSnapshot().active).toBe('zh')
+      expect(locale.getSnapshot().active).toBe('en')
     } finally {
       await ctx.fiber.dispose()
     }
@@ -67,7 +68,7 @@ describe('native locale initialization', () => {
 
   it('validates the preload response before reading its fields', () => {
     expect(parseLocaleBootstrap({ languages: ['en-US'], preference: null })).toEqual({ languages: ['en-US'], preference: null })
-    expect(parseLocaleBootstrap({ languages: [], preference: 'zh' }).preference).toBe('zh')
+    expect(parseLocaleBootstrap({ languages: [], preference: 'hi' }).preference).toBe('hi')
     for (const value of [null, {}, { languages: 'en', preference: null }, { languages: [42], preference: null }, { languages: [], preference: 42 }]) {
       expect(() => parseLocaleBootstrap(value)).toThrow('invalid native initialization data')
     }

@@ -29,7 +29,7 @@ async function bench() {
     'sidebar.session.row.leading': { kind: 'list', scope: 'root' },
   } } as never, () => null)
   const locale = new LocaleRuntime(ctx)
-  locale.setLocale('zh')
+  locale.setLocale('en')
   ctx.provide('locale', locale)
   locale.register(NS, { zh, en })
   await ctx.plugin({ inject: [...inject], apply }).await()
@@ -62,7 +62,7 @@ describe('viewer Session lineage', () => {
     const page = await bench()
     const view = page.marker({ forkLineage: { origin: 'fork', workspaceReadOnly: true, sourceSessionId } })
     fireEvent.pointerEnter(view.container.querySelector('span') as HTMLElement)
-    expect(view.container.textContent).toContain('分叉会话')
+    expect(view.container.textContent).toContain('Fork session')
   })
 
   it('marks a branch with the title its source Session carries', async () => {
@@ -71,6 +71,6 @@ describe('viewer Session lineage', () => {
       origin: 'fork', workspaceReadOnly: true, sourceSessionId: 'fx-source',
     } }, '上游会话')
     fireEvent.pointerEnter(view.container.querySelector('span') as HTMLElement)
-    expect(view.container.textContent).toContain('来自「上游会话」的分支')
+    expect(view.container.textContent).toContain('Forked from “上游会话”')
   })
 })

@@ -38,7 +38,7 @@ async function bench() {
   onTestFinished(() => runtime.dispose())
   const locale = new LocaleRuntime(runtime.ctx)
   locale.register(NS, { en, zh })
-  locale.setLocale('zh')
+  locale.setLocale('en')
   runtime.ctx.provide('locale', locale)
   runtime.slots.installLocale(locale)
   await runtime.declare({
@@ -79,7 +79,7 @@ describe('viewer brand registration', () => {
     expect(mark.container.querySelector('[data-shipped="brand-mark"]')).toBeNull()
     expect(mark.container.querySelector('svg')).not.toBeNull()
     expect(name.container.querySelector('[data-shipped="brand-name"]')).toBeNull()
-    expect(name.container.textContent).toContain(zh['viewer.brand'])
+    expect(name.container.textContent).toContain(en['viewer.brand'])
 
     // Both entries stay on the ledger: the viewer entry is the lower rank, the shipped entry is shadowed.
     expect(brandRanks(runtime)).toEqual({

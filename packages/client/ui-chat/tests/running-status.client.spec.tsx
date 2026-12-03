@@ -3,11 +3,11 @@
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
+import { en as commonEn } from '@deepseek-ai/dsh-client-locale/src/locales/en.ts'
 import { RunningStatus } from '../src/client/chat/RunningStatus.tsx'
-import { zh } from '../src/client/locale.ts'
+import { en } from '../src/client/locale.ts'
 
-const t = makeTranslate(zh, commonZh)
+const t = makeTranslate(en, commonEn)
 
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(5_000) })
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
@@ -26,14 +26,14 @@ function statusHarness(startTime?: number) {
 describe('RunningStatus', () => {
   it('waits for an open Turn start before allocating its clock', () => {
     const view = statusHarness()
-    expect(view.content()?.textContent).toBe('深度求索中')
+    expect(view.content()?.textContent).toBe('Deep diving')
     expect(vi.getTimerCount()).toBe(0)
     view.set(1_000)
     expect(view.content()?.textContent).toMatch(/^深度求索中，用时 \d+秒 ···$/)
     expect(view.content()?.querySelectorAll('[data-shimmer="true"]')).toHaveLength(1)
     expect(vi.getTimerCount()).toBe(1)
     view.set()
-    expect(view.content()?.textContent).toBe('深度求索中')
+    expect(view.content()?.textContent).toBe('Deep diving')
     expect(vi.getTimerCount()).toBe(0)
   })
 
@@ -54,7 +54,7 @@ describe('RunningStatus', () => {
     expect(content?.textContent).toMatch(/^深度求索中，用时 \d+秒 ···$/)
     expect(content?.textContent).not.toBe(nextTurnText)
     expect(view.getByRole('status')).toBe(status)
-    expect(status.textContent).toBe('深度求索中')
+    expect(status.textContent).toBe('Deep diving')
     view.unmount()
     expect(vi.getTimerCount()).toBe(0)
   })
@@ -70,13 +70,13 @@ describe('RunningStatus', () => {
 
   it('freezes the duration while paused and resumes from the Turn start', () => {
     const view = statusHarness(1_000)
-    expect(view.content()?.textContent).toBe('深度求索中，用时 4秒 ···')
+    expect(view.content()?.textContent).toBe('Deep diving for 4秒 ···')
     view.set(1_000, true)
     expect(vi.getTimerCount()).toBe(0)
     act(() => { vi.advanceTimersByTime(5_000) })
-    expect(view.content()?.textContent).toBe('深度求索中，用时 4秒 ···')
+    expect(view.content()?.textContent).toBe('Deep diving for 4秒 ···')
     view.set(1_000)
-    expect(view.content()?.textContent).toBe('深度求索中，用时 9秒 ···')
+    expect(view.content()?.textContent).toBe('Deep diving for 9秒 ···')
     expect(vi.getTimerCount()).toBe(1)
   })
 })

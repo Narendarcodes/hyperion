@@ -14,12 +14,12 @@ import {findSampleProject} from './sample';
 // Route-level code splitting: each screen is its own chunk.
 const ProjectsHome = lazy(() => import('./screens/ProjectsHome').then(m => ({default: m.ProjectsHome})));
 const ReviewDesk = lazy(() => import('./screens/ReviewDesk').then(m => ({default: m.ReviewDesk})));
+const Register = lazy(() => import('./screens/Register').then(m => ({default: m.Register})));
 const EvaluationCentre = lazy(() => import('./screens/EvaluationCentre').then(m => ({default: m.EvaluationCentre})));
 
 export type ColorMode = 'light' | 'dark' | 'system';
 
 const STEP: Record<string, string> = {
-  register: 'step 4',
   corridor: 'step 6',
   'knowledge-base': 'step 8',
   'model-hub': 'step 8',
@@ -31,6 +31,7 @@ const STEP: Record<string, string> = {
 function Screen({route}: {route: Route}) {
   if (route.kind === 'workspace' && route.screen === 'projects') return <ProjectsHome />;
   if (route.kind === 'project' && route.screen === 'review-desk') return <ReviewDesk />;
+  if (route.kind === 'project' && route.screen === 'register') return <Register projectId={route.projectId} />;
   if (route.kind === 'project' && route.screen === 'evaluation-centre') return <EvaluationCentre projectId={route.projectId} />;
   return <StubScreen title={screenLabel(route)} step={STEP[route.screen] ?? 'a later step'} />;
 }

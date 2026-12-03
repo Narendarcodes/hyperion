@@ -55,3 +55,22 @@ body { font-family: var(--font-family-body); background: var(--color-background-
 .hy-matrix tbody th { font-weight: 500; }
 .hy-decision { display: flex; flex-direction: column; gap: 4px; padding-block: 8px; border-bottom: 1px solid var(--color-border); }
 .hy-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Register print / PDF export (browser print-to-PDF). */
+.hy-print-only { display: none; }
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  body > #root { display: none !important; }
+  .hy-print-only { display: block; color: #000; background: #fff; font: 10pt/1.35 var(--font-family-body, sans-serif); }
+  .hy-print-only h1 { font-size: 14pt; margin: 0 0 4px; }
+  .hy-print-only p { margin: 0 0 8px; font-weight: 600; }
+  .hy-print-only table { width: 100%; border-collapse: collapse; }
+  .hy-print-only th, .hy-print-only td { border: 1px solid #999; padding: 3px 5px; text-align: left; vertical-align: top; }
+  .hy-print-only thead { display: table-header-group; }
+  .hy-print-only tr { break-inside: avoid; }
+  .hy-print-watermark {
+    position: fixed; top: 45%; left: 0; right: 0; text-align: center; transform: rotate(-20deg);
+    font-size: 40pt; font-weight: 700; color: rgba(180, 83, 9, 0.14); pointer-events: none; z-index: 0;
+  }
+}
+@media print { html, body { background: #fff !important; } .hy-print-only td:nth-child(-n+2) { white-space: nowrap; } }

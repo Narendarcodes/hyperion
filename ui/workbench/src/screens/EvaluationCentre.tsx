@@ -9,6 +9,7 @@ import {Step, Stepper} from '@astryxdesign/core/Stepper';
 import {Text} from '@astryxdesign/core/Text';
 import {VStack} from '@astryxdesign/core/VStack';
 import {EvidenceChips, SampleLabel} from '../evidence/EvidenceChip';
+import {SEVERITY_VARIANT} from '../evidence/severity';
 import {hrefFor} from '../routes';
 import {
   SAMPLE_CHECKS,
@@ -17,7 +18,6 @@ import {
   countable,
   findSampleProject,
   sampleFindingsFor,
-  type FindingSeverity,
   type SampleFinding,
 } from '../sample';
 
@@ -26,13 +26,6 @@ import {
  * STATIC PLACEHOLDER DATA ONLY, labelled Sample / UNVERIFIED. Unsourced findings are shown
  * with an UNVERIFIED chip but excluded from every count (owner requirement 2).
  */
-export const SEVERITY_VARIANT: Record<FindingSeverity, 'error' | 'warning' | 'info' | 'neutral'> = {
-  Critical: 'error',
-  Major: 'warning',
-  Minor: 'info',
-  Advisory: 'neutral',
-};
-
 function ReadinessRing({value}: {value: number}) {
   const r = 42;
   const c = 2 * Math.PI * r;

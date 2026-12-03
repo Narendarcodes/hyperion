@@ -5,6 +5,9 @@ export const en = {
   'close': 'Close',
   'copy': 'Copy',
   'copied': 'Copied',
+  'codeBlock.title': 'Code block',
+  'codeBlock.wrap': 'Wrap lines',
+  'codeBlock.unwrap': 'Do not wrap lines',
   'copy.failed': 'Copy failed',
   'copy.value': 'Copy value',
   'copy.json': 'Copy JSON',
@@ -29,17 +32,16 @@ export const en = {
   'expand': 'Expand',
   'back': 'Back',
   'brand.localBuild': 'HYPERION',
+  'workspace.defaultName': 'Default workspace',
   'unknown': 'Unknown',
   'none': 'None',
   'truncated': 'Truncated',
-  'json.collapseNode': 'Collapse JSON node',
-  'json.expandNode': 'Expand JSON node',
   'json.label': 'JSON',
   'markdown.footnotes': 'Footnotes',
   'markdown.truncatedCharacters': '… truncated at {total} characters',
   'number.thousand': '{value}K',
   'number.million': '{value}M',
-}
+} satisfies Record<string, string>
 
 /** The common vocabulary key union (en is the key-set source of truth). */
 export type CommonKey = keyof typeof en

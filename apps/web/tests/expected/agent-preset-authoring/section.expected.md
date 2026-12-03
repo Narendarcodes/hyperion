@@ -1,67 +1,47 @@
-- dialog "Settings":
+- dialog "设置":
+  - text: 设置
   - navigation:
-    - text: Settings
-    - button "General":
-      - img
-      - text: General
-    - button "Models":
-      - img
-      - text: Models
-    - button "Plugins":
-      - img
-      - text: Plugins
-    - button "Agent presets":
-      - img
-      - text: Agent presets
-  - button "Open configuration file"
-  - button "Close":
-    - img
-    - text: Close
-  - heading "Agent presets" [level=2]
-  - paragraph: A preset is the plugin composition one session's agent runs — its tools, prompt, and capabilities. Duplicate an existing one and make it yours, or let the agent draft one for you in Creator mode.
-  - heading "Built-in" [level=3]
+    - button "通用设置"
+    - button "模型"
+    - button "内置插件"
+    - button "Agent 预设"
+  - button "打开配置文件"
+  - button "关闭"
+  - heading "Agent 预设" [level=2]
+  - paragraph: 选择 Agent 的工具和工作方式。日常任务用「标准模式」，扩展 DSH 的能力用「创造模式」。
+  - heading "内置" [level=3]
   - list:
     - listitem:
-      - 'button "In use: Standard mode" [disabled] [pressed]':
-        - text: Standard mode Built-in In use Full coding agent with file editing, shell, file and web search, skills, planning, goals, subagents, and workflows.
+      - 'button "新任务默认: 标准模式" [disabled] [pressed]':
+        - text: 标准模式 新任务默认
         - code: standard
-      - 'button "View: Standard mode"':
-        - img
-        - text: View
-      - 'button "Duplicate: Standard mode"':
-        - img
-        - text: Duplicate
+        - text: 处理代码、文件和资料，适合大多数任务。Agent 会按需使用检索、编辑和终端等工具。
+      - 'button "模式说明: 标准模式"': 模式说明
+      - 'button "如何使用: 标准模式"': 如何使用
+      - 'button "查看配置: 标准模式"': 查看配置
     - listitem:
-      - 'button "Set as default: PTC mode"':
-        - text: PTC mode Built-in Full coding agent without the workflow tool; other tools are exposed through the PTC mode SDK so the model can combine multi-step operations in one TypeScript program.
+      - 'button "设为新任务默认: PTC 模式"':
+        - text: PTC 模式 内置
         - code: ptc
-      - 'button "View: PTC mode"':
-        - img
-        - text: View
-      - 'button "Duplicate: PTC mode"':
-        - img
-        - text: Duplicate
+        - text: 包含标准模式的所有能力，更适合批量调用工具，并对结果进行筛选、整理、去重、统计或汇总的任务。
+      - 'button "模式说明: PTC 模式"': 模式说明
+      - 'button "如何使用: PTC 模式"': 如何使用
+      - 'button "查看配置: PTC 模式"': 查看配置
     - listitem:
-      - 'button "Set as default: Minimal mode"':
-        - text: Minimal mode Built-in Two-tool coding agent with persistent bash and str_replace_editor.
+      - 'button "设为新任务默认: 极简模式"':
+        - text: 极简模式 内置
         - code: minimal
-      - 'button "View: Minimal mode"':
-        - img
-        - text: View
-      - 'button "Duplicate: Minimal mode"':
-        - img
-        - text: Duplicate
+        - text: Agent 使用终端和图片读取工具，并支持上下文压缩，适合测试和对比其基础表现。
+      - 'button "模式说明: 极简模式"': 模式说明
+      - 'button "如何使用: 极简模式"': 如何使用
+      - 'button "查看配置: 极简模式"': 查看配置
     - listitem:
-      - 'button "Set as default: Creator mode"':
-        - text: Creator mode Built-in Built for creating custom agent presets, with all Standard mode capabilities plus runtime inspection, plugin experiments, and preset-authoring guidance.
+      - 'button "设为新任务默认: 创造模式"':
+        - text: 创造模式 内置
         - code: cordis
-      - 'button "View: Creator mode"':
-        - img
-        - text: View
-      - 'button "Duplicate: Creator mode"':
-        - img
-        - text: Duplicate
-  - heading "Custom" [level=3]
-  - button "Draft a custom preset with Creator mode":
-    - img
-    - text: Draft a custom preset with Creator mode
+        - text: 用对话定制 DSH：让 Agent 编写插件，添加新功能或界面；也能组合工具和提示词，创建自己的模式。
+      - 'button "模式说明: 创造模式"': 模式说明
+      - 'button "如何使用: 创造模式"': 如何使用
+      - 'button "查看配置: 创造模式"': 查看配置
+  - heading "自定义" [level=3]
+  - button "让 Agent 帮我创建预设模式"

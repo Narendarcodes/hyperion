@@ -205,8 +205,8 @@ function invalidLeafMutations(
 function replaceAtPath(value: SessionFormatJsonValue, path: string, replacement: SessionFormatJsonValue): SessionFormatJsonValue {
   const copy = structuredClone(value)
   const keys = path.split('.')
-  let current = copy as unknown as Record<string, SessionFormatJsonValue>
-  for (const key of keys.slice(0, -1)) current = current[key] as unknown as Record<string, SessionFormatJsonValue>
+  let current = copy as Record<string, SessionFormatJsonValue>
+  for (const key of keys.slice(0, -1)) current = current[key] as Record<string, SessionFormatJsonValue>
   current[keys.at(-1) as string] = replacement
   return copy
 }
@@ -215,10 +215,13 @@ describe('released event and payload inventory', () => {
   it('has an executable valid fixture for every frozen released-v0 event type', () => {
     expect(Object.keys(validPayloads).sort()).toEqual([...RELEASED_V0_EVENT_TYPES].sort())
     expect(RELEASED_V0_EVENT_TYPES).toHaveLength(51)
-    expect(RELEASED_V0_EVENT_TYPES
-      .filter(type => type !== 'assistant/chunk')
-      .every(type => KNOWN_SESSION_EVENT_TYPES.has(type))).toBe(true)
-    expect(KNOWN_SESSION_EVENT_TYPES.has('assistant/chunk')).toBe(false)
+    expect(RELEASED_V0_EVENT_TYPES.filter(type => !KNOWN_SESSION_EVENT_TYPES.has(type))).toEqual([
+      'assistant/chunk',
+      'tool/code-dispatch',
+      'tool/code-dispatch-start',
+    ])
+    expect(KNOWN_SESSION_EVENT_TYPES.has('tool/ptc-dispatch')).toBe(true)
+    expect(KNOWN_SESSION_EVENT_TYPES.has('tool/ptc-dispatch-start')).toBe(true)
     for (const [type, data] of Object.entries(validPayloads)) {
       expect(() => { assertPayload(type, data) }, type).not.toThrow()
     }
@@ -366,7 +369,7 @@ describe('released event and payload inventory', () => {
     }) }).toThrow(/unknown historical event/)
   })
 
-  it('permits empty Assistant provenance only under the released-v1 policy', () => {
+  it('permits empty Assistant source-event references only under the released-v1 policy', () => {
     const assistant = {
       type: 'assistant/message', seq: 1, time: 2, data: {},
       sourceEventSeqs: [], surfaceOp: 'append',
@@ -374,7 +377,7 @@ describe('released event and payload inventory', () => {
     expect(() => { assertReleasedSurfaceMetadata(assistant, 1, assistant.type, 'allow-empty-assistant') })
       .not.toThrow()
     expect(() => { assertReleasedSurfaceMetadata(assistant, 1, assistant.type, 'forbid-assistant') })
-      .toThrow(/obsolete chunk provenance/)
+      .toThrow(/obsolete chunk references/)
   })
 
   it('keeps capturedFormatVersion v1-only inside session-reference sources', () => {
@@ -393,6 +396,32 @@ describe('released event and payload inventory', () => {
     expect(() => restoreV0ToV1(v0Header, [event]))
       .toThrow(/capturedFormatVersion/)
     expect(restoreV1(v1Header, [event]).events).toEqual([event])
+  })
+
+  const descriptor = (data: SessionFormatJsonValue) => ({ type: 'subagent/descriptor', seq: 0, time: 1, data })
+
+  it.each([
+    { version: 1, provider: 'spawn', label: 'old child' },
+    { version: 1, provider: 'p', label: '', agentProvider: 'p', persona: 'x', toolFilter: { allow: ['read'] } },
+    { version: 2, mode: 'one-shot', provider: 'p', label: 'child' },
+    { version: 2, mode: 'continuable', provider: 'p', label: 'child', agentProvider: 'p', agentModel: 'm' },
+    { version: 2, mode: 'continuable', provider: 'p', label: '', agentModel: 'm', toolFilter: { deny: [''] } },
+    { version: 3, mode: 'continuable', provider: 'p', label: 'child', agentReasoningEffort: 'high' },
+  ])('migrates format v0 subagent descriptor %j unchanged', (data) => {
+    expect(restoreV0ToV1(v0Header, [descriptor(data)]).events).toEqual([descriptor(data)])
+  })
+
+  it.each([
+    [{ version: 1, mode: 'continuable', provider: 'p', label: 'child' }, 'unexpected member "mode"'],
+    [{ version: 1, provider: 'p' }, 'lacks required member "label"'],
+    [{ version: 1, provider: 'p', label: 'child', agentReasoningEffort: 'high' }, 'unexpected member "agentReasoningEffort"'],
+    [{ version: 2, mode: 'continuable', provider: 'p', label: 'child', agentReasoningEffort: 'high' }, 'unexpected member "agentReasoningEffort"'],
+    [{ version: 2, mode: 'one-shot', provider: 'p', persona: 'x' }, 'unexpected member "persona"'],
+    [{ version: 3, mode: 'continuable', provider: 'p', label: 'child', agentModel: 'm' }, 'agentProvider and agentModel must be paired'],
+  ])('refuses format v0 subagent descriptor %j as malformed', (data, message) => {
+    const restore = () => restoreV0ToV1(v0Header, [descriptor(data)])
+    expect(restore).toThrow(message)
+    expect(restore).not.toThrow(/unsupported descriptor version/)
   })
 
   it('accepts every released nested union variant and optional member', () => {
@@ -781,6 +810,31 @@ describe('released event and payload inventory', () => {
     ]
     for (const [index, [type, data]] of cases.entries()) {
       expect(() => { assertPayload(type, data) }, `${type}-${index}`).toThrow()
+    }
+  })
+
+  it('pins the released-log instant profile at its bounds and against every non-canonical spelling', () => {
+    // This migration reads released logs, so the accepted set is a compatibility
+    // promise: the four-digit-year bounds stay readable and each spelling that a
+    // regular expression alone would admit stays refused.
+    for (const acceptedAt of ['0001-01-01T00:00:00.000Z', '9999-12-31T23:59:59.999Z']) {
+      expect(
+        () => { assertPayload('schedule/change', { version: 1, operation: 'dispatch', id: 'x', acceptedAt }) },
+        acceptedAt,
+      ).not.toThrow()
+    }
+    for (const acceptedAt of [
+      '0000-01-01T00:00:00.000Z',
+      '2026-02-30T00:00:00.000Z',
+      '2026-08-31T00:00:00.0000Z',
+      '2026-08-31T00:00:00.000+00:00',
+      ' 2026-08-31T00:00:00.000Z',
+      '2026-08-31T00:00:00.000Z ',
+    ]) {
+      expect(
+        () => { assertPayload('schedule/change', { version: 1, operation: 'dispatch', id: 'x', acceptedAt }) },
+        acceptedAt,
+      ).toThrow(/must be a canonical UTC instant/)
     }
   })
 })

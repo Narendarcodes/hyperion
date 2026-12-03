@@ -1,187 +1,85 @@
-/** Locale bundles for the plugin configuration section and its plugin cards. */
+/** Locale bundles for the built-in plugins settings section. */
 
-/** Locale keys these surfaces render. */
-export type PluginsSettingsLocaleKey =
-  | 'nav' | 'title' | 'intro' | 'tabs' | 'configurableTab' | 'empty'
-  | 'overridden' | 'reset' | 'readOnly' | 'expand' | 'collapse'
-  | 'save' | 'saving' | 'discard' | 'unsaved' | 'saveFailed' | 'invalidNumber'
-  | 'bashTitle' | 'bashDescription' | 'bashTimeoutMs' | 'bashTimeoutMsHint'
-  | 'bashMaxOutputBytes' | 'bashMaxOutputBytesHint'
-  | 'agentLoopTitle' | 'agentLoopDescription' | 'agentLoopMaxParallel' | 'agentLoopMaxParallelHint'
-  | 'webSearchTitle' | 'webSearchDescription'
-  | 'webSearchApiKey' | 'webSearchApiKeyHint' | 'webSearchApiKeySet' | 'webSearchApiKeyUnset'
-  | 'webSearchBaseUrl' | 'webSearchBaseUrlHint' | 'webSearchMaxUses' | 'webSearchMaxUsesHint'
-  | 'subagentModelSelectionTitle' | 'subagentModelSelectionDescription'
-  | 'subagentModelSelectionToggle' | 'subagentModelSelectionChoose' | 'subagentModelSelectionAllowed'
-  | 'subagentModelSelectionLoading' | 'subagentModelSelectionLoadFailed' | 'subagentModelSelectionRetry'
-  | 'subagentModelSelectionPartial' | 'subagentModelSelectionUnavailable'
-  | 'subagentModelSelectionUnavailableGroup' | 'subagentModelSelectionEmpty'
-  | 'subagentModelSelectionRequired' | 'subagentModelSelectionConflict' | 'subagentModelSelectionOff'
+/** Locale keys the section renders. */
+export type PluginsSettingsLocaleKey = 'nav' | 'title' | 'intro' | 'tabs' | 'empty'
 
 /** English copy. */
 export const en: Record<PluginsSettingsLocaleKey, string> = {
-  nav: 'Plugins',
-  title: 'Plugins',
-  intro: 'Configure and inspect the plugins installed in this deployment.',
+  nav: 'Built-in plugins',
+  title: 'Built-in plugins',
+  intro: 'Inspect the plugins this deployment ships.',
   tabs: 'Plugin views',
-  configurableTab: 'Plugin configuration',
-  empty: 'This deployment exposes no plugin settings.',
-  overridden: 'Overridden',
-  reset: 'Reset to default',
-  readOnly: 'This deployment stores settings read-only.',
-  expand: 'Show settings',
-  collapse: 'Hide settings',
-  save: 'Save',
-  saving: 'Saving…',
-  discard: 'Discard',
-  unsaved: 'Unsaved',
-  saveFailed: 'The deployment did not accept these values; they were left for you to correct.',
-  invalidNumber: 'Enter a number, or leave blank to use the default.',
-  bashTitle: 'Shell',
-  bashDescription: 'Limits every command the agent runs.',
-  bashTimeoutMs: 'Command timeout (ms)',
-  bashTimeoutMsHint: 'How long one command may run before it is terminated.',
-  bashMaxOutputBytes: 'Output cap per stream (bytes)',
-  bashMaxOutputBytesHint: 'Output beyond this spills to a temporary file rather than being lost.',
-  agentLoopTitle: 'Agent loop',
-  agentLoopDescription: 'How the agent dispatches tool calls.',
-  agentLoopMaxParallel: 'Parallel tool calls',
-  agentLoopMaxParallelHint: 'Upper bound on parallel-safe calls running at once within one step.',
-  webSearchTitle: 'Web search',
-  webSearchDescription: 'The DeepSeek search provider.',
-  webSearchApiKey: 'API key',
-  webSearchApiKeyHint: 'Stored outside the settings file. Leave blank to keep the current key.',
-  webSearchApiKeySet: 'A key is configured.',
-  webSearchApiKeyUnset: 'No key is configured; search is unavailable until one is.',
-  webSearchBaseUrl: 'Endpoint',
-  webSearchBaseUrlHint: 'Leave blank to use the provider default.',
-  webSearchMaxUses: 'Max searches per request',
-  webSearchMaxUsesHint: 'How many times one request may search before it must answer.',
-  subagentModelSelectionTitle: 'Subagent',
-  subagentModelSelectionDescription: 'Control which models agents may choose for subagents.',
-  subagentModelSelectionToggle: 'Allow agents to choose models for subagents',
-  subagentModelSelectionChoose: 'When enabled, agents can choose a provider, model, and reasoning effort for each subagent from the authorized models below. Applies only to new sessions.',
-  subagentModelSelectionAllowed: 'Models agents may choose',
-  subagentModelSelectionLoading: 'Loading models…',
-  subagentModelSelectionLoadFailed: 'Models could not be loaded.',
-  subagentModelSelectionRetry: 'Retry',
-  subagentModelSelectionPartial: 'Some model providers could not be loaded; saved choices remain removable.',
-  subagentModelSelectionUnavailable: 'Currently unavailable',
-  subagentModelSelectionUnavailableGroup: 'Saved but currently unavailable',
-  subagentModelSelectionEmpty: 'No model provider currently advertises a model.',
-  subagentModelSelectionRequired: 'Select at least one model before saving.',
-  subagentModelSelectionConflict: 'Settings changed elsewhere. Discard your draft and try again.',
-  subagentModelSelectionOff: 'Subagents use configured defaults or inherit the parent agent\'s model. Saved model choices are retained.',
+  empty: 'This deployment exposes no plugin views.',
 }
 
-/** Hindi copy. */
-export const hi: Record<PluginsSettingsLocaleKey, string> = {
+/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+export const hi = {
   nav: 'प्लगिन',
   title: 'प्लगिन',
   intro: 'इस परिनियोजन में स्थापित प्लगिन कॉन्फ़िगर और निरीक्षित करें।',
   tabs: 'प्लगिन दृश्य',
-  configurableTab: 'प्लगिन कॉन्फ़िगरेशन',
   empty: 'यह परिनियोजन कोई प्लगिन सेटिंग्स उजागर नहीं करता।',
-  overridden: 'अधिरोहित',
-  reset: 'डिफ़ॉल्ट पुनर्स्थापित करें',
-  readOnly: 'यह परिनियोजन सेटिंग्स केवल पठन हेतु संग्रहीत करता है।',
-  expand: 'सेटिंग्स दिखाएँ',
-  collapse: 'सेटिंग्स छिपाएँ',
-  save: 'सहेजें',
-  saving: 'सहेजा जा रहा है…',
-  discard: 'छोड़ें',
-  unsaved: 'असहेजा',
-  saveFailed: 'परिनियोजन ने ये मान स्वीकार नहीं किए; सुधार हेतु आपके लिए छोड़े गए।',
-  invalidNumber: 'संख्या दर्ज करें, या डिफ़ॉल्ट हेतु रिक्त छोड़ें।',
-  bashTitle: 'शेल',
-  bashDescription: 'एजेंट चलाए हर आदेश को सीमित करता है।',
-  bashTimeoutMs: 'आदेश समय-सीमा (मि.से.)',
-  bashTimeoutMsHint: 'एक आदेश समाप्त होने से पहले कितनी देर चल सकता है।',
-  bashMaxOutputBytes: 'प्रति स्ट्रीम आउटपुट सीमा (बाइट)',
-  bashMaxOutputBytesHint: 'इससे अधिक आउटपुट खोने के बजाय अस्थायी फ़ाइल में जाता है।',
-  agentLoopTitle: 'एजेंट लूप',
-  agentLoopDescription: 'एजेंट उपकरण कॉल कैसे भेजता है।',
-  agentLoopMaxParallel: 'समानांतर उपकरण कॉल',
-  agentLoopMaxParallelHint: 'एक चरण में एक साथ चलने वाली समानांतर-सुरक्षित कॉलों की ऊपरी सीमा।',
-  webSearchTitle: 'वेब खोज',
-  webSearchDescription: 'डीपसीक खोज प्रदाता।',
-  webSearchApiKey: 'एपीआई कुंजी',
-  webSearchApiKeyHint: 'सेटिंग्स फ़ाइल के बाहर संग्रहीत। वर्तमान कुंजी रखने हेतु रिक्त छोड़ें।',
-  webSearchApiKeySet: 'कुंजी कॉन्फ़िगर है।',
-  webSearchApiKeyUnset: 'कोई कुंजी कॉन्फ़िगर नहीं; कुंजी तक खोज अनुपलब्ध।',
-  webSearchBaseUrl: 'एंडपॉइंट',
-  webSearchBaseUrlHint: 'प्रदाता डिफ़ॉल्ट हेतु रिक्त छोड़ें।',
-  webSearchMaxUses: 'प्रति अनुरोध अधिकतम खोजें',
-  webSearchMaxUsesHint: 'उत्तर देने से पहले एक अनुरोध कितनी बार खोज सकता है।',
-  subagentModelSelectionTitle: 'उप-एजेंट',
-  subagentModelSelectionDescription: 'उप-एजेंटों हेतु एजेंट कौन-से मॉडल चुन सकते हैं, नियंत्रित करें।',
-  subagentModelSelectionToggle: 'एजेंटों को उप-एजेंटों हेतु मॉडल चुनने दें',
-  subagentModelSelectionChoose: 'सक्षम होने पर एजेंट नीचे अधिकृत मॉडलों में से प्रत्येक उप-एजेंट हेतु प्रदाता, मॉडल और तर्क प्रयास चुन सकते हैं। केवल नए सत्रों पर लागू।',
-  subagentModelSelectionAllowed: 'एजेंट चुन सकने वाले मॉडल',
-  subagentModelSelectionLoading: 'मॉडल लोड हो रहे हैं…',
-  subagentModelSelectionLoadFailed: 'मॉडल लोड नहीं हो सके।',
-  subagentModelSelectionRetry: 'पुनः प्रयास करें',
-  subagentModelSelectionPartial: 'कुछ मॉडल प्रदाता लोड नहीं हो सके; सहेजे विकल्प हटाने योग्य हैं।',
-  subagentModelSelectionUnavailable: 'वर्तमान में अनुपलब्ध',
-  subagentModelSelectionUnavailableGroup: 'सहेजा गया पर वर्तमान में अनुपलब्ध',
-  subagentModelSelectionEmpty: 'कोई मॉडल प्रदाता वर्तमान में मॉडल विज्ञापित नहीं करता।',
-  subagentModelSelectionRequired: 'सहेजने से पहले कम से कम एक मॉडल चुनें।',
-  subagentModelSelectionConflict: 'सेटिंग्स अन्यत्र बदलीं। मसौदा छोड़कर पुनः प्रयास करें।',
-  subagentModelSelectionOff: 'उप-एजेंट कॉन्फ़िगर डिफ़ॉल्ट प्रयुक्त करते हैं या मूल एजेंट का मॉडल अपनाते हैं। सहेजे मॉडल विकल्प रखे जाते हैं।',
-}
+} satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu copy. */
-export const te: Record<PluginsSettingsLocaleKey, string> = {
+/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+export const te = {
   nav: 'ప్లగిన్లు',
   title: 'ప్లగిన్లు',
   intro: 'ఈ విస్తరణలో ఇన్‌స్టాల్ చేసిన ప్లగిన్లను కాన్ఫిగర్ చేయండి మరియు పరిశీలించండి.',
   tabs: 'ప్లగిన్ వీక్షణలు',
-  configurableTab: 'ప్లగిన్ కాన్ఫిగరేషన్',
   empty: 'ఈ విస్తరణ ఏ ప్లగిన్ సెట్టింగ్‌లను బహిర్గతం చేయదు.',
-  overridden: 'అధిగమించబడింది',
-  reset: 'డిఫాల్ట్‌కు రీసెట్ చేయండి',
-  readOnly: 'ఈ విస్తరణ సెట్టింగ్‌లను చదవడానికి మాత్రమే నిల్వ చేస్తుంది.',
-  expand: 'సెట్టింగ్‌లను చూపండి',
-  collapse: 'సెట్టింగ్‌లను దాచండి',
-  save: 'సేవ్ చేయండి',
-  saving: 'సేవ్ అవుతోంది…',
-  discard: 'వదిలివేయండి',
-  unsaved: 'సేవ్ చేయబడలేదు',
-  saveFailed: 'విస్తరణ ఈ విలువలను అంగీకరించలేదు; సరిచేయడానికి మీ కోసం ఉంచబడ్డాయి.',
-  invalidNumber: 'సంఖ్యను నమోదు చేయండి, లేదా డిఫాల్ట్ కోసం ఖాళీగా ఉంచండి.',
-  bashTitle: 'షెల్',
-  bashDescription: 'ఏజెంట్ అమలు చేసే ప్రతి ఆదేశాన్ని పరిమితం చేస్తుంది.',
-  bashTimeoutMs: 'ఆదేశ సమయపరిమితి (మి.సె.)',
-  bashTimeoutMsHint: 'రద్దు చేయబడకముందు ఒక ఆదేశం ఎంతసేపు నడుస్తుంది.',
-  bashMaxOutputBytes: 'ప్రతి స్ట్రీమ్‌కు అవుట్‌పుట్ పరిమితి (బైట్లు)',
-  bashMaxOutputBytesHint: 'దీనికి మించిన అవుట్‌పుట్ కోల్పోకుండా తాత్కాలిక ఫైల్‌కు వెళుతుంది.',
-  agentLoopTitle: 'ఏజెంట్ లూప్',
-  agentLoopDescription: 'ఏజెంట్ సాధన కాల్స్‌ను ఎలా పంపుతుంది.',
-  agentLoopMaxParallel: 'సమాంతర సాధన కాల్స్',
-  agentLoopMaxParallelHint: 'ఒక దశలో ఒకేసారి నడిచే సమాంతర-సురక్షిత కాల్స్‌పై గరిష్ఠ పరిమితి.',
-  webSearchTitle: 'వెబ్ శోధన',
-  webSearchDescription: 'డీప్‌సీక్ శోధన ప్రొవైడర్.',
-  webSearchApiKey: 'ఏపీఐ కీ',
-  webSearchApiKeyHint: 'సెట్టింగ్‌ల ఫైల్ వెలుపల నిల్వ చేయబడింది. ప్రస్తుత కీని ఉంచడానికి ఖాళీగా ఉంచండి.',
-  webSearchApiKeySet: 'కీ కాన్ఫిగర్ చేయబడింది.',
-  webSearchApiKeyUnset: 'ఏ కీ కాన్ఫిగర్ చేయబడలేదు; ఒకటి వచ్చేవరకు శోధన అందుబాటులో లేదు.',
-  webSearchBaseUrl: 'ఎండ్‌పాయింట్',
-  webSearchBaseUrlHint: 'ప్రొవైడర్ డిఫాల్ట్ కోసం ఖాళీగా ఉంచండి.',
-  webSearchMaxUses: 'అభ్యర్థనకు గరిష్ఠ శోధనలు',
-  webSearchMaxUsesHint: 'సమాధానం ఇవ్వకముందు ఒక అభ్యర్థన ఎన్నిసార్లు శోధించవచ్చు.',
-  subagentModelSelectionTitle: 'ఉప-ఏజెంట్',
-  subagentModelSelectionDescription: 'ఉప-ఏజెంట్ల కోసం ఏజెంట్లు ఏ మోడళ్లను ఎంచుకోవచ్చో నియంత్రించండి.',
-  subagentModelSelectionToggle: 'ఉప-ఏజెంట్ల కోసం మోడళ్లను ఎంచుకోవడానికి ఏజెంట్లను అనుమతించండి',
-  subagentModelSelectionChoose: 'ప్రారంభించినప్పుడు, ఏజెంట్లు కింది అధీకృత మోడళ్ల నుండి ప్రతి ఉప-ఏజెంట్‌కు ప్రొవైడర్, మోడల్ మరియు తార్కిక శ్రమను ఎంచుకోవచ్చు. కొత్త సెషన్లకు మాత్రమే వర్తిస్తుంది.',
-  subagentModelSelectionAllowed: 'ఏజెంట్లు ఎంచుకోగల మోడళ్లు',
-  subagentModelSelectionLoading: 'మోడళ్లు లోడ్ అవుతున్నాయి…',
-  subagentModelSelectionLoadFailed: 'మోడళ్లను లోడ్ చేయలేకపోయింది.',
-  subagentModelSelectionRetry: 'మళ్లీ ప్రయత్నించండి',
-  subagentModelSelectionPartial: 'కొన్ని మోడల్ ప్రొవైడర్లను లోడ్ చేయలేకపోయింది; సేవ్ చేసిన ఎంపికలు తొలగించదగినవిగా ఉన్నాయి.',
-  subagentModelSelectionUnavailable: 'ప్రస్తుతం అందుబాటులో లేదు',
-  subagentModelSelectionUnavailableGroup: 'సేవ్ చేయబడింది కానీ ప్రస్తుతం అందుబాటులో లేదు',
-  subagentModelSelectionEmpty: 'ఏ మోడల్ ప్రొవైడర్ ప్రస్తుతం మోడల్‌ను ప్రకటించడం లేదు.',
-  subagentModelSelectionRequired: 'సేవ్ చేయకముందు కనీసం ఒక మోడల్‌ను ఎంచుకోండి.',
-  subagentModelSelectionConflict: 'సెట్టింగ్‌లు మరెక్కడో మారాయి. మీ ముసాయిదాను వదిలి మళ్లీ ప్రయత్నించండి.',
-  subagentModelSelectionOff: 'ఉప-ఏజెంట్లు కాన్ఫిగర్ చేసిన డిఫాల్ట్‌లను వాడతాయి లేదా మాతృ ఏజెంట్ మోడల్‌ను వారసత్వంగా పొందుతాయి. సేవ్ చేసిన మోడల్ ఎంపికలు ఉంచబడతాయి.',
-}
+} satisfies Partial<Record<keyof typeof en, string>>
+
+/** Japanese copy, checked against the English keys. */
+export const ja = {
+  'nav': '組み込みプラグイン',
+  'title': '組み込みプラグイン',
+  'intro': 'このデプロイメントに含まれるプラグインを確認します。',
+  'tabs': 'プラグインビュー',
+  'empty': 'このデプロイメントにはプラグインビューがありません。',
+} satisfies Record<keyof typeof en, string>
+
+/** Spanish dictionary, checked against the English keys. */
+export const es = {
+  nav: 'Complementos integrados',
+  title: 'Complementos integrados',
+  intro: 'Inspeccione los complementos que incluye esta implementación.',
+  tabs: 'Vistas de complementos',
+  empty: 'Esta implementación no expone vistas de complementos.',
+} satisfies Record<keyof typeof en, string>
+
+/** French dictionary, checked against the English keys. */
+export const fr = {
+  nav: 'Plugins intégrés',
+  title: 'Plugins intégrés',
+  intro: 'Inspectez les plugins fournis par ce déploiement.',
+  tabs: 'Vues des plugins',
+  empty: "Ce déploiement n'expose aucune vue de plugin.",
+} satisfies Record<keyof typeof en, string>
+
+/** German dictionary, checked against the English keys. */
+export const de = {
+  nav: 'Integrierte Plugins',
+  title: 'Integrierte Plugins',
+  intro: 'Überprüfen Sie die Plugins, die mit dieser Bereitstellung geliefert werden.',
+  tabs: 'Plugin-Ansichten',
+  empty: 'Diese Bereitstellung stellt keine Plugin-Ansichten bereit.',
+} satisfies Record<keyof typeof en, string>
+
+/** Russian dictionary, checked against the English keys. */
+export const ru = {
+  nav: 'Встроенные плагины',
+  title: 'Встроенные плагины',
+  intro: 'Проверьте плагины, поставляемые в этом развертывании.',
+  tabs: 'Просмотры плагинов',
+  empty: 'Это развертывание не предоставляет никаких представлений плагинов.',
+} satisfies Record<keyof typeof en, string>
+
+/** Portuguese dictionary, checked against the English keys. */
+export const pt = {
+  nav: 'Plug-ins integrados',
+  title: 'Plug-ins integrados',
+  intro: 'Inspecione os plug-ins fornecidos por esta implantação.',
+  tabs: 'Visualizações de plug-in',
+  empty: 'Esta implantação não expõe visualizações de plug-ins.',
+} satisfies Record<keyof typeof en, string>

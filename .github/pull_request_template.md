@@ -1,21 +1,34 @@
+<!-- 本 PR 正文按 .agents/skills/dsh-pr-description/SKILL.md 填写。 -->
+
 ## Motivation
 
-<!-- In one sentence, describe the problem being solved. Reference an issue in the same repo with "Fixes #NN" or "Related #NN". -->
+<!-- 引用同仓库 Issue：Fixes #N 或 Refs #N。 -->
 
 ## Changes
 
-<!-- High-level changes to commands, configuration, APIs, protocols, or persistence formats. Write None if there are none. -->
-<!-- High-level changes to observable behavior for users, models, or systems. Write None if there are none. -->
-
 ## Testing
 
-<!-- Add one entry per test method. Keep methods visible; put verifiable evidence in the Proof sections. -->
+<!-- 测试设计 -->
 
-- <!-- Describe the command or steps taken, and what behavior they cover. -->
+- <!-- 测试条目 -->
 
   <details>
   <summary>Proof</summary>
 
-  <!-- Provide test output, screenshots, recordings, logs, or other verifiable evidence. -->
-
   </details>
+
+## AI Usage
+
+<!-- ai-declaration:start -->
+[![AI-DECLARATION: 待填级别](https://img.shields.io/badge/䷼%20AI--DECLARATION-待填级别-e5e7eb?labelColor=e5e7eb)](https://ai-declaration.md)
+
+**AI declaration** ([v0.1.2](https://ai-declaration.md/en/0.1.2)): `待填级别`
+<!-- ai-declaration:end -->
+
+| 阶段 | 级别 | AI 参与度 | 决策记录 |
+|:--|:--|--:|:--|
+| breakdown 问题拆解 | 待填级别 | ?% | 待填说明 |
+| design 方案设计 | 待填级别 | ?% | 待填说明 |
+| testing 验收测试 | 待填级别 | ?% | 待填说明 |
+| implementation 技术实现 | 待填级别 | ?% | 待填说明 |
+| review 评审处理 | n/a 暂不适用 | — | 尚无已处理的评审意见。 |

@@ -1,0 +1,91 @@
+import {Badge} from '@astryxdesign/core/Badge';
+import {Banner} from '@astryxdesign/core/Banner';
+import {Card} from '@astryxdesign/core/Card';
+import {Grid} from '@astryxdesign/core/Grid';
+import {Heading} from '@astryxdesign/core/Heading';
+import {HStack} from '@astryxdesign/core/HStack';
+import {Link} from '@astryxdesign/core/Link';
+import {ProgressBar} from '@astryxdesign/core/ProgressBar';
+import {Table, type TableColumn} from '@astryxdesign/core/Table';
+import {Text} from '@astryxdesign/core/Text';
+import {VStack} from '@astryxdesign/core/VStack';
+import {SampleLabel} from '../evidence/EvidenceChip';
+import {hrefFor} from '../routes';
+import {SAMPLE_PROJECTS, type SampleProject} from '../sample';
+
+const STATUS_VARIANT = {
+  'In review': 'info',
+  'Awaiting consultant': 'warning',
+  Approved: 'success',
+} as const;
+
+function Kpi({label, value}: {label: string; value: number}) {
+  return (
+    <Card padding={3}>
+      <VStack gap={1}>
+        <Text type="supporting" color="secondary">{label}</Text>
+        <Text size="2xl" weight="semibold" hasTabularNumbers>{value}</Text>
+        <SampleLabel what="Sample KPI" />
+      </VStack>
+    </Card>
+  );
+}
+
+const columns: TableColumn<SampleProject>[] = [
+  {
+    key: 'name',
+    header: 'Project (sample)',
+    width: {type: 'pixel', value: 280},
+    renderCell: p => (
+      <VStack gap={0.5}>
+        <Link href={hrefFor({kind: 'project', projectId: p.id, screen: 'evaluation-centre'})}>{p.name}</Link>
+        <Text type="supporting" color="secondary">{p.dpr}</Text>
+      </VStack>
+    ),
+  },
+  {
+    key: 'strip',
+    header: 'Corridor',
+    renderCell: p => (
+      <span className="hy-strip" aria-label="Sample severity strip">
+        {p.strip.map((s, i) => <i key={i} data-s={s} />)}
+      </span>
+    ),
+  },
+  {
+    key: 'readiness',
+    header: 'Readiness',
+    renderCell: p => <ProgressBar label={`Readiness ${p.readiness}%`} value={p.readiness} hasValueLabel isLabelHidden />,
+  },
+  {key: 'crit', header: 'Crit', align: 'end'},
+  {key: 'maj', header: 'Maj', align: 'end'},
+  {key: 'status', header: 'Status', renderCell: p => <Badge label={p.status} variant={STATUS_VARIANT[p.status]} />},
+  {key: 'due', header: 'Due'},
+];
+
+export function ProjectsHome() {
+  const rows = SAMPLE_PROJECTS;
+  const count = (s: SampleProject['status']) => rows.filter(r => r.status === s).length;
+  const openCritical = rows.reduce((n, r) => n + r.crit, 0);
+  return (
+    <VStack gap={4}>
+      <HStack hAlign="between" vAlign="center">
+        <Heading level={1}>Projects</Heading>
+        <SampleLabel what="Every row and number on this page" />
+      </HStack>
+      <Banner
+        status="warning"
+        title="Sample / UNVERIFIED layout data"
+        description="These rows are placeholders to review the layout. They are not real NHAI projects, chainages, findings or dates. Real projects will come from the local Hyperion engine."
+        collapsible={false}
+      />
+      <Grid columns={4} gap={3}>
+        <Kpi label="In review" value={count('In review')} />
+        <Kpi label="Awaiting consultant" value={count('Awaiting consultant')} />
+        <Kpi label="Open critical" value={openCritical} />
+        <Kpi label="Approved" value={count('Approved')} />
+      </Grid>
+      <Table data={rows} columns={columns} idKey="id" hasHover />
+    </VStack>
+  );
+}

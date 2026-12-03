@@ -1,0 +1,48 @@
+# Hyperion workbench UI (slice 1)
+
+Standalone React 19 + [Astryx](https://astryx.atmeta.com) (`@astryxdesign/core` + `@astryxdesign/theme-neutral`) app built with Vite + TypeScript.
+Spec: `projects/hyperion/UI-PLAN.md` in the `Narendarcodes/memory` repo (approved 3 Dec 2026). This is build-order step 1 only.
+
+## Why it lives in `ui/workbench/` (not `apps/`)
+
+`apps/*` is a glob in `pnpm-workspace.yaml` and in the root `package.json` `workspaces`. An app there would join the
+pnpm workspace and break `pnpm install --frozen-lockfile` (the root `pnpm-lock.yaml` would no longer match). `ui/*` is
+not matched by any workspace glob, so this app changes no existing file. It is an isolated npm package with its own
+`package-lock.json`. DSH `apps/web` stays on React 18; Astryx needs React 19.
+
+## Run
+
+Node >= 20.19 (tested on Node 22.23).
+
+```bash
+cd ui/workbench
+npm ci            # uses this folder's package-lock.json; never touches the pnpm workspace
+npm run dev       # http://127.0.0.1:5180
+npm run build     # tsc --noEmit && vite build -> dist/
+npm run preview   # http://127.0.0.1:5181
+```
+
+Astryx component docs: `npx @astryxdesign/cli component <Name>` (always the scoped name, never bare `npx astryx`).
+
+## What slice 1 contains
+
+- App shell (`AppShell` + `SideNav`) with the two-level nav from UI-PLAN: WORKSPACE (Projects, Knowledge Base, Model Hub,
+  Settings) and PROJECT (Evaluation Centre, Corridor, Review Desk, Cross-doc Diff, Register, Audit trail), shown only when a
+  project is open. Breadcrumb: Projects / project / DPR / screen. Hash routes (`#/projects`, `#/p/<id>/review-desk`).
+- Persistent right **Ask Hyperion** sidebar (380 px) on every screen: context chip that follows the screen, empty state,
+  `ChatComposer`, disabled voice button, footer "No source, no claim".
+  **It is not connected and never calls a model or any network endpoint.** The local model (Ollama at 127.0.0.1:11434)
+  is wired in build-order step 7. A submitted question is kept in memory and shown with an UNVERIFIED chip.
+  The browser's Web Speech API is deliberately not used for voice (it can send audio off-device).
+- Evidence components (`src/evidence/EvidenceChip.tsx`): `EvidenceChip` (doc · page · table/cell), `UnverifiedChip`,
+  `EvidenceChips` (no sources => UNVERIFIED), `SampleLabel`.
+- Projects home with KPI tiles and a projects table. **All rows are placeholders labelled "Sample / UNVERIFIED"**
+  (`src/sample.ts`); no real NHAI data is in this repo.
+- Other nav targets are stub screens.
+- Light / dark / system theme via Astryx `Theme mode`, saved in localStorage.
+- NHAI branding is text only; no logo file (logo permission not confirmed).
+
+## Not done yet (next steps per UI-PLAN build order)
+
+2 Review Desk, 3 Evaluation Centre, 4 Register + export, 5 Projects from the engine, 6 Corridor, 7 Ask answers on the
+local model, 8 Knowledge Base / Model Hub / Settings. No tests yet. Production bundle is ~1.1 MB JS (no code splitting yet).

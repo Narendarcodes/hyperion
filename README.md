@@ -1,10 +1,10 @@
-# HYPERION WORKBENCH
+# HYPERION
 
 <div align="center">
 
 [![Platform: On-Premise](https://img.shields.io/badge/Deployment-100%25%20On--Premise-emerald.svg)](#key-capabilities) [![AI Architecture: Sovereign](https://img.shields.io/badge/Architecture-Sovereign%20%26%20Air--Gapped-orange.svg)](#architecture) [![Voice: Indic Conformer](https://img.shields.io/badge/Voice%20ASR-Indic%20Conformer%20(22%20Langs)-purple.svg)](#1-indic-conformer-asr-voice-to-prompt)
 
-**Sovereign Intelligence for Industrial Knowledge Work — Intelligence That Never Leaves Your Network.**
+**Evidence-first, on-premise AI for engineering document review — intelligence that never leaves your network.**
 
 [Explore Architecture](#architecture) • [Quick Start](#quick-start) • [Capabilities](#key-capabilities) • [Landing Page](landing/index.html) • [Documentation](docs/user/guide/index.md)
 
@@ -14,7 +14,7 @@
 
 ## Overview
 
-**Hyperion Workbench** is a sovereign, on-premise agentic AI operating environment built specifically for confidential industrial operations, critical infrastructure, and defense knowledge work.
+**Hyperion** is a sovereign, on-premise agentic AI workbench for confidential engineering document review. Its current focus is assisting NHAI officers in appraising highway Detailed Project Reports (DPRs): structured extraction, cross-document consistency checks, and evidence-linked observations that stay under human review.
 
 Modern enterprises face a severe dilemma: proprietary CAD blueprints, operational logs, and classified technical manuals cannot be sent to third-party cloud LLM APIs due to strict data sovereignty and compliance laws. Generic local agents often hallucinate, lack domain auditing, and operate as unverified "black boxes."
 
@@ -136,8 +136,8 @@ Open-weight models registered with capability, modality, and compute profile. Ta
 
 ```sh
 # 1. Clone the repository
-git clone https://github.com/Narendarcodes/Hyperion-workbench.git
-cd Hyperion-workbench
+git clone https://github.com/Narendarcodes/hyperion.git
+cd hyperion
 
 # 2. Install workspace dependencies
 pnpm install
@@ -205,7 +205,7 @@ The workbench runs **local-first** by default. See [`.env.example`](.env.example
 ## Repository Structure
 
 ```
-Hyperion-workbench/
+hyperion/
 ├── .env.example              # Environment template (local-first, no keys required)
 ├── landing/                  # Industrial interactive landing page (HTML/CSS/GSAP)
 │   ├── index.html            # Hero, workflow, capabilities, sovereignty, roles, run

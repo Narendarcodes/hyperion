@@ -16,8 +16,8 @@ We are committed to providing a welcoming, inclusive, and harassment-free experi
 
 1. **Fork and clone the repository**:
    ```sh
-   git clone https://github.com/Narendarcodes/Hyperion-workbench.git
-   cd Hyperion-workbench
+   git clone https://github.com/Narendarcodes/hyperion.git
+   cd hyperion
    ```
 
 2. **Install dependencies**:

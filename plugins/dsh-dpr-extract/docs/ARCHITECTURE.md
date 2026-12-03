@@ -1,270 +1,367 @@
-# Hyperion DPR Workbench: Architecture (challenge review)
+# Hyperion DPR Workbench: Architecture (revision 2)
 
-Status: PLAN ONLY. No product code. Author: Hark session 2026-12-04 (IST). Branch: `feat/dpr-extract` (read at `ba1f6fff`).
-Labels: **[V]** verified from a page/file opened this session (URL given), **[R]** verified from repo files on this branch, **[G]** guess / inference, not verified.
+Status: PLAN ONLY. No product code. Branch `feat/dpr-extract`. Revision 2, 2026-12-04 IST, replaces revision 1 (`83f1e6da`), following the owner's revised direction of 2026-12-04 02:23 IST.
+Labels: **[V]** verified from a page opened (URL given), **[R]** verified from repo/handoff files, **[G]** guess or inference, not verified.
 
-Inputs read: memory repo AGENTS.md, MEMORY.md, `_index.md`, `projects/hyperion/STATUS.md`, `UI-PLAN.md`, `plans/architecture-direction.md`, `plans/hybrid-extraction-plan.md`; this folder's IMPLEMENTATION-PLAN.md, EVALS.md, CODE-REVIEW-dsh-documents.md, PLATFORM-WORKSTREAMS.md (§5 overrides §1-4); `reports/2026-12-04-phase-a-ai-first-pass.md`; owner handoff `2026-12-03-hyperion-workbench-technical-handoff-chatgpt.docx` (OCR sections superseded).
-
----
-
-## 0. Headline verdicts
-
-1. **For the hackathon, ship one auditor, not a platform.** The Traffic-to-Pavement (T2P) Consistency Auditor, end to end, with evidence a reviewer can click. The platform (W1-W8) is shown as one architecture slide. [G: judging criteria for 8.0 are not published; https://hackathon.nhai.org/Hackathon showed "Currently no program available" [V]]
-2. **No vectors in the demo's critical path.** Every T2P finding is a numeric/date comparison between extracted facts; §5 already bans vector equality for numbers. Clause lookup for a handful of IRC clauses is a SQL clause index plus Postgres full-text. Vectors come after the hackathon, behind a retrieval test.
-3. **One store: PostgreSQL (+ pgvector later).** Qdrant is deferred, not rejected. §5's "Postgres is truth, the index is rebuildable" holds; the index just doesn't need a second service yet.
-4. **Keep text-layer-first extraction.** It is the only approach here with evidence: 473/473 facts statused, 399 auto-accepted with 0 wrong, 6/6 known issues caught [R, AI first pass, not gold]. Layout models fill office formats and tables; a VLM never becomes the evidence source.
-5. **Checks = Python functions + a YAML rule card.** YAML alone cannot express tolerance, units and chainage logic; Python alone loses the citation/edition discipline an engineer audits.
-6. **Licence flag to resolve: PyMuPDF is AGPL** (https://pypi.org/pypi/pymupdf/json [V]); the sidecar depends on it. Fine for a private hackathon build [G]; must be decided before any distribution.
+What changed from revision 1:
+- Scope: **two** functional modules (T2P primary, TCS Schedule Integrity second), not T2P alone.
+- **One shared ingestion + extraction pipeline**; modules consume stored artefacts through a manifest. No per-module extraction.
+- **Core evidence lineage is in hackathon scope** (was deferred).
+- Kept: no vectors/RAG/Qdrant in either module path; Postgres single system of record; YAML rule card + pure Python check; one TS plugin + Python sidecar; no marketplace plugins; no chat sidebar.
 
 ---
 
-## 1. Diagram
+## 1. Product scope and rationale
+
+| Module | Status for hackathon | Why |
+|---|---|---|
+| M-T2P: Traffic-to-Pavement Design Consistency Auditor | **Primary, functional** | Highest engineering value; known issues already found (VDF reversal, axle-load date gap) [R]. |
+| M-TCS: TCS Schedule Integrity Auditor | **Second, functional** | Structured, arithmetic, deterministic; proves the shared pipeline serves a second module without re-extraction. TCS Schedule is 5 pages, ~126 chainage rows; TCS drawings 20 pages [R handoff]. |
+| Standards RAG, semantic search, geometric/dimensional TCS compliance, cost/BOQ, curves, alignment | **Planned / coming soon** | Shown as distinct, never as passed. |
+
+Claims we will make: two deterministic modules; shared extraction reused across them; core end-to-end evidence lineage implemented.
+Claims we will NOT make: geometric or dimensional compliance of cross-sections; advanced lineage visualisation; cross-version derivation graphs; project-wide knowledge graph; frozen gold (until independently verified).
+
+---
+
+## 2. Architecture diagram
 
 ```mermaid
-flowchart LR
-  subgraph Inputs["DPR package (private, never in git)"]
-    PDF[PDF text-layer pages]
-    SCAN[Scanned / image pages]
+flowchart TB
+  subgraph SRC["Project document set (private; never in git or public services)"]
+    TSR[Traffic Survey Report PDF]
+    PDR[Pavement Design Report PDF]
+    TCSS[TCS Schedule PDF]
+    TCSD[TCS drawings PDF]
+    SCH[Technical Schedules A-D]
     XLS[Excel workbooks]
-    OFF[DOCX / PPTX]
-    DWG[DWG/DXF drawings]
+    DOC[DOCX / PPTX]
   end
 
-  subgraph Sidecar["Python sidecar hyperion_extract (local only, no network)"]
-    M1[M1 text+coords layer + health flags]
-    M2[M2 rule router]
-    OCR[M4 RapidOCR CPU fallback]
-    OFFX[Office adapter: openpyxl x2, python-docx/pptx or Docling localhost]
-    M6[M6 reconcile]
-    M7[M7 validators]
-    SCHED[W2 schedule/chainage parser]
-    CHK[Check runner: Python checks + YAML rule cards]
+  subgraph ING["Shared ingestion (sidecar, local only)"]
+    REG[Register: sha256, type, project, source_role, revision, format, counts]
+    CLS[Page / section classification + project-scope filter]
+    TXT[Native text + coords + text-layer health]
+    OFF[Excel formulas + cached values; DOCX paras; PPTX slides]
+    CAN[Canonical document representation]
   end
 
-  subgraph Store["PostgreSQL (single service)"]
-    SRC[(source_file sha256, immutable)]
-    FACT[(fact: page, bbox, status, source_role)]
-    CHAIN[(schedule rows: numrange chainage)]
-    CLAUSE[(clause index: standard, edition, clause_no, text, tsvector)]
-    FIND[(finding + reviewer_decision)]
-    VEC[(pgvector chunks: AFTER hackathon)]
+  subgraph SEL["Selective extraction scheduler"]
+    NEED[Artefact requests from module manifests]
+    RT[Router: cheapest adequate engine per region]
+    E1[RapidOCR CPU: scanned regions]
+    E2[Xiaomi region mode: tables/schedules *GPU>=16GB*]
+    E3[OvisOCR3: formula/layout failures *GPU>=16GB*]
+    E4[Granite Docling 2B: selected drawing regions *GPU>=16GB*]
+    REC[Reconcile + validators]
   end
 
-  subgraph Plugin["TS plugin dsh-dpr (DSH 0.2.2-rc.5)"]
-    T1[dpr_extract]
-    T2[dpr_facts_read]
-    T3[dpr_validate / dpr_check]
-    T4[dpr_eval]
+  subgraph PG["PostgreSQL: single system of record"]
+    L1[(source_documents / document_revisions)]
+    L2[(extraction_runs / extracted_artifacts JSONB)]
+    L3[(engineering_facts)]
+    L4[(validation_rules / validation_runs)]
+    L5[(findings / evidence_links)]
+    L6[(review_decisions / report_snapshots)]
   end
 
-  subgraph UI["ui/workbench"]
-    RD[Review Desk: PDF.js bbox evidence]
-    REG[Findings Register]
-    EVC[Evaluation Centre]
+  subgraph MOD["Evaluation modules (deterministic Python + SQL)"]
+    T2P[M-T2P manifest + checks]
+    TCS[M-TCS manifest + checks]
   end
 
-  PDF --> M1 --> M2
-  SCAN --> M2 --> OCR --> M6
-  M2 --> M6
-  XLS --> OFFX --> M6
-  OFF --> OFFX
-  DWG -. after hackathon .-> OFFX
-  M6 --> M7 --> FACT
-  M6 --> SCHED --> CHAIN
-  FACT --> CHK
-  CHAIN --> CHK
-  CLAUSE --> CHK
-  CHK --> FIND
-  Plugin -->|hardened runner: argv, env allow-list, byte cap, timeout| Sidecar
-  Plugin --> Store
-  UI -->|ui-spec/1 JSON only| Plugin
-  LLM[Local LLM: drafts observation text only] -.-> FIND
+  subgraph UI["ui/workbench (ui-spec/1 registry)"]
+    DR[Document register + extraction status]
+    MS[Module status]
+    EV[Evidence view: two regions, bboxes, values, clause, lineage]
+    RV[Review actions]
+  end
+
+  SRC --> REG --> CLS --> TXT --> CAN
+  CLS --> OFF --> CAN
+  CAN --> L1
+  CAN --> L2
+  T2P -->|missing artefacts| NEED
+  TCS -->|missing artefacts| NEED
+  NEED --> RT --> E1 & E2 & E3 & E4 --> REC --> L2
+  REC --> L3
+  L3 --> T2P & TCS
+  L4 --> T2P & TCS
+  T2P & TCS --> L5
+  L5 --> EV
+  RV --> L6
+  PG --> DR & MS
+  FUT[Future: pgvector, EmbeddingGemma 2, ColPali-style retrieval, standards RAG]:::future -.-> PG
+  classDef future stroke-dasharray: 5 5
 ```
 
 ---
 
-## 2. Plugin boundaries and contracts
+## 3. Shared ingestion and extraction
 
-**Hackathon: one TS plugin + one Python sidecar.** PLATFORM-WORKSTREAMS plans five plugins (dsh-dpr-extract, dsh-standards-kb, dsh-dpr-index, dsh-dpr-checks, dsh-evals) [R]. Five packages, five peer ranges and a lockfile change in three days is pure risk. Keep the five as **modules** inside one plugin with the same schema boundaries, so splitting later is mechanical.
+### 3.1 Always-on, cheap stage (every registered document, once per revision)
+1. Register: `sha256`, filename, project_id, document type, `source_role` (standard / project_requirement / dpr_package [R §5]), revision label, format, size.
+2. Basic metadata + counts: pages / worksheets / slides.
+3. PDF: native text with word coordinates (normalised bbox 0-1, top-left origin [R]) and M1 health flags (junk layer, hidden white text, lost superscripts, image-only pages/regions, microtext) [R].
+4. Page/section classification (M2 router classes) and **project-scope filter** (the Pavement report also contains NH-113 text [R handoff]).
+5. Physical page index and **printed page label** (both stored; the handoff cites printed pages, facts.json cites PDF pages [R]).
+6. Excel: openpyxl loaded twice, formulas and `data_only=True` cached values, stored separately; cached values exist only if last saved by Excel https://openpyxl.readthedocs.io/en/stable/tutorial.html [V]. Blank cached value = warning, never recomputed silently.
+7. DOCX: paragraph index, style, table/cell refs. PPTX: slide number, shape/text refs.
+8. Canonical representation: `canonical_doc/1` JSON (pages/sheets/slides -> blocks -> spans with anchors), stored as an `extracted_artifact`.
 
-| Module (future plugin) | Owns | Tool API (input -> output) | Contract |
-|---|---|---|---|
-| extract | sidecar M1-M7, office adapter | `dpr_extract({file_id}) -> {facts_ref, health_ref}` | `hyperion.dpr.facts/1` [R] |
-| facts | read API over Postgres | `dpr_facts_read({doc, page?, label?, status?}) -> facts[]` | facts/1 |
-| schedules | chainage tables | `dpr_schedule_read({doc, chainage_from, chainage_to}) -> rows[]` | schedule/1 |
-| standards | clause index | `std_clause_get({standard, edition, clause}) -> clause` ; `std_clause_search({q, standard?}) -> clause[]` (FTS) | clause/1 |
-| checks | rule cards + Python checks | `dpr_check({pack:"t2p", doc_set}) -> finding[]` | rule/1, finding/1 |
-| evals | metrics | `dpr_eval({gold_ref, split}) -> metrics` | metrics.json (no NHAI values) [R] |
-| ui | ui-spec emitters | `ui_spec_for({finding_id}) -> ui-spec/1` | ui-spec/1 |
+### 3.2 Selective, expensive stage (only on request)
+Expensive engines run **only** for regions that a module manifest needs and that the cheap stage could not supply at adequate quality.
 
-Rules for every tool: returns `source_role` (standard / project_requirement / dpr_package) [R §5]; any value without `{file sha256, page, bbox}` or `{sheet, cell}` renders UNVERIFIED; result states Passed / Review required / Failed / Inconclusive / Not applicable / **Not evaluated** (handoff adds the last; it must never render as Passed).
-
-**Sidecar pattern** (keep, it already exists [R]): TS tool -> spawn `python -m hyperion_extract <cmd>` with argv only, env allow-list, stdout byte cap, timeout; sidecar reads files by path, writes JSON to a run dir, returns a path + sha256. No sockets. One GPU worker at a time: load -> run -> save -> unload [R hardware note].
-
-**Shared store:** the plugin owns one Postgres connection config (host plugin config, not env), migrations live in `schemas/sql/` under the plugin, every module writes only its own tables and reads others through views. When split into plugins later, the `extract` plugin owns migrations and the others declare it as a peer. Qdrant, if adopted, is written only by an `index` job reading Postgres, so it is always rebuildable [R §5].
-
----
-
-## 3. Extraction by format
-
-| Format | Current approach | Alternatives considered | Verdict | Would change my mind |
-|---|---|---|---|---|
-| PDF with text layer | PyMuPDF words+coords as evidence, health flags, validators [R] | (a) Docling layout-first (MIT, v2.156.0; PDF/DOCX/XLSX/PPTX) https://docling-project.github.io/docling/usage/supported_formats/ [V]; (b) VLM page -> JSON | **Keep text-layer-first.** Evidence: 0 wrong auto-accepts on 473 facts [R]. Use Docling only for table structure on bounded pages, on localhost. VLM output has no trustworthy bbox and cannot be the evidence. | Held-out pages (>=10) show text-layer recall < 80% on tables, or Docling TEDS clearly better on DPR tables. |
-| Scanned / image pages | M2 routes to RapidOCR on CPU; GPU engines need >=16 GB [R] | Granite-Docling-258M (Apache, TEDS 0.97 on its benchmark) https://huggingface.co/ibm-granite/granite-docling-258M [V]; v2 500M/2B (handoff) | **Hackathon: RapidOCR CPU, status `ocr_sourced`, never auto-accepted unless corroborated.** After: bake-off Granite-Docling vs RapidOCR on the held-out scanned pages. | A 4 GB run of Granite-Docling-258M fits and beats RapidOCR on cell accuracy. [G: 258M should fit 4 GB] |
-| Drawings (plan & profile, 373 MB PDF) | Not handled; dsh-documents caps at 50 MB [R] | ColPali-style page retrieval; VLM region reading | **Out of hackathon scope.** Index page images only after; ColSmol-256M is MIT and small https://huggingface.co/vidore/colSmol-256M [V]; VRAM fit is [G]. | The T2P demo needs a drawing value (it does not [G]). |
-| Excel | Not built; handoff says first-class (sheet, cell, formula, cached value) | Recompute formulas (LibreOffice / pycel) | **Load twice with openpyxl: formulas and `data_only=True`.** `data_only` returns the value cached at last Excel save; files written by other tools may have none https://openpyxl.readthedocs.io/en/stable/tutorial.html [V]. Store both; a blank cached value -> `unextracted`, flagged; never recompute for the demo. Evidence anchor = `{sheet, cell}`. | A DPR workbook in scope has no cached values (then recompute after, and label `computed`). |
-| DOCX / PPTX | Not built; dsh-documents gives Markdown only, no bboxes [R] | Docling (localhost), python-docx/python-pptx | **python-docx / python-pptx for anchors (paragraph index, table cell, slide no.), Docling as optional structure pass.** Evidence anchor is structural, not bbox; UI shows the quoted text. | Reviewers need visual highlight in Word files (then render to PDF via LibreOffice and re-anchor). |
-| DWG | None | LibreDWG (GPL-3+) https://raw.githubusercontent.com/LibreDWG/libredwg/master/README [V]; ODA File Converter -> DXF + ezdxf (MIT, DXF only) [ODA terms not read: G] | **After only.** Prefer ODA->DXF->ezdxf pending ODA licence read; avoid GPL in the plugin. | DWG files actually appear in the NH753B package (not observed [G]). |
-
-**Licence note:** PyMuPDF AGPL or paid commercial https://pypi.org/pypi/pymupdf/json [V]; Marker weights modified OpenRAIL-M and optional LLM mode calls Gemini https://github.com/datalab-to/marker [V] -> reject Marker; MinerU custom licence https://raw.githubusercontent.com/opendatalab/MinerU/master/README.md [V] -> avoid.
-
----
-
-## 4. Where vectors add value, and where they are a liability
-
-| Use | Vectors? | Reason |
+| Trigger | Engine | Note |
 |---|---|---|
-| T2P numeric checks (VDF, axle-load dates, traffic growth, MSA) | **No** | Exact SQL over facts; a nearest neighbour can silently match the wrong row. §5 already forbids vector equality for numbers [R]. |
-| Chainage-ranged lookups | **No** | Postgres `numrange` + GiST overlap query. A knowledge graph adds a store for what is an interval join [G]. |
-| Clause citation for the T2P pack (a few IRC clauses) | **No for hackathon** | Hand-curated `clause` rows, edition-pinned, Postgres FTS for search. Fewer than ~50 rows [G]. |
-| "Find where else this value is discussed" across a 1,000-page DPR | **Yes, after** | Hybrid BM25 + dense + rerank with metadata pre-filter [R §5]. |
-| Standards QA (free-text questions over IRC/MoRTH) | **Yes, after** | Needs the licensed PDFs first (open owner question [R]). |
-| Visual pages / drawings | **Maybe, after** | Late interaction (ColSmol) only if text retrieval misses drawing content on the QA set. |
-| Long-context "read the whole section" | **No on 4 GB** | A local model with a long context will not fit 4 GB VRAM at useful speed [G]; use the LLM only to draft observation text from an already-decided finding [R]. |
+| Image-only page/region | RapidOCR (CPU) | Available on 4 GB laptop [R] |
+| Table/schedule region with failed or suspicious text layer | Xiaomi region mode | Needs GPU >= 16 GB [R] |
+| Formula/layout failure | OvisOCR3 | Needs GPU >= 16 GB [R] |
+| Selected drawing regions (e.g. TCS title blocks) | Granite Docling 2B | Needs GPU >= 16 GB [R] |
+| Visual interpretation | Only where a check declares it | none in hackathon checks [G] |
 
-**Liabilities to remember:** stale index after re-extraction (fix: index keyed by fact sha + model id, rebuild job); embedding model drift (pin model id + revision); "plausible but wrong" retrieval shown as evidence (fix: retrieval output is a lead, only a fact/clause row is evidence).
+**Hardware consequence:** on the 4 GB laptop the GPU engines cannot run live. Two honest options: (a) run on a >= 16 GB machine before freeze and store outputs as normal extraction runs; (b) replay pre-computed outputs, recorded as `extraction_runs.mode = 'replay'` with the original engine, model revision and machine. Lineage must never show a replay as a live run. If neither exists, the dependent check returns **Needs extraction**.
 
-BM25 note: plain Postgres `ts_rank` is not BM25; ParadeDB `pg_search` gives BM25 but is AGPL-3.0 https://raw.githubusercontent.com/paradedb/paradedb/main/README.md [V]. Hackathon: `ts_rank` is enough for clause search over tens of rows [G].
+### 3.3 Store once, reuse everywhere
+- Every engine output is an `extracted_artifact` keyed by `(revision_id, anchor, artifact_type, engine, engine_version, params_hash)`. Same key = reuse, never re-run.
+- A module never re-extracts a document; it asks for missing **regions** only.
+- New engine version = new run, old runs kept; reconcile chooses, and the choice is recorded.
+
+### 3.4 Module manifests and activation
+Each module ships `module.yaml`:
+
+```yaml
+module: tcs_schedule_integrity
+version: 0.1.0
+requires:
+  - artifact: schedule_rows        # from TCS Schedule pages
+    doc_role: project_requirement
+    doc_type: tcs_schedule
+    min_status: [verified, ocr_sourced_corroborated]
+  - artifact: drawing_register
+    doc_type: tcs_drawings
+  - artifact: title_block_metadata
+    doc_type: tcs_drawings
+    optional: true                 # check TCS-09 returns Not evaluated without it
+rules: [TCS-01, TCS-02, TCS-03, TCS-04, TCS-05, TCS-06, TCS-07, TCS-08, TCS-09]
+```
+
+Start sequence: (1) resolve each requirement against `extracted_artifacts`; (2) reuse what exists; (3) enqueue only missing/insufficient regions to the selective stage; (4) any requirement still unmet -> rule state **Not evaluated** (input absent) or **Needs extraction** (engine required but not run); (5) never substitute missing data.
 
 ---
 
-## 5. Stores
+## 4. Module specifications
 
-| Option | For | Against | Verdict |
-|---|---|---|---|
-| Postgres + Qdrant (§5) | Mature filters, rebuildable index | Two services on a Windows laptop; Qdrant unused by any demo feature | **Defer Qdrant** |
-| **Postgres + pgvector** | One service; HNSW up to 2,000 dims, hybrid via FTS + rank fusion; pgvector v0.8.7 https://github.com/pgvector/pgvector [V] | Postgres must install cleanly on the demo laptop | **Adopt** (vectors off until after) |
-| Embedded: LanceDB 0.42.1 (Apache) / sqlite-vec 0.1.9 | Zero-install | sqlite-vec "pre-v1, expect breaking changes" https://raw.githubusercontent.com/asg017/sqlite-vec/main/README.md [V]; §5 already moved off SQLite/LanceDB [R] | Fallback only if Postgres won't run on the laptop |
-| Qdrant local mode (`path=`) | No server | Documented for development/testing https://raw.githubusercontent.com/qdrant/qdrant-client/master/README.md [V] | Not for the demo |
+### 4.1 M-T2P: Traffic-to-Pavement Design Consistency Auditor
+Inputs (manifest): Traffic Survey Report traffic tables (e.g. Table 7-1 VDF, Table 8-1 MSA projection [R handoff]); Pavement Design Report Tables 3-1, 3-2, 5-1 [R handoff]; VDF/LDF records; growth-rate records; MSA and cumulative MSA records; design parameters (design period, construction period, lane/directional distribution); formula records (Excel cells where present); Technical Schedules for applicability.
 
-Changes my mind: a retrieval test that needs >1M vectors with heavy payload filtering at interactive latency (then Qdrant earns its service).
-
----
-
-## 6. Embeddings (after hackathon)
-
-| Model | Facts | Source |
+| Rule | Check | Type |
 |---|---|---|
-| **EmbeddingGemma 2** (exists) | Released 2026-10-06, Apache 2.0, 740M total / 270M text-only, 768-d (512/256/128 Matryoshka), 8,192 tokens, prompts `task: search result \| query: …` and `title: … \| text: …`, **no fp16 (NaN)**, MTEB Eng v2 68.46 | https://ai.google.dev/gemma/docs/embeddinggemma/model_card_2 [V] |
-| EmbeddingGemma 300M (v1) | Gemma terms (not Apache), 2,048 tokens, 768-d | https://huggingface.co/google/embeddinggemma-300m [V] |
-| Qwen3-Embedding-0.6B | Apache, 596M, 1,024-d, 32K ctx | https://leaderboard.mteb.org/models/Qwen/Qwen3-Embedding-0.6B [V] |
-| Granite embedding R2 311M multilingual | Apache, 32K ctx, multilingual retrieval 64.0 vs EmbeddingGemma-300M 62.5 in IBM's table | https://github.com/ibm-granite/granite-embedding-models [V] |
+| T2P-01 | VDF per vehicle class: Traffic report vs Pavement report (catches the reversal [R]) | compare, exact/tolerance |
+| T2P-02 | LDF / lane distribution factors consistent across reports | compare |
+| T2P-03 | Traffic location used for projection (Ch. 137+800 per handoff) matches the counts adopted | compare |
+| T2P-04 | Growth rates per vehicle group and year mapping consistent | compare |
+| T2P-05 | Yearly MSA recomputed from inputs using the **formula stated in the report or a pinned clause**; compare intermediate and cumulative values | recompute |
+| T2P-06 | Cumulative MSA = running sum of yearly values | arithmetic |
+| T2P-07 | Survey dates / axle-load survey dates consistent (23 vs 22 Apr 2026 per handoff [R, page refs unchecked]) | compare |
+| T2P-08 | Standards cited by the consultant are applicable per Technical Schedules (lookup, not assumption) | applicability |
 
-CPU speed: **not verified** for any model. GTX 1650 (Turing) has no native bf16 [G]; with fp16 forbidden, run EmbeddingGemma 2 in **fp32 on CPU**, batched.
-Verdict: EmbeddingGemma 2 text-only stays the §5 choice, but only after a 50-query technical-retrieval test (standards QA + DPR passages) against Granite R2 311M; pick on recall@10, then measure CPU docs/sec on the owner's laptop. Do not truncate dims before that test [R §5].
-Changes my mind: Granite R2 beats it by > 3 points recall@10 on our set, or EmbeddingGemma 2 CPU throughput makes a full-DPR index take > 1 hour [G threshold].
+No IRC/MoRTH threshold is written into any rule until the owner supplies the clause, edition and quote. Until then such rules run in **compare-only** mode (inconsistency between documents), never "non-compliant with code".
+
+### 4.2 M-TCS: TCS Schedule Integrity Auditor
+Inputs: TCS Schedule rows (serial, chainage from/to, length, TCS id, description), drawing register (from the TCS drawings PDF page list/title blocks, or a separate register if one exists: owner decision D2), optional title-block metadata.
+
+Chainage handling: parse `137+800` -> metres (137800) as numeric; store `numrange(from, to, '[)')`; keep raw string.
+
+| Rule | Check | Result logic |
+|---|---|---|
+| TCS-01 | From/To parse and From < To | Failed if unparseable or inverted |
+| TCS-02 | Stated length = To - From (tolerance 0, or rounding tolerance declared on the card) | Failed / Passed |
+| TCS-03 | Rows ordered by chainage (per carriageway/side if the schedule has sides) | Review required on disorder |
+| TCS-04 | Duplicate serial numbers / identical rows | Failed |
+| TCS-05 | Gaps and overlaps vs **expected coverage** (`project_coverage` range + declared `intentional_discontinuities`, e.g. bypasses, structures, equations) | Gap inside expected coverage and not declared -> Review required; overlap -> Failed unless declared; outside coverage -> Not applicable; unknown coverage -> Inconclusive |
+| TCS-06 | Every TCS id referenced in the schedule exists in the drawing register | Failed if missing |
+| TCS-07 | Drawings in register never referenced (informational) | Review required |
+| TCS-08 | Table continuation across PDF pages: no lost/duplicated rows at page breaks, header repeats ignored, serials contiguous | Failed / Review required |
+| TCS-09 | Schedule description vs drawing title-block text (only where title block extracted with status verified) | else Not evaluated |
+
+Out of scope: dimensions, layer thicknesses, geometric compliance. No vectors, no standards retrieval.
 
 ---
 
-## 7. Checks
+## 5. Core evidence lineage (hackathon scope)
 
-| Option | Verdict |
+### 5.1 Chain
+source file -> document revision -> page/sheet/slide -> region + coordinates -> extraction run (engine + version, mode live/replay) -> raw extraction output -> canonical engineering fact -> normalisation -> validation rule (+version) -> validation run -> finding -> evidence link -> review decision/correction -> report snapshot.
+
+### 5.2 Entities (PostgreSQL)
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `source_documents` | `id`, `project_id`, `filename`, `doc_type`, `source_role`, `format` | logical document |
+| `document_revisions` | `id`, `source_document_id`, `revision_label`, `sha256` UNIQUE, `bytes`, `page_count`/`sheet_count`/`slide_count`, `registered_at`, `storage_uri` (local path; never git) | immutable |
+| `extraction_runs` | `id`, `revision_id`, `stage` (cheap/selective), `engine`, `engine_version`, `model_revision`, `params_hash`, `mode` (live/replay), `host`, `started_at`, `finished_at`, `status`, `warnings` JSONB | |
+| `extracted_artifacts` | `id`, `run_id`, `revision_id`, `artifact_type`, `anchor` JSONB, `payload` JSONB, `payload_sha256` | raw output, immutable |
+| `engineering_facts` | `id`, `revision_id`, `label`, `raw_value`, `normalized_value` NUMERIC/TEXT, `unit`, `pdf_page_index`, `printed_page_label`, `sheet`, `cell`, `slide`, `paragraph`, `bbox` (x0,y0,x1,y1 normalised), `artifact_ids` UUID[], `normalization` JSONB (steps + version), `status` (verified/ocr_sourced/conflict/unextracted), `warnings` JSONB, `chainage` NUMRANGE NULL | current value is derived, never edited in place |
+| `validation_rules` | `id` (e.g. T2P-05), `version`, `card` JSONB, `card_sha256`, `code_ref` (module:function@git sha), `approval_status`, `approved_by`, `approved_at` | (id, version) PK |
+| `validation_runs` | `id`, `module`, `module_version`, `rule_id`, `rule_version`, `input_fact_ids` UUID[], `started_at`, `result_state`, `computed` JSONB | |
+| `findings` | `id`, `validation_run_id`, `severity`, `state` (Passed/Review required/Failed/Inconclusive/Not applicable/Not evaluated/Needs extraction), `message` | LLM may draft `observation_text` only |
+| `evidence_links` | `id`, `finding_id`, `fact_id`, `role` (lhs/rhs/input/clause), `clause_id` NULL | every finding >= 1 link; comparisons >= 2 |
+| `review_decisions` | `id`, `target_type` (fact/finding), `target_id`, `action` (accept/reject/correct/comment), `previous_value`, `corrected_value`, `reviewer`, `reason`, `created_at` | **append-only**; corrections create events, the current fact view applies them |
+| `report_snapshots` | `id`, `project_id`, `created_at`, `revision_ids`, `rule_versions` JSONB, `finding_ids`, `payload` JSONB, `payload_sha256` | frozen copy of evaluated data + rule versions |
+
+Integrity: append-only enforced by revoking UPDATE/DELETE on immutable tables for the app role [G: implementation choice]; FK on every arrow in 5.1; a SQL view `fact_current` applies the latest review correction.
+
+### 5.3 Lineage acceptance
+Every finding -> facts -> artefacts -> run -> revision (sha256) resolvable by one query; every correction keeps previous value; every snapshot re-renders identically from its payload.
+
+---
+
+## 6. Vectors and RAG
+
+Hackathon decision (unchanged, now explicit for both modules): **no vector store, no embeddings, no semantic RAG in either module's execution path. Qdrant is not introduced.**
+Used instead: PostgreSQL tables, JSONB for extraction payloads, `NUMRANGE` + GiST for chainage, full-text (`tsvector`) or direct indexed queries for clause/document lookup, deterministic Python checks.
+
+Future roadmap (planned, not built):
+1. pgvector in the same Postgres (v0.8.7, HNSW up to 2,000 dims https://github.com/pgvector/pgvector [V]).
+2. EmbeddingGemma 2 (Apache 2.0, 768-d, 8,192 ctx, no fp16) https://ai.google.dev/gemma/docs/embeddinggemma/model_card_2 [V], gated on a 50-query retrieval test vs Granite R2 311M https://github.com/ibm-granite/granite-embedding-models [V].
+3. Standards RAG over licensed IRC/MoRTH PDFs (hybrid BM25 + dense + rerank [R §5]).
+4. ColPali-style visual retrieval for drawings (ColSmol-256M, MIT https://huggingface.co/vidore/colSmol-256M [V]; VRAM fit [G]).
+5. Qdrant only if scale/filters demand it; always rebuildable from Postgres [R §5].
+Rule: retrieval output is a lead; only a fact or clause row can be evidence.
+
+---
+
+## 7. Standards and rule cards
+
+```yaml
+id: T2P-05
+version: 0.1.0
+title: Yearly and cumulative MSA reproducible from stated inputs
+module: t2p
+applicability: {doc_types: [traffic_survey_report, pavement_design_report], project: NH-753B}
+reference: {document: "<owner-supplied>", clause: "<exact>", edition: "<pinned>", quote_sha256: "<hash>"}
+inputs: [aadt_cv_by_class, vdf_by_class, ldf, growth_rate_by_class, design_period_years, construction_period_years]
+units: {vdf: "-", aadt: "veh/day", msa: "million standard axles"}
+comparison: "recompute yearly MSA with the formula stated in the referenced source; |reported - computed| <= tolerance"
+tolerance: {abs: "<declared>", rel: null}
+missing_input: not_evaluated
+fixtures: [fixtures/t2p_05_pass.json, fixtures/t2p_05_fail.json]
+approval: {status: draft, approved_by: null}
+```
+
+- Every field above is mandatory; CI rejects a card without fixtures or with an unpinned edition.
+- No IRC/MoRTH threshold or formula is invented; cards stay `draft` and compare-only until the owner pins clause + edition + quote.
+- Consultant-cited standards are not presumed governing: T2P-08 checks them against Technical Schedules / contract documents.
+- TCS cards are structural/arithmetic and carry `reference: internal-consistency` with no standards lookup.
+- Missing inputs -> Not evaluated, never Failed.
+
+---
+
+## 8. User interface (hackathon)
+
+- **Project workspace:** shared document register (registered, extracted OK, pages needing OCR, pages needing visual review, extraction failures, live vs replay runs) and lineage drill-down per document.
+- **Module cards:** T2P and TCS with counts per state; future modules visibly "Planned", never green.
+- **Finding view (evidence first):** two source regions side by side (PDF.js with bbox highlight), extracted raw + normalised values, pinned clause where relevant, deterministic result and computation, lineage panel (fact -> artefact -> run -> revision sha), reviewer actions (accept/reject/correct with reason).
+- **Report snapshot** export.
+- ui-spec/1 + component registry (server sends JSON, unknown or evidence-less renders UNVERIFIED) [R]. **No chat sidebar.** Local LLM only drafts observation text, editable by reviewer [R].
+
+---
+
+## 9. Storage and plugin boundaries
+
+- One PostgreSQL database; migrations in `plugins/dsh-dpr-extract/schemas/sql/`.
+- One DSH TypeScript plugin (existing boundary, DSH 0.2.2-rc.5 [R]) exposing tools; one Python sidecar `hyperion_extract` for ingestion, extraction and engineering calculations, called through the hardened runner (argv only, env allow-list, byte cap, timeout, no network) [R].
+
+| Tool | Purpose |
 |---|---|
-| YAML rules only (W5 plan) | Too weak for unit conversion, tolerance bands, chainage joins, date logic. |
-| Python check functions only | Expressive but citations/editions drift into code comments. |
-| LLM proposes, rules verify | After the hackathon, as a rule *authoring* aid; never at runtime, and never creates a finding [R]. |
-| **Adopt: YAML rule card + Python check function** | Card = `id, title, standard, edition, clause, quote_sha256, inputs (fact labels / schedule), tolerance, severity, states`. Function = pure `check(inputs) -> state, evidence[]`. |
+| `dpr_register` | register a revision, run cheap stage |
+| `dpr_extract_status` | register + extraction state per document/page |
+| `dpr_module_run` | run a module: resolve manifest, request missing regions, execute rules |
+| `dpr_facts_read` | facts with lineage |
+| `dpr_finding_read` | finding + evidence links + lineage |
+| `dpr_review` | append a review decision |
+| `dpr_snapshot` | create/read report snapshot |
+| `dpr_eval` | metrics on dev / held-out |
 
-Engineer workflow: write the card; pick the clause row (edition-pinned, quote hash); write the function; add two fixtures (one pass, one fail) with synthetic values; `pytest` must show both; CI refuses a card whose clause row or edition is missing. A rule with missing inputs returns **Not evaluated**, never Passed.
-First pack (T2P): VDF per vehicle class Traffic report vs Pavement report (the reversal case), axle-load survey dates (23 vs 22 Apr 2026 per handoff [R, page refs unchecked]), growth rate and design period consistency, design MSA recomputation within tolerance.
+Internal sidecar packages: `ingest`, `extract` (engines, router, reconcile), `canonical`, `lineage`, `modules/t2p`, `modules/tcs`, `rules`, `evals`.
 
----
+Marketplace plugins: none for the hackathon. Risks recorded:
 
-## 8. Generative UI
-
-| Option | Facts | Verdict |
+| Package | Verified fact | Risk |
 |---|---|---|
-| **ui-spec/1 + component registry** (W7) | Server sends JSON only; unknown/evidence-less renders UNVERIFIED [R] | **Keep.** It is the "no source, no claim" enforcement point. |
-| assistant-ui 0.15.38 (MIT): tool calls as React components | https://raw.githubusercontent.com/assistant-ui/assistant-ui/main/README.md [V] | After: if a chat sidebar is wanted, render our registry components as its tool UIs. |
-| CopilotKit 1.91.0 (MIT), AG-UI / A2UI | https://raw.githubusercontent.com/CopilotKit/CopilotKit/main/README.md [V] | Reject for hackathon: second protocol, more surface. |
-| JSON forms (RJSF Apache / JSON Forms MIT) | [V per research file] | Use only for the reviewer decision form. |
-
-Hackathon: **no chat sidebar.** A reviewer in 10 minutes clicks findings, not prompts.
-
----
-
-## 9. Evals
-
-- Metrics (keep, evidence-based [R]): auto-accepted-but-wrong (gate 0), review share (< 20%), known issues caught / false alarms, per-finding evidence completeness (every finding has >= 2 anchors, both opening on the right bbox), Not-evaluated rate.
-- Gold set: owner freezes 473 facts; split **dev** (the current 20 pages) vs **held-out** (>= 10 new pages, list of page sha256 committed, contents not in git). Router and thresholds may be tuned only on dev; held-out runs once per release and is reported separately.
-- 6 known issues become 6 regression tests; add >= 6 **negative controls** (consistent pairs) so the auditor proves it does not cry wolf.
-- Standards QA set (after): 50 questions with clause answers, edition-pinned, for the embedding test (§6).
-- Label everything "AI first pass, not gold" until the freeze [R].
+| dsh-documents | npm latest 1.2.1, 0.9.3 not published; `dsh.engines.dsh >=0.2.1-rc.3` https://registry.npmjs.org/dsh-documents [V] | prerelease range likely excludes 0.2.2-rc.5 [G]; Docling egress; 50 MB cap [R] |
+| dsh-pdf-reader 0.2.0 | PyMuPDF (AGPL), crops to configured vision model https://registry.npmjs.org/dsh-pdf-reader [V] | licence, egress |
+| @anionex/dsh-vision-toolkit 0.1.54 | remote vision provider by default https://registry.npmjs.org/@anionex%2Fdsh-vision-toolkit [V] | egress |
+| @nanmicoder/dsh-agent-teams 0.1.32 | peers `*` https://registry.npmjs.org/@nanmicoder%2Fdsh-agent-teams [V] | unpinned peers |
+| @wxg-prc-cpg/dsh-weknora 0.1.0 | needs WeKnora server [V research] | extra service |
 
 ---
 
-## 10. Marketplace plugins, re-verified 2026-12-04
+## 10. Evaluation and acceptance
 
-| Package | Fact | Source | Verdict |
-|---|---|---|---|
-| dsh-documents | npm `latest` **1.2.1** (MIT); versions listed 1.0.0-1.2.1; **0.9.3 is not on npm**; `dsh.engines.dsh: ">=0.2.1-rc.3"`; client injects layout/sidebar UI; update check to npm registries every 6 h unless `updateCheck:false` | https://registry.npmjs.org/dsh-documents [V] | **Do not install for the hackathon.** Version reviewed (0.9.3) ≠ published; under npm semver, `>=0.2.1-rc.3` does not match `0.2.2-rc.5` without includePrerelease [G: rule known, not executed]; 50 MB cap; Docling egress risk [R]. |
-| dsh-pdf-reader 0.2.0 | MIT; Python PyMuPDF (AGPL); page crops sent to configured vision model | https://registry.npmjs.org/dsh-pdf-reader [V] | Reject: duplicates M1, adds egress path. |
-| @anionex/dsh-vision-toolkit 0.1.54 | MIT; peers allow 0.2.2-rc.5; remote vision provider by default | https://registry.npmjs.org/@anionex%2Fdsh-vision-toolkit [V] | Reject unless pinned to a local endpoint; not needed. |
-| @nanmicoder/dsh-agent-teams 0.1.32 | MIT; ~24 peers at `*` | https://registry.npmjs.org/@nanmicoder%2Fdsh-agent-teams [V] | Defer. |
-| @wxg-prc-cpg/dsh-weknora 0.1.0 | MIT; client for a self-hosted WeKnora server | https://raw.githubusercontent.com/Tencent/WeKnora/main/packages/dsh-weknora/package.json [V] | Not used [R §5]. |
-| @deepseek-ai/dsh host | 0.2.2-rc.5 is `latest` | https://registry.npmjs.org/@deepseek-ai/dsh [V] | Base stays rc.5. |
+Datasets:
+- 473 annotated facts = **candidate gold**, not frozen, until independently verified against original page images.
+- >= 10 **held-out pages**, listed by sha256 + page index in git (contents not in git), never used for OCR/router tuning; run once per release.
+- Drawing sample: >= 15 TCS drawing pages (of 20 [R]) and >= 5 Plan & Profile sheets. TCS claims limited to validated checks.
 
----
-
-## 11. The reviewing engineer's view (10-minute demo)
-
-What they trust: a value they can see highlighted on the original page, next to the conflicting value in the other report, next to the clause that makes it matter, with a clear state and the reviewer's decision recorded. What they ignore: architecture diagrams, embedding names, chat.
-
-Demo script (proposal): 1) open NH753B package, health summary (30 s); 2) T2P Register: VDF reversal Failed, axle-load date Review required, negative controls Passed (2 min); 3) click finding -> two PDFs side by side, bboxes lit, clause quote (2 min); 4) reviewer accepts, local LLM drafts the observation, engineer edits (2 min); 5) Evaluation Centre: 0 wrong auto-accepts, held-out numbers (2 min); 6) one slide: how the platform scales to other rule packs (1 min).
-
-**Verdict: narrow wins** for the hackathon [G, judged on clarity of evidence]. Changes my mind: published 8.0 criteria weighting breadth/scalability heavily (a 2025 NHAI hackathon reportedly used Innovation 30 / Feasibility 30 / Scalability 20 / Presentation 20, unverified).
-
----
-
-## 12. Alternatives table (summary)
-
-| Area | Current | Alternative | Verdict |
-|---|---|---|---|
-| Extraction | Text layer -> OCR | Layout-first (Docling) / VLM->JSON | Keep; Docling for office + tables; VLM never evidence |
-| Vectors | EmbeddingGemma 2 + Qdrant for everything (§5) | No vectors in MVP; ColPali; KG; long context | No vectors in demo path; hybrid retrieval after |
-| Store | Postgres + Qdrant | Postgres + pgvector; LanceDB/sqlite-vec | Postgres + pgvector (off for demo) |
-| Embedding | EmbeddingGemma 2 | Granite R2 311M, Qwen3-0.6B | EmbeddingGemma 2 pending retrieval test; fp32 CPU |
-| Checks | YAML rule packs | Python; LLM-propose | YAML card + Python function |
-| GenUI | ui-spec + registry, assistant-ui vs CopilotKit open | CopilotKit, JSON forms | ui-spec + registry, no chat for demo |
-| Packaging | 5 plugins | 1 plugin + sidecar | 1 plugin, 5 modules, split later |
-| Scope | Platform W1-W8 | T2P auditor only | T2P auditor for hackathon |
-
----
-
-## 13. Risks
-
-| Risk | Likelihood | Mitigation |
+| Area | Metric | Done-when gate |
 |---|---|---|
-| M9 TS plugin not green by end 5 Dec | High [G] | Fallback decision 5 Dec: demo from sidecar CLI + workbench reading facts.json, master untouched [R] |
-| Full DSH build needs >= 16 GB RAM; never verified [R] | High | Build on owner's machine 4-5 Dec; record result in STATUS |
-| Router/threshold numbers tuned on test pages [R] | Certain today | Held-out split before quoting |
-| PyMuPDF AGPL | Medium (only on distribution) | Owner decision; pypdfium2 as later swap [G, licence not checked] |
-| Postgres install on Windows demo laptop | Medium [G] | Pre-install 4 Dec; SQLite FTS5 fallback |
-| NHAI data leaks via plugin egress (Docling URL, vision providers, npm update checks) | Medium | No marketplace plugins; sidecar no network; firewall check before demo |
-| Page reference mismatch (printed vs PDF page) [R handoff vs facts.json] | Medium | Store both `pdf_page` and `printed_page` |
-| fp16 NaN in EmbeddingGemma 2 on GTX 1650 | After only | fp32 CPU |
+| Extraction | auto-accepted-but-wrong | 0 on dev and held-out |
+| Extraction | review share | < 20% [R] |
+| T2P | exact numeric extraction on T2P inputs | 100% of T2P input facts verified or reviewed |
+| T2P | VDF/LDF, growth, MSA arithmetic, cumulative MSA | known issues caught (VDF reversal, date gap); 0 false alarms on negative controls |
+| T2P | Not evaluated behaviour | removing an input yields Not evaluated in fixture tests |
+| TCS | length, ordering, duplicates, gaps/overlaps with expected coverage, drawing reference resolution, page continuity | each rule has seeded-error fixtures (synthetic) with 100% detection and 0 false positives; on the real schedule every row parsed or flagged |
+| Lineage | finding -> facts -> artefacts -> run -> revision | 100% resolvable by one SQL query |
+| Lineage | corrections | previous value retained; fact_current shows corrected value |
+| Lineage | snapshot | re-render equals stored payload hash |
 
 ---
 
-## 14. Work breakdown per agent (hackathon, 4-6 Dec)
+## 11. Risks and limitations
+
+| Risk | Mitigation |
+|---|---|
+| GPU engines (Xiaomi, OvisOCR3, Granite Docling 2B) need >= 16 GB; laptop has 4 GB [R] | run once on a bigger machine or replay with `mode=replay`; else Needs extraction |
+| Scope doubled (2 modules + lineage) with freeze 6 Dec | cut order: TCS-09, TCS-07, T2P-08, lineage UI polish; never cut lineage tables |
+| Full DSH build needs >= 16 GB RAM, unverified [R] | build on owner machine 4-5 Dec; fallback decision end 5 Dec |
+| Clauses/editions not supplied | compare-only mode; cards stay draft |
+| Expected coverage for TCS unknown | Inconclusive instead of Failed; owner supplies coverage |
+| Drawing register may not exist as separate doc | derive from TCS drawings PDF page index/title blocks |
+| Printed vs PDF page mismatch | both stored |
+| PyMuPDF AGPL https://pypi.org/pypi/pymupdf/json [V] | private build OK [G]; decide before distribution |
+| Data egress | sidecar no network; no marketplace plugins; firewall check pre-demo |
+| Router numbers tuned on dev pages | held-out split |
+
+---
+
+## 12. Work breakdown per implementation agent (4-6 Dec)
 
 | Agent | Inputs | Outputs | Done when | Test |
 |---|---|---|---|---|
-| A1 Facts export (M8) | sidecar, NH753B PDFs (local) | facts.json (facts/1) + Postgres load script | Review Desk opens a fact and highlights its bbox | pytest schema validation on synthetic PDF; manual click on 5 facts |
-| A2 Schedules + T2P inputs | facts, TCS schedule (126 chainage rows [R handoff]) | schedule/1 rows with `numrange`, T2P input view | All T2P inputs resolved or Not evaluated | fixture with overlapping chainages |
-| A3 T2P rule pack | clause rows (owner-supplied editions) | 4-6 YAML cards + Python checks | 6/6 known issues caught, negative controls Passed, 0 false alarms on dev | pass/fail fixture per rule; held-out run once |
-| A4 UI wiring | ui-spec/1, findings | Register + side-by-side evidence + decision form | Demo script steps 2-4 run offline | Playwright smoke [G tool choice] on synthetic data |
-| A5 Plugin M9 | sidecar CLI | TS plugin tools `dpr_extract`, `dpr_facts_read`, `dpr_check`, `dpr_eval` | vitest green on DSH 0.2.2-rc.5, lockfile committed with it | vitest + hardened-runner tests (timeout, byte cap) |
-| A6 Evals + release gate (M10) | gold freeze, held-out list | metrics.json, report | Gates pass; labels correct | `bench/run_benchmark.py` on dev and held-out |
+| A0 Schemas + migrations | this doc | JSON Schemas (canonical_doc/1, facts/2, rule/1, finding/2, module/1, ui-spec/1) + SQL migrations for §5.2 | migrations apply on empty Postgres; FKs + append-only grants in place | pytest: apply/rollback; insert chain; UPDATE on immutable table fails |
+| A1 Shared ingestion | sidecar M1/M2, local docs | `dpr_register`, cheap stage, Excel x2, DOCX/PPTX anchors, printed page labels, scope filter | all NH753B docs registered with counts and sha256 | synthetic PDF/XLSX/DOCX/PPTX fixtures |
+| A2 Selective extraction + reuse | manifests, artefacts | scheduler, artefact cache key, live/replay runs | second module run triggers 0 re-extraction of existing artefacts | test asserts run count unchanged on reuse |
+| A3 Lineage | A0 tables | lineage writer, `fact_current` view, review events, snapshots | §10 lineage gates pass | pytest chain + correction + snapshot hash |
+| A4 M-T2P | facts, cards | T2P-01..08 cards + checks + fixtures | known issues caught, negative controls pass, Not evaluated correct | pass/fail fixtures per rule; held-out once |
+| A5 M-TCS | schedule rows, register | chainage parser, TCS-01..09 | seeded errors 100% detected, 0 FP; real schedule fully parsed/flagged | synthetic schedules with gaps, overlaps, dups, page breaks |
+| A6 TS plugin (M9) | sidecar CLI | tools in §9 | vitest green on DSH 0.2.2-rc.5, lockfile committed with it | vitest + runner hardening tests |
+| A7 UI | ui-spec, tools | register, module cards, evidence view, lineage panel, review, snapshot | demo script runs offline end to end | smoke test on synthetic data |
+| A8 Evals + release gate (M10) | candidate gold, held-out list | metrics.json, report | §10 gates pass; labels correct | `bench/run_benchmark.py` dev + held-out |
 
-**After the hackathon:** office adapter (Excel x2 load, DOCX/PPTX anchors), Granite-Docling bake-off, embedding retrieval test, pgvector hybrid search, standards QA, ColSmol for drawings, plugin split, DWG via DXF.
+Order: A0 -> (A1, A3) -> A2 -> (A4, A5) -> A6 -> A7 -> A8. Fallback decision end of 5 Dec: if A6 not green, demo via sidecar CLI + workbench reading Postgres; master untouched.
+
+---
+
+## 13. Alternatives table (revision 2)
+
+| Area | Chosen | Rejected / deferred | Reason |
+|---|---|---|---|
+| Scope | T2P + TCS Schedule Integrity | T2P only; full platform | owner direction; TCS is deterministic and proves reuse |
+| Extraction | shared pipeline, selective engines | per-module pipelines; all engines on all pages | cost, consistency, lineage |
+| Lineage | core chain now | defer | owner direction; credibility |
+| Retrieval | SQL + NUMRANGE + FTS | Qdrant, embeddings, RAG | exact comparisons; future only |
+| Checks | YAML card + Python | YAML only; LLM runtime | expressiveness + audit |
+| UI | evidence-first, no chat | chat sidebar | reviewer trust |
+| Packaging | 1 TS plugin + sidecar | marketplace plugins | egress, licence, peers |

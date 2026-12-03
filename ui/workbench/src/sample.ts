@@ -17,9 +17,10 @@ export type SampleProject = {
   strip: Severity[];
 };
 
+// Crit/Maj match the sourced sample findings below (unsourced ones are never counted).
 export const SAMPLE_PROJECTS: SampleProject[] = [
-  {id: 'sample-a', name: 'Sample project A (NH-xx Km a-b)', dpr: 'DPR v1', status: 'In review', readiness: 40, crit: 2, maj: 5, due: 'dd mmm', strip: ['ok', 'maj', 'crit', 'ok', 'maj', 'none', 'ok', 'crit']},
-  {id: 'sample-b', name: 'Sample project B (NH-yy Km c-d)', dpr: 'DPR v2', status: 'Awaiting consultant', readiness: 65, crit: 0, maj: 3, due: 'dd mmm', strip: ['ok', 'ok', 'maj', 'ok', 'none', 'maj', 'ok', 'ok']},
+  {id: 'sample-a', name: 'Sample project A (NH-xx Km a-b)', dpr: 'DPR v1', status: 'In review', readiness: 40, crit: 2, maj: 3, due: 'dd mmm', strip: ['ok', 'maj', 'crit', 'ok', 'maj', 'none', 'ok', 'crit']},
+  {id: 'sample-b', name: 'Sample project B (NH-yy Km c-d)', dpr: 'DPR v2', status: 'Awaiting consultant', readiness: 65, crit: 0, maj: 1, due: 'dd mmm', strip: ['ok', 'ok', 'maj', 'ok', 'none', 'maj', 'ok', 'ok']},
   {id: 'sample-c', name: 'Sample project C (NH-zz Km e-f)', dpr: 'DPR v1', status: 'Approved', readiness: 100, crit: 0, maj: 0, due: 'dd mmm', strip: ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok']},
 ];
 

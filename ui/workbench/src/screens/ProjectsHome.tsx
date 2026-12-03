@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Card} from '@astryxdesign/core/Card';
@@ -6,6 +7,7 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {HStack} from '@astryxdesign/core/HStack';
 import {Link} from '@astryxdesign/core/Link';
 import {ProgressBar} from '@astryxdesign/core/ProgressBar';
+import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {Table, type TableColumn} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
 import {VStack} from '@astryxdesign/core/VStack';
@@ -59,14 +61,20 @@ const columns: TableColumn<SampleProject>[] = [
   },
   {key: 'crit', header: 'Crit', align: 'end'},
   {key: 'maj', header: 'Maj', align: 'end'},
-  {key: 'status', header: 'Status', renderCell: p => <Badge label={p.status} variant={STATUS_VARIANT[p.status]} />},
+  {key: 'status', header: 'Status', width: {type: 'pixel', value: 180}, renderCell: p => <Badge label={p.status} variant={STATUS_VARIANT[p.status]} />},
   {key: 'due', header: 'Due'},
 ];
 
+const FILTERS = ['All', 'In review', 'Awaiting consultant', 'Approved'] as const;
+type Filter = (typeof FILTERS)[number];
+
 export function ProjectsHome() {
-  const rows = SAMPLE_PROJECTS;
-  const count = (s: SampleProject['status']) => rows.filter(r => r.status === s).length;
-  const openCritical = rows.reduce((n, r) => n + r.crit, 0);
+  const [filter, setFilter] = useState<Filter>('All');
+  const all = SAMPLE_PROJECTS;
+  const rows = filter === 'All' ? all : all.filter(r => r.status === filter);
+  // KPI tiles always summarise every project; the filter only narrows the table.
+  const count = (s: SampleProject['status']) => all.filter(r => r.status === s).length;
+  const openCritical = all.reduce((n, r) => n + r.crit, 0);
   return (
     <VStack gap={4}>
       <HStack hAlign="between" vAlign="center">
@@ -85,6 +93,11 @@ export function ProjectsHome() {
         <Kpi label="Open critical" value={openCritical} />
         <Kpi label="Approved" value={count('Approved')} />
       </Grid>
+      <SegmentedControl label="Filter projects by status" size="sm" value={filter} onChange={v => setFilter(v as Filter)}>
+        {FILTERS.map(f => (
+          <SegmentedControlItem key={f} value={f} label={f === 'All' ? `All (${all.length})` : `${f} (${count(f)})`} />
+        ))}
+      </SegmentedControl>
       <Table data={rows} columns={columns} idKey="id" hasHover />
     </VStack>
   );

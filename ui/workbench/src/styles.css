@@ -95,3 +95,11 @@ body { font-family: var(--font-family-body); background: var(--color-background-
 .hy-axis span { position: absolute; transform: translateX(-50%); }
 .hy-legend { display: inline-block; width: 18px; height: 10px; border-radius: 2px; }
 .hy-legend--band { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--color-warning, #d97706) 45%, transparent) 0 4px, transparent 4px 8px); }
+
+/* Ask answer components */
+.hy-answer-part { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; }
+.hy-answer-part.hy-unverified-block { border-style: dashed; }
+.hy-compare { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; font-size: 12px; }
+.hy-compare span { color: var(--color-text-secondary); }
+.hy-compare--clauses { grid-template-columns: 1fr 1fr; }
+.hy-answer-part > .hy-chip, .hy-answer-part > span { align-self: flex-start; }

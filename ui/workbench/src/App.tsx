@@ -5,16 +5,20 @@ import {Layout, LayoutContent, LayoutHeader, LayoutPanel} from '@astryxdesign/co
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {AskSidebar} from './ask/AskSidebar';
 import {AppNav} from './shell/AppNav';
-import {ProjectsHome} from './screens/ProjectsHome';
-import {ReviewDesk} from './screens/ReviewDesk';
+import {lazy, Suspense} from 'react';
+import {Spinner} from '@astryxdesign/core/Spinner';
 import {StubScreen} from './screens/StubScreen';
 import {hrefFor, screenLabel, useHashRoute, type Route} from './routes';
 import {findSampleProject} from './sample';
 
+// Route-level code splitting: each screen is its own chunk.
+const ProjectsHome = lazy(() => import('./screens/ProjectsHome').then(m => ({default: m.ProjectsHome})));
+const ReviewDesk = lazy(() => import('./screens/ReviewDesk').then(m => ({default: m.ReviewDesk})));
+const EvaluationCentre = lazy(() => import('./screens/EvaluationCentre').then(m => ({default: m.EvaluationCentre})));
+
 export type ColorMode = 'light' | 'dark' | 'system';
 
 const STEP: Record<string, string> = {
-  'evaluation-centre': 'step 3',
   register: 'step 4',
   corridor: 'step 6',
   'knowledge-base': 'step 8',
@@ -27,6 +31,7 @@ const STEP: Record<string, string> = {
 function Screen({route}: {route: Route}) {
   if (route.kind === 'workspace' && route.screen === 'projects') return <ProjectsHome />;
   if (route.kind === 'project' && route.screen === 'review-desk') return <ReviewDesk />;
+  if (route.kind === 'project' && route.screen === 'evaluation-centre') return <EvaluationCentre projectId={route.projectId} />;
   return <StubScreen title={screenLabel(route)} step={STEP[route.screen] ?? 'a later step'} />;
 }
 
@@ -61,7 +66,9 @@ export function App({mode, onModeChange}: {mode: ColorMode; onModeChange: (m: Co
         }
         content={
           <LayoutContent padding={5} label="Screen">
-            <Screen route={route} />
+            <Suspense fallback={<Spinner label="Loading screen" />}>
+              <Screen route={route} />
+            </Suspense>
           </LayoutContent>
         }
         end={

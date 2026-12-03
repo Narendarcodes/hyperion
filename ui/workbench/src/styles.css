@@ -43,3 +43,15 @@ body { font-family: var(--font-family-body); background: var(--color-background-
 .hy-page-row { height: 18px; font-size: 11px; color: var(--color-text-secondary); border-radius: 3px; padding-inline: 4px; }
 .hy-page-row[data-hl='true'] { background: color-mix(in srgb, var(--color-warning, #d97706) 22%, transparent); outline: 1px solid var(--color-warning, #d97706); color: var(--color-text-primary); }
 .hy-trail { margin: 0; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 6px; }
+
+/* Evaluation Centre */
+.hy-ring-track { fill: none; stroke: var(--color-border); stroke-width: 10; }
+.hy-ring-value { fill: none; stroke: var(--color-success, #15803d); stroke-width: 10; stroke-linecap: round; }
+.hy-ring-text { font-size: 20px; font-weight: 600; fill: var(--color-text-primary); font-variant-numeric: tabular-nums; }
+.hy-matrix-wrap { overflow-x: auto; }
+.hy-matrix { border-collapse: collapse; width: 100%; font-size: 12px; }
+.hy-matrix th, .hy-matrix td { border-bottom: 1px solid var(--color-border); padding: 6px 8px; text-align: start; white-space: nowrap; }
+.hy-matrix thead th { color: var(--color-text-secondary); font-weight: 600; }
+.hy-matrix tbody th { font-weight: 500; }
+.hy-decision { display: flex; flex-direction: column; gap: 4px; padding-block: 8px; border-bottom: 1px solid var(--color-border); }
+.hy-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

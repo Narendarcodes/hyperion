@@ -6,6 +6,7 @@ import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/Segment
 import {AskSidebar} from './ask/AskSidebar';
 import {AppNav} from './shell/AppNav';
 import {ProjectsHome} from './screens/ProjectsHome';
+import {ReviewDesk} from './screens/ReviewDesk';
 import {StubScreen} from './screens/StubScreen';
 import {hrefFor, screenLabel, useHashRoute, type Route} from './routes';
 import {findSampleProject} from './sample';
@@ -13,7 +14,6 @@ import {findSampleProject} from './sample';
 export type ColorMode = 'light' | 'dark' | 'system';
 
 const STEP: Record<string, string> = {
-  'review-desk': 'step 2',
   'evaluation-centre': 'step 3',
   register: 'step 4',
   corridor: 'step 6',
@@ -26,6 +26,7 @@ const STEP: Record<string, string> = {
 
 function Screen({route}: {route: Route}) {
   if (route.kind === 'workspace' && route.screen === 'projects') return <ProjectsHome />;
+  if (route.kind === 'project' && route.screen === 'review-desk') return <ReviewDesk />;
   return <StubScreen title={screenLabel(route)} step={STEP[route.screen] ?? 'a later step'} />;
 }
 

@@ -1,4 +1,4 @@
-# Hyperion workbench UI (slice 1)
+# Hyperion workbench UI (slices 1-2)
 
 Standalone React 19 + [Astryx](https://astryx.atmeta.com) (`@astryxdesign/core` + `@astryxdesign/theme-neutral`) app built with Vite + TypeScript.
 Spec: `projects/hyperion/UI-PLAN.md` in the `Narendarcodes/memory` repo (approved 3 Dec 2026). This is build-order step 1 only.
@@ -42,7 +42,15 @@ Astryx component docs: `npx @astryxdesign/cli component <Name>` (always the scop
 - Light / dark / system theme via Astryx `Theme mode`, saved in localStorage.
 - NHAI branding is text only; no logo file (logo permission not confirmed).
 
+## Slice 2: Review Desk skeleton
+
+`#/p/<id>/review-desk`: checklist + document list | source page placeholder with highlighted cited rows |
+observation card (severity, "machine-generated · pending review", claim, evidence chips, rule, confidence,
+Accept A / Modify M / Reject R with keyboard shortcuts, officer note) + evidence trail
+(Extracted → Extracted → Rule → Result → Officer). **Static Sample / UNVERIFIED placeholder data; the decision is
+component state only and is not saved.** No pdf.js yet.
+
 ## Not done yet (next steps per UI-PLAN build order)
 
-2 Review Desk, 3 Evaluation Centre, 4 Register + export, 5 Projects from the engine, 6 Corridor, 7 Ask answers on the
+2 Review Desk on real data (pdf.js page, engine findings, persisted decisions), 3 Evaluation Centre, 4 Register + export, 5 Projects from the engine, 6 Corridor, 7 Ask answers on the
 local model, 8 Knowledge Base / Model Hub / Settings. No tests yet. Production bundle is ~1.1 MB JS (no code splitting yet).

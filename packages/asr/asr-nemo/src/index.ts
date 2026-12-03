@@ -1,11 +1,12 @@
 /**
- * IndicConformer Service Provider for the speech-to-text capability seam over
- * the subprocess capability seam. Each transcription spawns the bundled
+ * Indic speech-to-text Service Provider for the speech-to-text capability seam
+ * over the subprocess capability seam. Each transcription spawns the bundled
  * `py/transcribe.py` sidecar under the configured interpreter; the sidecar
- * owns NeMo imports, checkpoint restore, and decoding, while this provider
- * owns request defaulting, deadlines, and transcript validation. The engine
- * (AI4Bharat NeMo, `nemo-v2` branch) and the `.nemo` checkpoint live outside
- * the harness — see https://github.com/AI4Bharat/IndicConformerASR.
+ * owns engine imports, model loading, and decoding, while this provider owns
+ * request defaulting, deadlines, and transcript validation. Default engine:
+ * ARTPARK-IISc SraVaani-1.0 (MIT, gated) via transformers, from a local
+ * snapshot directory; a `.nemo` path selects the legacy AI4Bharat
+ * IndicConformer engine. Engines and weights live outside the harness.
  * @module @deepseek-ai/dsh-asr-nemo
  */
 
@@ -39,10 +40,10 @@ const DEFAULT_MAX_TIMEOUT_MS = 1_800_000
 /** Plugin config (all optional — `static Config` supplies the defaults). */
 export interface Config {
   /**
-   * Local `.nemo` checkpoint path handed to the sidecar's `restore_from`
-   * (required: no bundled weights ship with the harness). Download from the
-   * links in the IndicConformerASR README or the AI4Bharat HuggingFace
-   * collection; the multilingual 600M checkpoint covers all 22 languages.
+   * Local SraVaani-1.0 snapshot directory (default engine, 65 Indian
+   * languages + English, auto language ID), or a `.nemo` IndicConformer
+   * checkpoint path (legacy engine). Required: no weights ship with the
+   * harness.
    */
   model: string
   /**
@@ -95,7 +96,7 @@ function assertPositiveFinite(name: string, value: number): void {
 export function assertServiceableAsrConfig(config: Config): void {
   const resolved = config as ResolvedConfig
   if (typeof resolved.model !== 'string' || resolved.model.trim().length === 0) {
-    throw new Error('asr-nemo: model must be a non-empty .nemo checkpoint path')
+    throw new Error('asr-nemo: model must be a non-empty SraVaani directory or .nemo checkpoint path')
   }
   if (typeof resolved.defaultLanguage !== 'string' || resolved.defaultLanguage.trim().length === 0) {
     throw new Error('asr-nemo: defaultLanguage must be a non-empty language code')

@@ -1,4 +1,4 @@
-"""FastAPI ASR Inference Server for IndicConformer and Multilingual Speech Recognition.
+"""FastAPI ASR Inference Server: SraVaani-1.0 (default), IndicConformer (.nemo), faster-whisper fallback.
 
 Provides high-performance audio transcription endpoints:
 - GET  /health                      Health check & engine status
@@ -27,7 +27,7 @@ INDIC_LANGUAGES = [
 ]
 
 app = FastAPI(
-    title="IndicConformer ASR Inference Server",
+    title="Hyperion ASR Inference Server",
     description="Speech-to-Text inference server for 22 Indian languages.",
     version="1.0.0",
 )
@@ -46,6 +46,7 @@ state = {
     "model_name": "unknown",
     "device": "cuda" if torch.cuda.is_available() else "cpu",
     "nemo_model": None,
+    "sravaani_model": None,
     "whisper_model": None,
 }
 
@@ -55,8 +56,24 @@ def init_engine(model_path: Optional[str] = None):
     device = "cuda" if torch.cuda.is_available() else "cpu"
     state["device"] = device
 
-    # 1. Check if NeMo IndicConformer checkpoint is supplied and NeMo is installed
-    if model_path and os.path.exists(model_path):
+    # 1. SraVaani-1.0 (ARTPARK-IISc, MIT, gated): a local snapshot dir keeps it offline.
+    if model_path and not model_path.endswith(".nemo"):
+        try:
+            if os.path.isdir(model_path):
+                os.environ.setdefault("HF_HUB_OFFLINE", "1")
+            from transformers import AutoModel
+            print(f"[ASR Server] Loading SraVaani-1.0 from {model_path} on {device}...")
+            model = AutoModel.from_pretrained(model_path, trust_remote_code=True).to(device).eval()
+            state["sravaani_model"] = model
+            state["engine_type"] = "sravaani"
+            state["model_name"] = "SraVaani-1.0"
+            print("[ASR Server] SraVaani-1.0 loaded successfully.")
+            return
+        except Exception as err:
+            print(f"[ASR Server] SraVaani load note: {err}; trying the next engine.")
+
+    # 2. Legacy NeMo IndicConformer checkpoint
+    if model_path and model_path.endswith(".nemo") and os.path.exists(model_path):
         try:
             from nemo.collections.asr.models import EncDecHybridRNNTCTCModel
             print(f"[ASR Server] Loading NeMo IndicConformer checkpoint from {model_path} on {device}...")
@@ -71,7 +88,7 @@ def init_engine(model_path: Optional[str] = None):
         except Exception as err:
             print(f"[ASR Server] NeMo load note: {err}; falling back to faster-whisper engine.")
 
-    # 2. Fallback to faster-whisper (supports multilingual Indian speech recognition with GPU acceleration)
+    # 3. Fallback to faster-whisper (supports multilingual Indian speech recognition with GPU acceleration)
     try:
         import faster_whisper
         compute_type = "float16" if device == "cuda" else "int8"
@@ -85,9 +102,9 @@ def init_engine(model_path: Optional[str] = None):
     except Exception as err:
         print(f"[ASR Server] Faster-Whisper init note: {err}")
 
-    print("[ASR Server] Operating in lightweight audio processor mode.")
-    state["engine_type"] = "lightweight"
-    state["model_name"] = "indic-asr-processor"
+    print("[ASR Server] No ASR engine available; /transcribe will return 503.")
+    state["engine_type"] = "none"
+    state["model_name"] = "none"
 
 
 def run_inference(audio_path: str, language: Optional[str] = None) -> tuple[str, str]:
@@ -96,6 +113,18 @@ def run_inference(audio_path: str, language: Optional[str] = None) -> tuple[str,
         raise HTTPException(status_code=400, detail=f"Audio file not found at: {audio_path}")
 
     lang = language or "hi"
+
+    # SraVaani engine (auto language ID; the requested code is echoed)
+    if state["engine_type"] == "sravaani" and state["sravaani_model"] is not None:
+        try:
+            with torch.inference_mode():
+                hyps = state["sravaani_model"].transcribe([audio_path], return_hypotheses=True)
+            if hyps:
+                text = hyps[0] if isinstance(hyps[0], str) else getattr(hyps[0], "text", str(hyps[0]))
+                return str(text).strip(), lang
+            return "", lang
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"SraVaani inference error: {e}")
 
     # NeMo engine
     if state["engine_type"] == "indicconformer_nemo" and state["nemo_model"] is not None:
@@ -123,7 +152,7 @@ def run_inference(audio_path: str, language: Optional[str] = None) -> tuple[str,
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Whisper inference error: {e}")
 
-    return f"[Transcription of {Path(audio_path).name} in {lang}]", lang
+    raise HTTPException(status_code=503, detail="No ASR engine loaded; start the server with --model <SraVaani dir>")
 
 
 class TranscribeRequest(BaseModel):
@@ -136,7 +165,7 @@ class TranscribeRequest(BaseModel):
 def health():
     return {
         "status": "ok",
-        "service": "IndicConformer ASR Inference Server",
+        "service": "Hyperion ASR Inference Server",
         "engine": state["engine_type"],
         "model": state["model_name"],
         "device": state["device"],
@@ -192,7 +221,7 @@ async def transcribe(
 @app.post("/v1/audio/transcriptions")
 async def openai_compatible_transcribe(
     file: UploadFile = File(...),
-    model: Optional[str] = Form("indicconformer"),
+    model: Optional[str] = Form("sravaani"),
     language: Optional[str] = Form(None),
 ):
     suffix = Path(file.filename or "audio.wav").suffix or ".wav"
@@ -212,10 +241,10 @@ async def openai_compatible_transcribe(
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Start IndicConformer ASR Inference Server")
+    parser = argparse.ArgumentParser(description="Start the Hyperion ASR Inference Server")
     parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8008, help="Listen port (default: 8008)")
-    parser.add_argument("--model", default=None, help="Path to .nemo IndicConformer checkpoint")
+    parser.add_argument("--model", default=None, help="Local SraVaani-1.0 snapshot dir (default engine) or a .nemo IndicConformer checkpoint")
     args = parser.parse_args()
 
     init_engine(args.model)

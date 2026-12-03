@@ -1,5 +1,5 @@
 ---
-description: "The IndicConformer speech-to-text provider for deployments and maintainers choosing, configuring, or debugging NeMo sidecar transcription over the asr seam."
+description: "The Indic speech-to-text provider (SraVaani-1.0 default, IndicConformer legacy) for deployments and maintainers choosing, configuring, or debugging NeMo sidecar transcription over the asr seam."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English
 
 ## Summary
 
-`dsh-asr-nemo` is the IndicConformer transcription provider: every call spawns the bundled `py/transcribe.py` sidecar under the configured interpreter, which restores a `.nemo` checkpoint with AI4Bharat NeMo and decodes one audio file. It applies configured budgets — checkpoint, default language, interpreter, deadline, output caps — to each transcription, classifies timeouts and cancellations, and validates the sidecar's JSON before returning the transcript. The engine and the weights live outside the harness: install [AI4Bharat NeMo](https://github.com/AI4Bharat/NeMo) (`nemo-v2` branch) and download a checkpoint from [IndicConformerASR](https://github.com/AI4Bharat/IndicConformerASR) first. The model-facing `transcribe_audio` tool talks to it once it is mounted.
+`dsh-asr-nemo` is the Indic transcription provider: every call spawns the bundled `py/transcribe.py` sidecar under the configured interpreter, which loads the configured model and decodes one audio file. The default engine is [SraVaani-1.0](https://huggingface.co/ARTPARK-IISc/SraVaani-1.0) (ARTPARK-IISc, MIT, gated: accept the terms on Hugging Face, then download the snapshot once) through `transformers` with `trust_remote_code`; it covers 65 Indian languages and English with automatic language ID (not Urdu or Kashmiri). A `model` ending in `.nemo` selects the legacy AI4Bharat IndicConformer engine through NeMo. It applies configured budgets — model, default language, interpreter, deadline, output caps — to each transcription, classifies timeouts and cancellations, and validates the sidecar's JSON before returning the transcript. Install `torch` and `transformers` (SraVaani) or AI4Bharat NeMo (IndicConformer) first; weights never ship with the harness. The model-facing `transcribe_audio` tool talks to it once it is mounted.
 
 ## Table of Contents
 
@@ -34,13 +34,13 @@ Load the provider with the checkpoint and default language it needs; the remaini
 ```yaml
 - name: '@deepseek-ai/dsh-asr-nemo'
   config:
-    model: /models/indicconformer_stt_multi_hybrid_rnnt_600m.nemo
-    defaultLanguage: hi
+    model: /models/SraVaani-1.0   # local snapshot dir keeps it offline
+    defaultLanguage: hi           # echoed; SraVaani detects the language itself
 ```
 
 | Field | Default | Meaning |
 |---|---|---|
-| `model` | (required) | Local `.nemo` checkpoint path handed to the sidecar |
+| `model` | (required) | Local SraVaani-1.0 snapshot dir (default) or `.nemo` IndicConformer checkpoint |
 | `defaultLanguage` | (required) | Language code decoded with when a request carries none |
 | `pythonBin` | `python3` | Interpreter that runs the sidecar |
 | `scriptPath` | bundled `py/transcribe.py` | Sidecar entry override |
@@ -77,7 +77,7 @@ No direct invalidation; the named consumer owns any request-prefix changes.
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **No bundled engine or weights** — NeMo and the `.nemo` checkpoint are deployment prerequisites; a composition without them transcribes nothing.
+- **No bundled engine or weights** — torch + transformers and the SraVaani snapshot (or NeMo and a `.nemo` checkpoint) are deployment prerequisites; a composition without them transcribes nothing.
 - **CPU/GPU placement follows the NeMo default** — there is no device-selection field; GPU use depends on the NeMo installation seeing CUDA.
 - **Single-file English-sidecar protocol** — the sidecar prints one document per process; batch or streaming decoding needs a different engine entry.
 

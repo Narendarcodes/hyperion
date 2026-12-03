@@ -1,13 +1,18 @@
-# Hyperion DPR Workbench: Architecture (revision 2)
+# Hyperion DPR Workbench: Architecture (revision 3)
 
-Status: PLAN ONLY. No product code. Branch `feat/dpr-extract`. Revision 2, 2026-12-04 IST, replaces revision 1 (`83f1e6da`), following the owner's revised direction of 2026-12-04 02:23 IST.
+Status: PLAN ONLY. No product code. Branch `feat/dpr-extract`. Revision 3, 2026-12-04 IST. Revision 2 (`6598397e`) followed the owner's direction of 02:23 IST; revision 3 follows the owner's decision at 02:26 IST that **RAG is in hackathon scope** ("rag has to be there"), with the store choice delegated to the architect ("whichever best").
+
+What changed in revision 3:
+- **RAG is in the hackathon build** as a shared retrieval layer: hybrid lexical + dense retrieval with citations over standards and project documents.
+- **Vector store: pgvector inside the same PostgreSQL** (decision in section 6.3). Qdrant stays a future option.
+- Numeric, arithmetic and chainage checks still never use retrieval output as evidence; TCS Schedule Integrity rules stay deterministic (owner §1).
 Labels: **[V]** verified from a page opened (URL given), **[R]** verified from repo/handoff files, **[G]** guess or inference, not verified.
 
 What changed from revision 1:
 - Scope: **two** functional modules (T2P primary, TCS Schedule Integrity second), not T2P alone.
 - **One shared ingestion + extraction pipeline**; modules consume stored artefacts through a manifest. No per-module extraction.
 - **Core evidence lineage is in hackathon scope** (was deferred).
-- Kept: no vectors/RAG/Qdrant in either module path; Postgres single system of record; YAML rule card + pure Python check; one TS plugin + Python sidecar; no marketplace plugins; no chat sidebar.
+- Kept (revision 2): no Qdrant; Postgres single system of record; YAML rule card + pure Python check; one TS plugin + Python sidecar; no marketplace plugins; no chat sidebar.
 
 ---
 
@@ -17,9 +22,10 @@ What changed from revision 1:
 |---|---|---|
 | M-T2P: Traffic-to-Pavement Design Consistency Auditor | **Primary, functional** | Highest engineering value; known issues already found (VDF reversal, axle-load date gap) [R]. |
 | M-TCS: TCS Schedule Integrity Auditor | **Second, functional** | Structured, arithmetic, deterministic; proves the shared pipeline serves a second module without re-extraction. TCS Schedule is 5 pages, ~126 chainage rows; TCS drawings 20 pages [R handoff]. |
-| Standards RAG, semantic search, geometric/dimensional TCS compliance, cost/BOQ, curves, alignment | **Planned / coming soon** | Shown as distinct, never as passed. |
+| Shared RAG layer: standards + project-document retrieval with citations | **Functional (rev 3)** | Clause grounding and applicability for T2P, related-passage evidence, reviewer search. |
+| Visual (ColPali-style) retrieval, geometric/dimensional TCS compliance, cost/BOQ, curves, alignment | **Planned / coming soon** | Shown as distinct, never as passed. |
 
-Claims we will make: two deterministic modules; shared extraction reused across them; core end-to-end evidence lineage implemented.
+Claims we will make: two deterministic modules; shared extraction reused across them; core end-to-end evidence lineage implemented; cited hybrid RAG over standards and project documents with a measured retrieval score.
 Claims we will NOT make: geometric or dimensional compliance of cross-sections; advanced lineage visualisation; cross-version derivation graphs; project-wide knowledge graph; frozen gold (until independently verified).
 
 ---
@@ -91,7 +97,16 @@ flowchart TB
   L5 --> EV
   RV --> L6
   PG --> DR & MS
-  FUT[Future: pgvector, EmbeddingGemma 2, ColPali-style retrieval, standards RAG]:::future -.-> PG
+  subgraph RAG["Shared RAG layer (rev 3)"]
+    CHK[Chunker: text_chunk / table_record / formula_record from canonical doc + facts]
+    EMB[EmbeddingGemma 2 text-only, fp32 CPU, batched]
+    HYB[Hybrid search: tsvector + pgvector HNSW, RRF fusion, metadata pre-filter]
+    RR[Optional local reranker]
+  end
+  CAN --> CHK --> EMB --> L7[(rag_chunks + rag_embeddings pgvector)]
+  L7 --> HYB --> RR --> T2P
+  HYB --> EV
+  FUT[Future: ColPali-style visual retrieval, Qdrant if scale demands]:::future -.-> PG
   classDef future stroke-dasharray: 5 5
 ```
 
@@ -164,7 +179,7 @@ Inputs (manifest): Traffic Survey Report traffic tables (e.g. Table 7-1 VDF, Tab
 | T2P-05 | Yearly MSA recomputed from inputs using the **formula stated in the report or a pinned clause**; compare intermediate and cumulative values | recompute |
 | T2P-06 | Cumulative MSA = running sum of yearly values | arithmetic |
 | T2P-07 | Survey dates / axle-load survey dates consistent (23 vs 22 Apr 2026 per handoff [R, page refs unchecked]) | compare |
-| T2P-08 | Standards cited by the consultant are applicable per Technical Schedules (lookup, not assumption) | applicability |
+| T2P-08 | Standards cited by the consultant are applicable per Technical Schedules: RAG retrieves candidate clauses/schedule passages with citations; the result is **Review required** with the retrieved passages as leads until an engineer confirms (never auto-Passed) | applicability (RAG-assisted) |
 
 No IRC/MoRTH threshold is written into any rule until the owner supplies the clause, edition and quote. Until then such rules run in **compare-only** mode (inconsistency between documents), never "non-compliant with code".
 
@@ -185,7 +200,7 @@ Chainage handling: parse `137+800` -> metres (137800) as numeric; store `numrang
 | TCS-08 | Table continuation across PDF pages: no lost/duplicated rows at page breaks, header repeats ignored, serials contiguous | Failed / Review required |
 | TCS-09 | Schedule description vs drawing title-block text (only where title block extracted with status verified) | else Not evaluated |
 
-Out of scope: dimensions, layer thicknesses, geometric compliance. No vectors, no standards retrieval.
+Out of scope: dimensions, layer thicknesses, geometric compliance. Rules use no retrieval output (owner §1); the shared RAG layer may only show related passages in the UI.
 
 ---
 
@@ -217,18 +232,50 @@ Every finding -> facts -> artefacts -> run -> revision (sha256) resolvable by on
 
 ---
 
-## 6. Vectors and RAG
+## 6. RAG layer (in hackathon scope, revision 3)
 
-Hackathon decision (unchanged, now explicit for both modules): **no vector store, no embeddings, no semantic RAG in either module's execution path. Qdrant is not introduced.**
-Used instead: PostgreSQL tables, JSONB for extraction payloads, `NUMRANGE` + GiST for chainage, full-text (`tsvector`) or direct indexed queries for clause/document lookup, deterministic Python checks.
+### 6.1 What RAG does, and what it may not do
+| Use | Hackathon | Evidence status |
+|---|---|---|
+| Clause grounding: find the clause text for a rule card / a consultant's citation | Yes | Lead; becomes evidence only after the engineer pins it as a `clause` row (edition + quote hash) |
+| T2P-08 applicability: retrieve Technical Schedule / contract passages that name governing standards | Yes | Lead; finding stays Review required |
+| Related passages for a finding ("where else is this VDF discussed") | Yes | Lead, shown under the evidence view |
+| Reviewer search box over project docs + standards (cited results, not a chatbot) | Yes | Lead |
+| Numeric comparison, arithmetic, chainage logic (T2P-01..07, TCS-01..09) | **No** | Only extracted facts are evidence; vector similarity never decides a value [R §5] |
 
-Future roadmap (planned, not built):
-1. pgvector in the same Postgres (v0.8.7, HNSW up to 2,000 dims https://github.com/pgvector/pgvector [V]).
-2. EmbeddingGemma 2 (Apache 2.0, 768-d, 8,192 ctx, no fp16) https://ai.google.dev/gemma/docs/embeddinggemma/model_card_2 [V], gated on a 50-query retrieval test vs Granite R2 311M https://github.com/ibm-granite/granite-embedding-models [V].
-3. Standards RAG over licensed IRC/MoRTH PDFs (hybrid BM25 + dense + rerank [R §5]).
-4. ColPali-style visual retrieval for drawings (ColSmol-256M, MIT https://huggingface.co/vidore/colSmol-256M [V]; VRAM fit [G]).
-5. Qdrant only if scale/filters demand it; always rebuildable from Postgres [R §5].
-Rule: retrieval output is a lead; only a fact or clause row can be evidence.
+Rule: **no source, no claim.** Every retrieved item carries document revision sha256, page/sheet/slide, and region; an answer with no citation is not shown.
+
+### 6.2 Pipeline
+1. **Chunking from the canonical doc** (shared ingestion output, so no re-extraction): record types `text_chunk` (section-aware, ~300-500 tokens [G]), `table_record` (one row with header context), `formula_record` (Excel cell with formula + cached value). Each chunk keeps anchors to facts/regions and `source_role`.
+2. **Project-scope filter applied before indexing** (drop NH-113 text from the Pavement report [R handoff]).
+3. **Embedding:** EmbeddingGemma 2, text-only load (270M), 768-d, 8,192 ctx, prompts `title: … | text: …` for documents and `task: search result | query: …` for queries; **no fp16 (NaN)** https://ai.google.dev/gemma/docs/embeddinggemma/model_card_2 [V]. Run **fp32 on CPU**, batched, once per revision (GTX 1650 has no native bf16 [G]). Keep full 768-d until a retrieval test justifies truncation [R §5].
+4. **Lexical:** Postgres `tsvector` (`ts_rank`; not true BM25 [V pgvector/ParadeDB notes]); exact clause numbers and chainages also matched by direct indexed queries.
+5. **Hybrid:** metadata pre-filter (project, source_role, doc_type, revision) -> top-k from each of lexical and dense -> reciprocal rank fusion -> optional small local reranker [G: model not yet chosen] -> parent-context expansion [R §5].
+6. **Generation (optional):** the local LLM may summarise retrieved passages *with inline citations*; it never creates findings or values [R].
+7. Every query is logged as a `retrieval_run` (query, filters, model ids, results with scores) and linked from `evidence_links` when a reviewer attaches a passage.
+
+Fallback: if the embedding model can't run on the demo laptop in time, the same search works lexical-only, labelled "lexical mode"; no claim of dense retrieval is made.
+
+### 6.3 Store decision: pgvector in the same PostgreSQL (not Qdrant)
+| Criterion | pgvector | Qdrant |
+|---|---|---|
+| Services on 4 GB Windows laptop | 0 extra (extension) | +1 service |
+| Hybrid with FTS + metadata filters + lineage joins | one SQL query, same transaction | two systems, app-side join |
+| Consistency with system of record | same DB, FK to chunk/revision | separate copy to keep in sync |
+| Index | HNSW up to 2,000 dims (768 fits), v0.8.7 https://github.com/pgvector/pgvector [V] | HNSW, strong filtering |
+| Scale needed | project corpus ~a few hundred thousand chunks at most [G] | built for much larger |
+
+Verdict: **pgvector.** It is simpler, transactional with lineage, and enough at this scale. Qdrant remains a future option, rebuilt from Postgres if ever adopted [R §5]. Would change my mind: > ~1M vectors with heavy filtered queries over 200 ms p95 on the target machine.
+
+### 6.4 Tables (added to section 5.2)
+| Table | Key columns |
+|---|---|
+| `rag_chunks` | `id`, `revision_id`, `record_type`, `text`, `anchor` JSONB, `fact_ids` UUID[], `source_role`, `project_id`, `tsv` tsvector (GIN), `chunker_version` |
+| `rag_embeddings` | `chunk_id`, `model_id`, `model_revision`, `dims`, `embedding` vector(768) (HNSW, cosine) |
+| `retrieval_runs` | `id`, `query`, `filters` JSONB, `model_ids`, `results` JSONB (chunk_id, lexical/dense/fused scores), `created_at`, `actor` |
+
+### 6.5 Still future
+ColPali-style visual retrieval for drawings (ColSmol-256M, MIT https://huggingface.co/vidore/colSmol-256M [V]; VRAM [G]); EmbeddingGemma 2 image embeddings for drawing pages; Qdrant at scale; alternative embedders (Granite R2 311M https://github.com/ibm-granite/granite-embedding-models [V]) after the retrieval test.
 
 ---
 
@@ -263,6 +310,7 @@ approval: {status: draft, approved_by: null}
 - **Project workspace:** shared document register (registered, extracted OK, pages needing OCR, pages needing visual review, extraction failures, live vs replay runs) and lineage drill-down per document.
 - **Module cards:** T2P and TCS with counts per state; future modules visibly "Planned", never green.
 - **Finding view (evidence first):** two source regions side by side (PDF.js with bbox highlight), extracted raw + normalised values, pinned clause where relevant, deterministic result and computation, lineage panel (fact -> artefact -> run -> revision sha), reviewer actions (accept/reject/correct with reason).
+- **Search (RAG) panel:** a search box with cited results (doc, page, highlighted region) and a "related passages" list on each finding; results can be attached as evidence by a reviewer. Not a chatbot.
 - **Report snapshot** export.
 - ui-spec/1 + component registry (server sends JSON, unknown or evidence-less renders UNVERIFIED) [R]. **No chat sidebar.** Local LLM only drafts observation text, editable by reviewer [R].
 
@@ -282,9 +330,11 @@ approval: {status: draft, approved_by: null}
 | `dpr_finding_read` | finding + evidence links + lineage |
 | `dpr_review` | append a review decision |
 | `dpr_snapshot` | create/read report snapshot |
-| `dpr_eval` | metrics on dev / held-out |
+| `dpr_search` | hybrid RAG search with citations; logs a retrieval_run |
+| `dpr_index` | (re)build chunks + embeddings for a revision |
+| `dpr_eval` | metrics on dev / held-out (incl. retrieval) |
 
-Internal sidecar packages: `ingest`, `extract` (engines, router, reconcile), `canonical`, `lineage`, `modules/t2p`, `modules/tcs`, `rules`, `evals`.
+Internal sidecar packages: `ingest`, `extract` (engines, router, reconcile), `canonical`, `lineage`, `rag` (chunk, embed, search), `modules/t2p`, `modules/tcs`, `rules`, `evals`.
 
 Marketplace plugins: none for the hackathon. Risks recorded:
 
@@ -316,6 +366,9 @@ Datasets:
 | Lineage | finding -> facts -> artefacts -> run -> revision | 100% resolvable by one SQL query |
 | Lineage | corrections | previous value retained; fact_current shows corrected value |
 | Lineage | snapshot | re-render equals stored payload hash |
+| RAG | recall@10 on a 50-query set (standards + project-doc questions written before indexing, answers = page/region) | target recall@10 >= 0.8 [G target]; reported with lexical-only baseline |
+| RAG | citation validity | 100% of shown results open the cited page/region |
+| RAG | leakage | 0 retrieved chunks outside project scope filter |
 
 ---
 
@@ -324,14 +377,18 @@ Datasets:
 | Risk | Mitigation |
 |---|---|
 | GPU engines (Xiaomi, OvisOCR3, Granite Docling 2B) need >= 16 GB; laptop has 4 GB [R] | run once on a bigger machine or replay with `mode=replay`; else Needs extraction |
-| Scope doubled (2 modules + lineage) with freeze 6 Dec | cut order: TCS-09, TCS-07, T2P-08, lineage UI polish; never cut lineage tables |
+| Scope grew (2 modules + lineage + RAG) with freeze 6 Dec | cut order: reranker, TCS-09, TCS-07, LLM summaries, lineage UI polish; never cut lineage tables or cited search |
 | Full DSH build needs >= 16 GB RAM, unverified [R] | build on owner machine 4-5 Dec; fallback decision end 5 Dec |
 | Clauses/editions not supplied | compare-only mode; cards stay draft |
 | Expected coverage for TCS unknown | Inconclusive instead of Failed; owner supplies coverage |
 | Drawing register may not exist as separate doc | derive from TCS drawings PDF page index/title blocks |
 | Printed vs PDF page mismatch | both stored |
 | PyMuPDF AGPL https://pypi.org/pypi/pymupdf/json [V] | private build OK [G]; decide before distribution |
-| Data egress | sidecar no network; no marketplace plugins; firewall check pre-demo |
+| Data egress | sidecar no network; no marketplace plugins; embedding model loaded from local files; firewall check pre-demo |
+| Embedding time on CPU unknown [unverified] | measure docs/sec on owner laptop day 1; index only in-scope docs; lexical-only fallback |
+| fp16 NaN in EmbeddingGemma 2 [V] | fp32 on CPU |
+| Retrieved passage mistaken for evidence | UI labels retrieval as lead; only pinned clause/fact rows are evidence |
+| Standards PDFs not supplied | RAG runs over project docs only; standards part shows Not evaluated |
 | Router numbers tuned on dev pages | held-out split |
 
 ---
@@ -348,9 +405,10 @@ Datasets:
 | A5 M-TCS | schedule rows, register | chainage parser, TCS-01..09 | seeded errors 100% detected, 0 FP; real schedule fully parsed/flagged | synthetic schedules with gaps, overlaps, dups, page breaks |
 | A6 TS plugin (M9) | sidecar CLI | tools in §9 | vitest green on DSH 0.2.2-rc.5, lockfile committed with it | vitest + runner hardening tests |
 | A7 UI | ui-spec, tools | register, module cards, evidence view, lineage panel, review, snapshot | demo script runs offline end to end | smoke test on synthetic data |
+| A9 RAG layer | canonical docs, facts | chunker, EmbeddingGemma 2 CPU embedder, pgvector + tsvector hybrid search, `dpr_search`, `dpr_index`, retrieval_runs | 50-query set recall@10 reported vs lexical baseline; every result cites page/region | pytest on synthetic corpus: known-answer queries, scope filter, citation anchors |
 | A8 Evals + release gate (M10) | candidate gold, held-out list | metrics.json, report | §10 gates pass; labels correct | `bench/run_benchmark.py` dev + held-out |
 
-Order: A0 -> (A1, A3) -> A2 -> (A4, A5) -> A6 -> A7 -> A8. Fallback decision end of 5 Dec: if A6 not green, demo via sidecar CLI + workbench reading Postgres; master untouched.
+Order: A0 -> (A1, A3) -> A2 -> (A4, A5, A9) -> A6 -> A7 -> A8. Fallback decision end of 5 Dec: if A6 not green, demo via sidecar CLI + workbench reading Postgres; master untouched.
 
 ---
 
@@ -361,7 +419,7 @@ Order: A0 -> (A1, A3) -> A2 -> (A4, A5) -> A6 -> A7 -> A8. Fallback decision end
 | Scope | T2P + TCS Schedule Integrity | T2P only; full platform | owner direction; TCS is deterministic and proves reuse |
 | Extraction | shared pipeline, selective engines | per-module pipelines; all engines on all pages | cost, consistency, lineage |
 | Lineage | core chain now | defer | owner direction; credibility |
-| Retrieval | SQL + NUMRANGE + FTS | Qdrant, embeddings, RAG | exact comparisons; future only |
+| Retrieval | Hybrid RAG (tsvector + pgvector, EmbeddingGemma 2) for clauses, applicability, related passages; SQL + NUMRANGE for all numeric/chainage checks | Qdrant; RAG deciding values | owner wants RAG; one DB keeps lineage transactional; values stay exact |
 | Checks | YAML card + Python | YAML only; LLM runtime | expressiveness + audit |
 | UI | evidence-first, no chat | chat sidebar | reviewer trust |
 | Packaging | 1 TS plugin + sidecar | marketplace plugins | egress, licence, peers |

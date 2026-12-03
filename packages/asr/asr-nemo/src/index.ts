@@ -13,10 +13,9 @@ import { dirname, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import { ASR_SETTINGS_NAMESPACE, AsrTranscriber } from '@deepseek-ai/dsh-asr'
+import { AsrTranscriber } from '@deepseek-ai/dsh-asr'
 import type { AsrRequest, AsrResult, AsrSpec } from '@deepseek-ai/dsh-asr'
 import type { SubprocessCollect, SubprocessHandle, SubprocessOutputReader, SubprocessSpawnSpec } from '@deepseek-ai/dsh-subprocess'
-import type {} from '@deepseek-ai/dsh-settings'
 import { clampTimeout, deadline, MAX_TIMER_DELAY_MS, timeoutOf } from '@deepseek-ai/dsh-timeout'
 
 /** Default per-stream in-memory output cap (the `maxOutputBytes` config). */
@@ -162,32 +161,20 @@ export class IndicConformerTranscriber extends AsrTranscriber {
     graceMs: z.number().default(DEFAULT_GRACE_MS),
   })
 
-  /** The currently authoritative config: the settings section, or the composition entry. */
-  private source: () => ResolvedConfig
-
   /** Validated config (schemastery applied the defaults before construction). */
-  get config(): ResolvedConfig {
-    return this.source()
-  }
+  readonly config: ResolvedConfig
 
+  /**
+   * DSH rc.5 removed `SettingsForms.installSection`: the settings form is
+   * projected from `static Config` itself, so the provider only validates the
+   * entry it is constructed with.
+   */
   constructor(ctx: Context, config: Config) {
     super(ctx)
     // Schemastery fills these fields before construction; the type does not encode that step.
     const entry = config as ResolvedConfig
     assertServiceableAsrConfig(entry)
-    this.source = () => entry
-    ctx.inject(['settings'], (settingsCtx) => {
-      settingsCtx.settings.installSection(ctx, ASR_SETTINGS_NAMESPACE, IndicConformerTranscriber.Config, entry, {
-        validate: assertServiceableAsrConfig,
-        setSource: (current) => {
-          this.source = current as () => ResolvedConfig
-        },
-        // Every field is read through the getter at each transcription, so
-        // nothing derived from the source needs rebuilding when the document
-        // changes.
-        onChange: () => {},
-      })
-    })
+    this.config = entry
   }
 
   /**

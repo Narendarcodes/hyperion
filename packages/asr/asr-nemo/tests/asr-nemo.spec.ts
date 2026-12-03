@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Context, Service } from '@deepseek-ai/cordis'
+import { Context } from '@deepseek-ai/cordis'
 import { SubprocessRuntime } from '@deepseek-ai/dsh-subprocess'
 import type {
   SubprocessOutcome,
@@ -73,27 +73,6 @@ class FakeSubprocess extends SubprocessRuntime {
 
   spawnTerminal(): Promise<never> {
     throw new Error('FakeSubprocess spawns no terminals')
-  }
-}
-
-/** Minimal `settings` service: captures the installed section for inspection. */
-class StubSettings extends Service {
-  namespace: string | undefined
-  hooks:
-    | {
-      validate: (config: Config) => void
-      setSource: (current: () => Config) => void
-      onChange: () => void
-    }
-    | undefined
-
-  constructor(ctx: Context) {
-    super(ctx, 'settings')
-  }
-
-  installSection(...args: unknown[]): void {
-    this.namespace = args[1] as string
-    this.hooks = args[4] as NonNullable<StubSettings['hooks']>
   }
 }
 
@@ -291,19 +270,9 @@ describe('IndicConformerTranscriber transcribe', () => {
   })
 })
 
-describe('IndicConformerTranscriber settings section', () => {
-  it('installs the asr section and follows source swaps', async () => {
+describe('IndicConformerTranscriber configuration', () => {
+  it('refuses an unusable entry at construction', () => {
     const ctx = new Context()
-    await ctx.plugin(FakeSubprocess)
-    await ctx.plugin(StubSettings)
-    await ctx.plugin(IndicConformerTranscriber, BASE_CONFIG)
-    const settings = ctx.get('settings') as unknown as StubSettings
-    expect(settings.namespace).toBe('asr')
-    const hooks = settings.hooks
-    if (hooks === undefined) throw new Error('settings section was not installed')
-    expect(() => hooks.validate({ ...BASE_CONFIG, model: '' })).toThrow(/model must be a non-empty/)
-    hooks.setSource(() => ({ ...BASE_CONFIG, defaultLanguage: 'bn' }))
-    expect(ctx.asr.resolve({ audioPath: '/a.wav' }).language).toBe('bn')
-    hooks.onChange()
+    expect(() => new IndicConformerTranscriber(ctx, { ...FULL_CONFIG, model: '' })).toThrow(/model must be a non-empty/)
   })
 })

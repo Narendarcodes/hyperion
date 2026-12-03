@@ -1,6 +1,15 @@
-# Hyperion DPR Workbench: Architecture (revision 3)
+# Hyperion DPR Workbench: Architecture (revision 4)
 
-Status: PLAN ONLY. No product code. Branch `feat/dpr-extract`. Revision 3, 2026-12-04 IST. Revision 2 (`6598397e`) followed the owner's direction of 02:23 IST; revision 3 follows the owner's decision at 02:26 IST that **RAG is in hackathon scope** ("rag has to be there"), with the store choice delegated to the architect ("whichever best").
+Status: PLAN ONLY. No product code. Branch `feat/dpr-extract`. Revision 4, 2026-12-04 ~02:40 IST. Implementation tasks: `docs/IMPLEMENTATION-PLAN.md` (start at task A0).
+
+What changed in revision 4 (owner decisions 2026-12-04 ~02:31-02:38 IST):
+- **Compute:** a machine with a **16 GB VRAM GPU is available**. Most of the pipeline stays CPU. GPU engines (Xiaomi region mode, OvisOCR3, Granite Docling 2B) run **only** for drawings and scanned / no-text-layer pages, **load-on-demand, one model at a time** (load -> run -> persist outputs -> unload, VRAM freed before the next). Outputs are stored once and replayed elsewhere (`extraction_runs.mode='replay'`); the 4 GB GTX 1650 laptop never runs them (section 3.2).
+- **PDF library: PyMuPDF only** (owner). AGPL acceptance not yet explicitly confirmed: open decision (section 14).
+- **Standards source fixed** (section 7): the hackathon notice Drive folder carries the project DPR package only, no IRC/MoRTH texts; cited codes are taken from the DPR Reports; IRC:37-2018 and IRC:SP:84-2019 are obtainable from Public.Resource.Org and stored privately. Rule cards may be missing or draft; the engine still runs (Not evaluated).
+- **Human review of the 473 facts deferred**; build first. Held-out pages are chosen by the implementer and recorded by SHA-256 page hash; facts stay "candidate gold" (section 10).
+- Open-decision list rewritten (section 14).
+
+Revision 3 (2026-12-04 IST): Revision 2 (`6598397e`) followed the owner's direction of 02:23 IST; revision 3 follows the owner's decision at 02:26 IST that **RAG is in hackathon scope** ("rag has to be there"), with the store choice delegated to the architect ("whichever best").
 
 What changed in revision 3:
 - **RAG is in the hackathon build** as a shared retrieval layer: hybrid lexical + dense retrieval with citations over standards and project documents.
@@ -135,7 +144,13 @@ Expensive engines run **only** for regions that a module manifest needs and that
 | Selected drawing regions (e.g. TCS title blocks) | Granite Docling 2B | Needs GPU >= 16 GB [R] |
 | Visual interpretation | Only where a check declares it | none in hackathon checks [G] |
 
-**Hardware consequence:** on the 4 GB laptop the GPU engines cannot run live. Two honest options: (a) run on a >= 16 GB machine before freeze and store outputs as normal extraction runs; (b) replay pre-computed outputs, recorded as `extraction_runs.mode = 'replay'` with the original engine, model revision and machine. Lineage must never show a replay as a live run. If neither exists, the dependent check returns **Needs extraction**.
+**Compute plan (revision 4, owner 2026-12-04):**
+- A **16 GB VRAM machine is available** (the "GPU host"). The 4 GB GTX 1650 laptop never runs the GPU engines.
+- **CPU by default:** registration, text layer + health (M1), router (M2), RapidOCR, reconciliation (M6), validators (M7), Excel/DOCX/PPTX, embeddings (fp32 CPU), all module checks.
+- **GPU only for** drawing pages and scanned / no-text-layer pages (router classes from M2 + `text_layer_usable=false`), and only for regions a module manifest requests.
+- **One model at a time, load-on-demand:** the GPU worker processes a queue grouped by engine: load engine -> run all queued regions for it -> persist each output as an `extracted_artifact` (plus a run record) -> unload and free VRAM (`del model; gc.collect(); torch.cuda.empty_cache()`; assert free VRAM back to the pre-load baseline +-5%) -> next engine. Never two engines resident; no concurrency.
+- Each engine reportedly needs ~16 GB on its own [owner, unverified]. **Per-engine peak VRAM is UNVERIFIED until measured**: the worker records `torch.cuda.max_memory_allocated()` and `nvidia-smi` peak per run into `extraction_runs.warnings.peak_vram_mb`. If an engine OOMs, the run is `status=failed`, the region stays **Needs extraction**, and the next engine still runs.
+- **Store once, replay elsewhere:** the laptop and demo import those artefacts as `extraction_runs.mode='replay'` with the original engine, engine_version, model_revision, host and `source_run_id`. Lineage never shows a replay as live. Without a run or replay, the dependent check returns **Needs extraction**.
 
 ### 3.3 Store once, reuse everywhere
 - Every engine output is an `extracted_artifact` keyed by `(revision_id, anchor, artifact_type, engine, engine_version, params_hash)`. Same key = reuse, never re-run.
@@ -281,6 +296,34 @@ ColPali-style visual retrieval for drawings (ColSmol-256M, MIT https://huggingfa
 
 ## 7. Standards and rule cards
 
+### 7.1 Standards sources (revision 4, owner 2026-12-04)
+- **Project document set** = hackathon notice Drive folder `1zXd0nnfboLNdb2g6JhrJgfYNMSkz-qnF` ("NH753B Sagbara Netrang"), 5 zips: PATSC, Reports, Technical Schedules A-D, Typical Cross Sections, Plan & Profile (656 MB). It contains **no IRC or MoRTH texts** [R owner/inventory].
+- **Codes cited by the DPR Reports** (verified by Drive exact-phrase search, owner session): IRC:37-2018, IRC:108-2015, IRC:64-1990, IRC:SP:84-2019. MoRTH Specifications for Road and Bridge Works, 5th Revision (2013) is **likely but unverified**.
+- **Obtainable texts:** IRC:37-2018 https://law.resource.org/pub/in/bis/irc/irc.gov.in.037.2019.pdf and IRC:SP:84-2019 https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf (Public.Resource.Org) [URLs from owner; not opened in this revision]. IRC still prints "All Rights Reserved": store the PDFs **privately** (local `data/standards/`, gitignored; Drive private), **never in git**; cite clause + page + a short quote only.
+- **Governing values come from the project Schedules A-D** (contract), not from consultant citations. Schedules and TCS PDFs are likely scanned -> OCR path (section 3.2).
+- No other IRC text (IRC:108, IRC:64, MoRTH) is available; rules that would need them are **Not evaluated**.
+
+### 7.2 Standards rule cards (`standard_card/1`)
+```yaml
+id: STD-IRC37-MSA            # referenced by T2P-05 / T2P-08
+status: draft                # draft | expert_confirmed
+standard_id: "IRC:37"
+edition: "2018"
+clause: "TODO-expert"        # exact clause number, read from the text; never guessed
+page: null                   # PDF page of the clause in the law.resource.org copy
+quote: "TODO-expert"         # <= 50 words, verbatim
+quote_sha256: null
+threshold: "TODO-expert"     # numeric threshold / formula, if the clause states one
+source_url: "https://law.resource.org/pub/in/bis/irc/irc.gov.in.037.2019.pdf"
+confirmed_by: null
+confirmed_at: null
+```
+- Thresholds and clause numbers in this revision are **all TODO-expert**; none is invented.
+- The engine works with missing or draft cards: a rule that needs a card with `status != expert_confirmed` runs **compare-only** where it can (document-vs-document), and any code-threshold part returns **Not evaluated** with reason `standard_card_missing|draft`.
+- The owner's domain expert confirms cards later by editing YAML (clause, page, quote, threshold, `status: expert_confirmed`). **No code change**; card sha256 enters `validation_rules.card_sha256` so findings show which card version applied.
+
+### 7.3 Validation rule cards
+
 ```yaml
 id: T2P-05
 version: 0.1.0
@@ -351,8 +394,8 @@ Marketplace plugins: none for the hackathon. Risks recorded:
 ## 10. Evaluation and acceptance
 
 Datasets:
-- 473 annotated facts = **candidate gold**, not frozen, until independently verified against original page images.
-- >= 10 **held-out pages**, listed by sha256 + page index in git (contents not in git), never used for OCR/router tuning; run once per release.
+- 473 annotated facts = **candidate gold**, not frozen. **Human verification deferred** (owner 2026-12-04: build first). All metrics on them are labelled "AI first-pass, candidate gold".
+- >= 10 **held-out pages chosen by the implementer** (not among the 20 tuning pages), recorded in git as `{document sha256, pdf_page_index, page_sha256}` where `page_sha256` = SHA-256 of the page's PyMuPDF text (`page.get_text("rawdict")` JSON, sorted keys) [implementation choice]; contents never in git; never used for OCR/router tuning; run once per release.
 - Drawing sample: >= 15 TCS drawing pages (of 20 [R]) and >= 5 Plan & Profile sheets. TCS claims limited to validated checks.
 
 | Area | Metric | Done-when gate |
@@ -376,19 +419,20 @@ Datasets:
 
 | Risk | Mitigation |
 |---|---|
-| GPU engines (Xiaomi, OvisOCR3, Granite Docling 2B) need >= 16 GB; laptop has 4 GB [R] | run once on a bigger machine or replay with `mode=replay`; else Needs extraction |
+| GPU engines (Xiaomi, OvisOCR3, Granite Docling 2B) each reportedly need ~16 GB; laptop has 4 GB [R] | 16 GB VRAM host available (owner 2026-12-04): one engine at a time, load/run/persist/unload; outputs replayed (`mode=replay`) on laptop; per-engine peak VRAM unverified until measured; OOM -> Needs extraction |
 | Scope grew (2 modules + lineage + RAG) with freeze 6 Dec | cut order: reranker, TCS-09, TCS-07, LLM summaries, lineage UI polish; never cut lineage tables or cited search |
 | Full DSH build needs >= 16 GB RAM, unverified [R] | build on owner machine 4-5 Dec; fallback decision end 5 Dec |
-| Clauses/editions not supplied | compare-only mode; cards stay draft |
+| Clauses/editions not confirmed by expert | cards stay `draft` with TODO-expert fields; compare-only; missing card -> Not evaluated; expert confirms later by editing YAML only |
 | Expected coverage for TCS unknown | Inconclusive instead of Failed; owner supplies coverage |
 | Drawing register may not exist as separate doc | derive from TCS drawings PDF page index/title blocks |
 | Printed vs PDF page mismatch | both stored |
-| PyMuPDF AGPL https://pypi.org/pypi/pymupdf/json [V] | private build OK [G]; decide before distribution |
+| PyMuPDF AGPL https://pypi.org/pypi/pymupdf/json [V] | PyMuPDF is the only PDF library (owner, 2026-12-04); AGPL acceptance **not yet confirmed**: open decision O1 (section 14); private build assumed OK [G] |
 | Data egress | sidecar no network; no marketplace plugins; embedding model loaded from local files; firewall check pre-demo |
 | Embedding time on CPU unknown [unverified] | measure docs/sec on owner laptop day 1; index only in-scope docs; lexical-only fallback |
 | fp16 NaN in EmbeddingGemma 2 [V] | fp32 on CPU |
 | Retrieved passage mistaken for evidence | UI labels retrieval as lead; only pinned clause/fact rows are evidence |
-| Standards PDFs not supplied | RAG runs over project docs only; standards part shows Not evaluated |
+| Standards PDFs not in the notice folder | fetch IRC:37-2018 and IRC:SP:84-2019 from Public.Resource.Org into private storage (never git); others (IRC:108-2015, IRC:64-1990, MoRTH) absent -> Not evaluated |
+| Schedules A-D and TCS PDFs likely scanned [G] | route to RapidOCR (CPU) first, GPU engine only on failure; all OCR facts `ocr_sourced` until corroborated |
 | Router numbers tuned on dev pages | held-out split |
 
 ---
@@ -408,11 +452,13 @@ Datasets:
 | A9 RAG layer | canonical docs, facts | chunker, EmbeddingGemma 2 CPU embedder, pgvector + tsvector hybrid search, `dpr_search`, `dpr_index`, retrieval_runs | 50-query set recall@10 reported vs lexical baseline; every result cites page/region | pytest on synthetic corpus: known-answer queries, scope filter, citation anchors |
 | A8 Evals + release gate (M10) | candidate gold, held-out list | metrics.json, report | §10 gates pass; labels correct | `bench/run_benchmark.py` dev + held-out |
 
+Detailed per-task specs (signatures, JSON shapes, tests, day plan): `docs/IMPLEMENTATION-PLAN.md`.
+
 Order: A0 -> (A1, A3) -> A2 -> (A4, A5, A9) -> A6 -> A7 -> A8. Fallback decision end of 5 Dec: if A6 not green, demo via sidecar CLI + workbench reading Postgres; master untouched.
 
 ---
 
-## 13. Alternatives table (revision 2)
+## 13. Alternatives table (revision 2, still valid in revision 4)
 
 | Area | Chosen | Rejected / deferred | Reason |
 |---|---|---|---|
@@ -423,3 +469,26 @@ Order: A0 -> (A1, A3) -> A2 -> (A4, A5, A9) -> A6 -> A7 -> A8. Fallback decision
 | Checks | YAML card + Python | YAML only; LLM runtime | expressiveness + audit |
 | UI | evidence-first, no chat | chat sidebar | reviewer trust |
 | Packaging | 1 TS plugin + sidecar | marketplace plugins | egress, licence, peers |
+
+---
+
+## 14. Decisions (revision 4)
+
+Closed (owner, 2026-12-04 ~02:31-02:38 IST):
+| # | Decision |
+|---|---|
+| C1 | GPU: a 16 GB VRAM machine is available; GPU engines only for drawings and scanned/no-text-layer pages, one model at a time, outputs replayed elsewhere |
+| C2 | PDF library: PyMuPDF only |
+| C3 | Standards source: notice Drive folder (project docs) + Public.Resource.Org copies of IRC:37-2018 and IRC:SP:84-2019, stored privately |
+| C4 | Review timing: human verification of the 473 facts deferred; build first; candidate gold |
+| C5 | (rev 3) RAG in scope, pgvector in the same Postgres |
+
+Open:
+| # | Decision | Default until answered |
+|---|---|---|
+| O1 | PyMuPDF AGPL acceptance (explicit) | private, non-distributed build only |
+| O2 | TCS: project chainage coverage, intentional discontinuities (bypasses, structures, equations), and whether a separate drawing register exists | TCS-05 Inconclusive; register derived from TCS drawings PDF |
+| O3 | MoRTH Specifications edition (5th Rev 2013 likely) | Not evaluated |
+| O4 | Which standards Schedule D actually cites | T2P-08 Review required |
+| O5 | Domain expert confirmation of clause numbers, quotes, thresholds | cards draft, compare-only |
+| O6 | Measured per-engine peak VRAM on the 16 GB host | unverified; one engine at a time |

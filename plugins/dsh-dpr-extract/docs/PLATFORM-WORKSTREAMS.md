@@ -3,8 +3,8 @@
 Status: **PLAN ONLY, nothing below is built** (written 2026-12-04 by Hark, desk research only, no prototype).
 Companion docs: `IMPLEMENTATION-PLAN.md` (DPR extraction, M1-M10), `EVALS.md`, `CODE-REVIEW-dsh-documents.md`,
 and in the memory repo `projects/hyperion/UI-PLAN.md` (approved UI v3).
-Missing input: the owner's ChatGPT handoff for these components has not been located (not in the memory repo or Drive by name).
-When it is found, reconcile it with this file before agents start.
+Reconciled 2026-12-04 with the owner's earlier technical handoff ("Hyperion Workbench Technical Handoff", written before the OCR work;
+Drive `Agent Workspace/hyperion/2026-12-03-hyperion-workbench-technical-handoff-chatgpt.docx`). Where the two differ, **section 5 below wins**.
 
 ## 0. Design rules (apply to every workstream)
 1. **Facts and rules decide; vectors find.** A check never passes or fails on embedding similarity. Vectors retrieve
@@ -110,3 +110,23 @@ After the hackathon: full IRC/MoRTH corpus, held-out gold, officer-decision eval
 4. Vector store: LanceDB vs sqlite-vec (decided by the W4 benchmark unless you have a preference).
 5. assistant-ui vs CopilotKit for the sidebar.
 6. GPU ≥ 16 GB available?
+
+## 5. Decisions adopted from the technical handoff (override sections 1-4 where they differ)
+| Topic | Handoff decision (adopted) | Note |
+|---|---|---|
+| Knowledge layers | Three authority layers: (1) global standards (IRC, MoRTH, NHAI, with editions, amendments, supersession), (2) project requirements (Technical Schedules A-D, TCS, deviations), (3) the consultancy DPR package. A consultant statement must never be shown as a contract requirement or a code clause | W3 = layer 1, W2 = layer 2, W4 = layer 3; every record carries `source_role` |
+| Embeddings | **EmbeddingGemma 2**, text + vision (no audio), one shared 768-d space, cosine. Record types: text_chunk, table_record, formula_record, visual_page, visual_region, each with full provenance. Don't cut dimensions before a retrieval test | Replaces the bge-m3 candidate. Model facts are from the handoff and are unverified here; the W3/W4 agent confirms the model card and prompt prefixes |
+| Stores | **PostgreSQL + immutable source files are the source of truth. Qdrant is a rebuildable index.** Exact SQL for numbers, chainages and parameters; never vector search for numeric equality | Replaces LanceDB/sqlite-vec/SQLite in W4 |
+| Retrieval | Hybrid BM25 + dense + rerank, metadata filters **before** retrieval (project, source role, doc type, revision, edition, clause, status, effective date), parent-context expansion, and no scanning every collection per query | Same as W3, now binding |
+| Chunking | Clause-aware narrative; tables as metadata + rows with headers and units repeated; formulas with the original, normalised expression, variables, units and **verified calculation code kept separately**; drawings keep the page image, labels, regions and crop coordinates | — |
+| First evaluation module | **Traffic-to-Pavement Design Consistency Auditor**: traffic category, VDF, growth, design traffic/MSA recomputed deterministically, the traffic location basis, and pavement design traceability (CBR, soil) | The first W5 rule pack. The VDF reversal and axle-load date difference from the sample are its first fixtures |
+| Result model | Passed / Review required / Failed / **Inconclusive** (missing or unreadable input) / **Not applicable** (with a reason) | Replaces a plain pass/fail in `hyperion.finding/1` |
+| Plugins | dsh-documents: candidate for office files and revision diff (formula caches may be stale, so recalculate separately). dsh-pdf-reader: defer. dsh-vision-toolkit: check egress first. dsh-agent-teams: defer. **dsh-weknora: do not use** (it would compete with our own retrieval) | Consistent with our code review |
+| Hardware | The dev laptop has a 4 GB GTX 1650. Never keep several models resident: run one GPU worker sequentially (load → run → save → unload) and batch embeddings | Re-check the hardware before Phase B |
+| Upstream | The handoff assumed a 0.1.3-alpha.2 base. **Superseded:** the current base is DSH 0.2.2-rc.5 | — |
+| OCR (handoff §7-8) | **Superseded** by the benchmark and the hybrid extraction plan (IMPLEMENTATION-PLAN) | — |
+
+### Revised order for W3-W5 (handoff roadmap phases 2-4, fitted to Dec 7)
+1. Canonical ingestion: a file registry with hashes, then pages to facts (W1). Exit: every fact traces to its source page.
+2. Multimodal RAG: EmbeddingGemma 2 + Qdrant + BM25 + filters + rerank. Exit: text queries return the right passages, tables and TCS drawing pages, with citations.
+3. Traffic-to-Pavement MVP: VDF, growth and MSA checks with test fixtures. Exit: reproducible findings on the NH-753B sample.

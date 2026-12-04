@@ -9,6 +9,8 @@ import {Text} from '@astryxdesign/core/Text';
 import {TextArea} from '@astryxdesign/core/TextArea';
 import {VStack} from '@astryxdesign/core/VStack';
 import {EvidenceChips, SampleLabel, type EvidenceSource} from '../evidence/EvidenceChip';
+import {LiveFindings} from '../data/LiveFindings';
+import {useSnapshot} from '../data/useSnapshot';
 
 /**
  * Review Desk skeleton (UI-PLAN build-order step 2, slice 2).
@@ -53,6 +55,7 @@ export function ReviewDesk() {
   const [selected, setSelected] = useState('c1');
   const [decision, setDecision] = useState<Decision>(null);
   const [note, setNote] = useState('');
+  const {snapshot} = useSnapshot();
 
   // Keyboard: A / M / R, ignored while typing in a field.
   useEffect(() => {
@@ -74,6 +77,7 @@ export function ReviewDesk() {
         <Heading level={1}>Review Desk</Heading>
         <SampleLabel what="Every check, page and observation on this screen" />
       </HStack>
+      {snapshot ? <LiveFindings snapshot={snapshot} /> : null}
       <Banner
         status="warning"
         title="Skeleton with Sample / UNVERIFIED placeholder data"

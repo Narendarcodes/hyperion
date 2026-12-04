@@ -1,0 +1,188 @@
+"""A8: the dpr_* tool layer (ARCHITECTURE rev 5 §9.4). One JSON object in, one JSON object out.
+
+The DSH TypeScript plugin (``plugins/dsh-dpr-extract/plugin``) and the workbench export call these
+through ``python -m hyperion_extract.cli tool <name> '<json>'``. Everything runs locally:
+``ensure_local_dsn`` refuses a non-local Postgres unless HYPERION_ALLOW_REMOTE_DB=1 is set on
+purpose, and no tool calls a remote API.
+
+Deterministic Python stays authoritative: tools report rule outcomes, they never approve a rule.
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from urllib.parse import urlparse
+
+from psycopg.conninfo import conninfo_to_dict
+
+from . import applicability, facts, findings, rag, registry, standards, t2p, tcs
+from .embed import HashingEmbedder
+
+LOCAL_HOSTS = {"", "localhost", "127.0.0.1", "::1"}
+REVIEW_ACTIONS = {"accept": "accepted", "modify": "modified", "reject": "rejected"}
+
+
+class ToolError(ValueError):
+    """Bad tool input; the message is safe to show to the model and the officer."""
+
+
+def ensure_local_dsn(dsn: str | None = None) -> None:
+    dsn = dsn or os.environ.get("HYPERION_DSN", "")
+    if os.environ.get("HYPERION_ALLOW_REMOTE_DB") == "1":
+        return
+    host = urlparse(dsn).hostname if "://" in dsn else conninfo_to_dict(dsn).get("host")
+    hosts = {h.strip() for h in (host or "").split(",")}
+    if not all(h in LOCAL_HOSTS or h.startswith("/") for h in hosts):
+        raise ToolError(f"refusing non-local database host {host!r}: Hyperion is local only (set HYPERION_ALLOW_REMOTE_DB=1 to override)")
+
+
+def _req(args: dict, *keys: str) -> list:
+    missing = [k for k in keys if args.get(k) in (None, "")]
+    if missing:
+        raise ToolError(f"missing required argument(s): {', '.join(missing)}")
+    return [args[k] for k in keys]
+
+
+def _existing_file(p: str) -> Path:
+    path = Path(p).expanduser()
+    if not path.is_file():
+        raise ToolError(f"file not found: {p}")
+    return path
+
+
+def dpr_register(conn, args, emb):
+    project, pdf, doc_type = _req(args, "project", "pdf", "doc_type")
+    return registry.register_document(conn, project, _existing_file(pdf), doc_type, args.get("revision", "R0"))
+
+
+def dpr_ingest(conn, args, emb):
+    (rev,) = _req(args, "revision_id")
+    return registry.ingest_revision(conn, rev, embedder=emb)
+
+
+def std_ingest(conn, args, emb):
+    pdf, url, edition = _req(args, "pdf", "source_url", "edition")
+    return standards.ingest_standard(conn, _existing_file(pdf), url, expected={"edition": edition}, embedder=emb)
+
+
+def dpr_facts(conn, args, emb):
+    (project,) = _req(args, "project")
+    rows = facts.active_facts(conn, project, args.get("prefix"))
+    return {"project": project, "count": len(rows), "facts": rows}
+
+
+def dpr_evidence_search(conn, args, emb):
+    project, query = _req(args, "project", "query")
+    return rag.search(conn, "evidence", query, project_id=project, embedder=emb)
+
+
+def dpr_standards_search(conn, args, emb):
+    query, edition = _req(args, "query", "edition")
+    return rag.search(conn, "standards", query, edition=edition, embedder=emb)
+
+
+def dpr_applicability(conn, args, emb):
+    (project,) = _req(args, "project")
+    return applicability.resolve_irc37(conn, project)
+
+
+def dpr_validate(conn, args, emb):
+    (project,) = _req(args, "project")
+    cov = args.get("coverage")
+    if cov is not None and (not isinstance(cov, list) or len(cov) != 2):
+        raise ToolError("coverage must be [from_chainage, to_chainage]")
+    res = t2p.run(conn, project) + tcs.run(conn, project, tuple(cov) if cov else None)
+    states = [r["state"] for r in res]
+    return {"project": project, "counts": {s: states.count(s) for s in sorted(set(states))},
+            "finding_ids": [r["finding_id"] for r in res if r["finding_id"]],
+            "lineage_violations": findings.lineage_violations(conn, project)}
+
+
+def _findings(conn, project, finding_id=None):
+    sql = ("SELECT f.id, f.state, f.severity, f.message, f.review_status, v.rule_id, v.rule_version, v.computed, "
+           "ru.title, ru.module, ru.approval_status, ru.internal_consistency "
+           "FROM validation.findings f JOIN validation.validation_runs v ON v.id=f.validation_run_id "
+           "JOIN validation.rules ru ON (ru.id, ru.version)=(v.rule_id, v.rule_version) WHERE v.project_id=%s")
+    params = [project]
+    if finding_id:
+        sql += " AND f.id=%s"
+        params.append(finding_id)
+    out = []
+    for f in conn.execute(sql + " ORDER BY ru.module, v.rule_id, f.created_at", params).fetchall():
+        lin = findings.lineage(conn, f["id"])
+        clause = next(({"standard": l["standard_id"], "edition": l["edition"], "clause_no": l["clause_no"], "page": l["clause_page"]}
+                       for l in lin if l["clause_no"]), None)
+        out.append({**f, "clause": clause, "evidence": [
+            {"document": l["filename"], "revision": l["revision_label"], "revision_sha256": l["revision_sha256"],
+             "pdf_page_index": l["pdf_page_index"], "printed_page": l["printed_page_label"], "label": l["label"],
+             "raw_value": l["raw_value"], "normalized_value": l["normalized_value"], "unit": l["unit"], "bbox": l["bbox"],
+             "fact_status": l["fact_status"], "engine": l["engine"], "extraction_mode": l["extraction_mode"],
+             "applicability": l["applicability"]} for l in lin],
+            "lineage_problem": conn.execute("SELECT validation.check_finding_lineage(%s) p", (f["id"],)).fetchone()["p"]})
+    return out
+
+
+def dpr_findings(conn, args, emb):
+    (project,) = _req(args, "project")
+    rows = _findings(conn, project, args.get("finding_id"))
+    return {"project": project, "count": len(rows), "findings": rows}
+
+
+def dpr_review(conn, args, emb):
+    finding_id, action, reviewer = _req(args, "finding_id", "action", "reviewer")
+    if action not in REVIEW_ACTIONS and action != "comment":
+        raise ToolError("action must be accept, modify, reject or comment")
+    if action in ("modify", "reject") and not args.get("reason"):
+        raise ToolError(f"{action} needs a reason")
+    prev = conn.execute("SELECT state, message, review_status FROM validation.findings WHERE id=%s", (finding_id,)).fetchone()
+    if prev is None:
+        raise ToolError(f"unknown finding {finding_id}")
+    from psycopg.types.json import Json
+    row = conn.execute(
+        "INSERT INTO validation.review_decisions (target_type, target_id, action, previous_value, corrected_value, reviewer, reason) "
+        "VALUES ('finding',%s,%s,%s,%s,%s,%s) RETURNING id",
+        (str(finding_id), action, Json(dict(prev)), Json(args.get("corrected")) if args.get("corrected") is not None else None,
+         reviewer, args.get("reason"))).fetchone()
+    if action in REVIEW_ACTIONS:
+        conn.execute("UPDATE validation.findings SET review_status=%s WHERE id=%s", (REVIEW_ACTIONS[action], finding_id))
+    return {"decision_id": row["id"], "finding_id": finding_id, "review_status": REVIEW_ACTIONS.get(action, prev["review_status"])}
+
+
+def dpr_extract_status(conn, args, emb):
+    (project,) = _req(args, "project")
+    rows = conn.execute(
+        "SELECT er.engine, er.mode, er.vram_check, er.status, count(*) n FROM core.extraction_runs er "
+        "JOIN core.document_revisions dr ON dr.id=er.revision_id JOIN core.source_documents sd ON sd.id=dr.source_document_id "
+        "WHERE sd.project_id=%s GROUP BY 1,2,3,4 ORDER BY 1,2", (project,)).fetchall()
+    return {"project": project, "runs": rows, "live_runs": sum(r["n"] for r in rows if r["mode"] == "live"),
+            "note": "mock/replay runs make no hardware claim"}
+
+
+TOOLS = {f.__name__: f for f in (dpr_register, dpr_ingest, std_ingest, dpr_facts, dpr_evidence_search, dpr_standards_search,
+                                 dpr_applicability, dpr_validate, dpr_findings, dpr_review, dpr_extract_status)}
+WRITES = {"dpr_register", "dpr_ingest", "std_ingest", "dpr_applicability", "dpr_validate", "dpr_review",
+          "dpr_evidence_search", "dpr_standards_search"}  # searches log a retrieval_run row
+
+
+def run_tool(conn, name: str, args: dict, embedder=None) -> dict:
+    if name not in TOOLS:
+        raise ToolError(f"unknown tool {name!r}; known: {', '.join(sorted(TOOLS))}")
+    if not isinstance(args, dict):
+        raise ToolError("tool arguments must be a JSON object")
+    try:
+        out = TOOLS[name](conn, args, embedder or HashingEmbedder())
+        conn.commit() if name in WRITES else conn.rollback()
+        return out
+    except Exception:
+        conn.rollback()
+        raise
+
+
+def export_workbench(conn, project: str) -> dict:
+    """Snapshot for the workbench (read-only). Contains project data: write it outside git."""
+    fs = _findings(conn, project)
+    states = [f["state"] for f in fs]
+    return {"schema": "hyperion.workbench.v1", "project": project, "sample": False,
+            "summary": {"findings": len(fs), "by_state": {s: states.count(s) for s in sorted(set(states))},
+                        "lineage_violations": sum(1 for f in fs if f["lineage_problem"])},
+            "extraction": dpr_extract_status(conn, {"project": project}, None), "findings": fs}

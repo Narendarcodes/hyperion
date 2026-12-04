@@ -3,9 +3,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
+from pathlib import Path
 
 from . import db, registry, rules, standards, t2p, tcs, rag, findings
 from .embed import HashingEmbedder
+from .tools import ToolError, ensure_local_dsn, export_workbench, run_tool
 
 
 def main(argv=None):
@@ -18,8 +21,37 @@ def main(argv=None):
     a = sp.add_parser("validate"); a.add_argument("project"); a.add_argument("--coverage", nargs=2)
     a = sp.add_parser("search"); a.add_argument("corpus", choices=["evidence", "standards"]); a.add_argument("query"); a.add_argument("--project"); a.add_argument("--edition")
     a = sp.add_parser("lineage"); a.add_argument("project")
+    a = sp.add_parser("tool", help="run one dpr_* tool: JSON object in, JSON object out"); a.add_argument("name"); a.add_argument("args_json", nargs="?", default="{}")
+    a = sp.add_parser("export-workbench", help="write a workbench snapshot (project data: keep it out of git)"); a.add_argument("project"); a.add_argument("out")
+    a = sp.add_parser("gate", help="A9 release gate: writes metrics.json + report.md; exit 1 on FAIL"); a.add_argument("project"); a.add_argument("outdir"); a.add_argument("--repo-root")
     args = ap.parse_args(argv)
+    if args.cmd == "tool":
+        try:
+            ensure_local_dsn()
+            payload = json.loads(args.args_json)
+            conn = db.connect()
+            out = {"ok": True, "tool": args.name, "result": run_tool(conn, args.name, payload)}
+        except (ToolError, json.JSONDecodeError, KeyError, RuntimeError) as e:
+            print(json.dumps({"ok": False, "tool": args.name, "error": str(e)}))
+            return 2
+        print(json.dumps(out, default=str))
+        return 0
+    ensure_local_dsn()
     conn, emb = db.connect(), HashingEmbedder()
+    if args.cmd == "gate":
+        from .gate import report_md, run_gate
+        res = run_gate(conn, args.project, Path(args.repo_root) if args.repo_root else None)
+        conn.rollback()
+        out = Path(args.outdir); out.mkdir(parents=True, exist_ok=True)
+        (out / "metrics.json").write_text(json.dumps(res, default=str, indent=1))
+        (out / "report.md").write_text(report_md(res))
+        print(json.dumps({"passed": res["passed"], "blocking": res["blocking"]}))
+        return 0 if res["passed"] else 1
+    if args.cmd == "export-workbench":
+        snap = export_workbench(conn, args.project)
+        Path(args.out).write_text(json.dumps(snap, default=str, indent=1))
+        print(json.dumps({"written": args.out, **snap["summary"]}))
+        return 0
     if args.cmd == "migrate":
         out = db.migrate(conn)
     elif args.cmd == "register":
@@ -43,4 +75,4 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

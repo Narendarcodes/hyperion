@@ -8,7 +8,7 @@ from pathlib import Path
 
 from . import db, registry, rules, standards, t2p, tcs, rag, findings
 from .embed import HashingEmbedder, backfill, get_embedder
-from .tools import ToolError, ensure_local_dsn, export_workbench, run_tool
+from .tools import ToolError, document_path, ensure_local_dsn, export_workbench, run_tool
 
 
 def main(argv=None):
@@ -22,6 +22,7 @@ def main(argv=None):
     a = sp.add_parser("search"); a.add_argument("corpus", choices=["evidence", "standards"]); a.add_argument("query"); a.add_argument("--project"); a.add_argument("--edition")
     a = sp.add_parser("lineage"); a.add_argument("project")
     a = sp.add_parser("tool", help="run one dpr_* tool: JSON object in, JSON object out"); a.add_argument("name"); a.add_argument("args_json", nargs="?", default="{}")
+    a = sp.add_parser("doc-path", help="JSON {ok, path} for a registered revision id (workbench evidence viewer)"); a.add_argument("doc_id")
     a = sp.add_parser("export-workbench", help="write a workbench snapshot (project data: keep it out of git)"); a.add_argument("project"); a.add_argument("out")
     sp.add_parser("embed-backfill", help="embed active chunks lacking a vector for the configured model (HYPERION_EMBED_MODEL; mock if unset)")
     a = sp.add_parser("replay", help="load reviewed facts from a benchmark package (zip or dir) through a replay map; package data stays out of git")
@@ -40,6 +41,14 @@ def main(argv=None):
             return 2
         print(json.dumps(out, default=str))
         return 0
+    if args.cmd == "doc-path":
+        try:
+            ensure_local_dsn()
+            print(json.dumps({"ok": True, "path": document_path(db.connect(), args.doc_id)}))
+            return 0
+        except (ToolError, RuntimeError) as e:
+            print(json.dumps({"ok": False, "error": str(e)}))
+            return 2
     ensure_local_dsn()
     conn = db.connect()
     emb = get_embedder() if args.cmd in ("register", "ingest-standard", "search", "embed-backfill") else None

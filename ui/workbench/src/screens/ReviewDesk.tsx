@@ -112,14 +112,10 @@ export function ReviewDesk() {
               <Text weight="semibold">Source page</Text>
               <EvidenceChips sources={[OBS.sources[0]]} />
             </VStack>
-            <div className="hy-page" aria-label="Sample source page placeholder">
-              {Array.from({length: 12}, (_, i) => (
-                <div key={i} className="hy-page-row" data-hl={i === 4 || i === 5 ? 'true' : undefined}>
-                  {i === 4 || i === 5 ? 'Sample highlighted row (cited cell)' : 'Sample text row'}
-                </div>
-              ))}
-            </div>
-            <Text type="supporting" color="secondary">PDF rendering (pdf.js with bbox highlights) comes in a later slice.</Text>
+            <Text type="supporting" color="secondary">
+              Click a live evidence chip to open the registered PDF at the cited page with the cited region highlighted
+              (needs the local dev bridge). Sample chips have no document.
+            </Text>
           </VStack>
         </Card>
 

@@ -327,3 +327,15 @@ def test_real_embedder_abstains_on_lexical_only_matches(conn, world):
         dense_floor = -1.0
     assert not rag.search(conn, "evidence", "axle load survey date", project_id=PID, embedder=Loose())["abstained"]
     assert rag.search(conn, "evidence", "axle load survey date", project_id="OTHER-PRJ", embedder=Loose())["abstained"]
+
+
+def test_document_path_registered_only(conn, world):
+    from hyperion_extract.tools import ToolError, document_path, export_workbench
+    rid = str(world["revs"]["traffic"]["revision_id"])
+    assert Path(document_path(conn, rid)).is_file()
+    for bad in ("../../etc/passwd", "/etc/passwd", str(uuid.uuid4()), "", rid + "/.."):
+        with pytest.raises(ToolError):
+            document_path(conn, bad)
+    t2p.run(conn, PID)
+    ev = [e for f in export_workbench(conn, PID)["findings"] for e in f["evidence"]]
+    assert ev and all(e["doc_id"] for e in ev if e["document"])

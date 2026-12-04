@@ -3,7 +3,9 @@
  * A claim is either sourced (doc · page · table/cell) or it is UNVERIFIED.
  * UNVERIFIED claims are never counted or exported; callers must check isSourced().
  */
+import {useState} from 'react';
 import {formatSource, type EvidenceSource} from './source';
+import {EvidenceViewer} from './EvidenceViewer';
 
 export {formatSource, type EvidenceSource};
 
@@ -13,6 +15,18 @@ export function isSourced(sources: readonly EvidenceSource[] | undefined): boole
 
 export function EvidenceChip({source}: {source: EvidenceSource}) {
   const text = formatSource(source);
+  const [open, setOpen] = useState(false);
+  if (source.docId && !source.isSample) {
+    return (
+      <>
+        <button type="button" className="hy-chip hy-chip--evidence hy-chip--link" title={`${text}: open source page`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+          <span aria-hidden="true">▤</span>
+          {text}
+        </button>
+        {open ? <EvidenceViewer source={source} onClose={() => setOpen(false)} /> : null}
+      </>
+    );
+  }
   return (
     <span
       className="hy-chip hy-chip--evidence"

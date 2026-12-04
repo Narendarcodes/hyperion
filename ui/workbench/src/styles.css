@@ -104,3 +104,25 @@ body { font-family: var(--font-family-body); background: var(--color-background-
 .hy-compare--clauses { grid-template-columns: 1fr 1fr; }
 .hy-answer-part > .hy-chip, .hy-answer-part > span { align-self: flex-start; }
 .hy-muted { color: var(--color-text-secondary); }
+
+/* Evidence viewer (A20) */
+.hy-chip--link { cursor: pointer; font: inherit; background: inherit; }
+.hy-chip--link:hover, .hy-chip--link:focus-visible { text-decoration: underline; }
+.hy-viewer { width: min(1180px, calc(100vw - 48px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid #c9ccd1; border-radius: 8px; }
+.hy-viewer::backdrop { background: rgb(0 0 0 / 0.45); }
+.hy-viewer__head { position: sticky; top: 0; z-index: 2; display: flex; gap: 12px; align-items: center; padding: 10px 16px; background: #fff; border-bottom: 1px solid #e3e5e8; }
+.hy-viewer__title { margin: 0; font-size: 15px; font-weight: 600; }
+.hy-viewer__cell { font-size: 13px; color: #555; }
+.hy-viewer__note { font-size: 12px; padding: 1px 6px; border-radius: 4px; background: #fff4d6; color: #6b4e00; }
+.hy-viewer__close { margin-left: auto; border: 0; background: none; font-size: 18px; cursor: pointer; padding: 2px 8px; }
+.hy-viewer__body { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 16px; background: #eef0f2; overflow: auto; max-height: calc(100vh - 110px); }
+.hy-viewer__page { position: relative; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.2); flex: none; }
+.hy-viewer__page[data-page-level='true'] { outline: 4px solid rgb(234 88 12 / 0.7); animation: hy-page-pulse 1.8s ease-out 1 forwards; }
+.hy-viewer__box { position: absolute; pointer-events: none; border: 3px solid #ea580c; border-radius: 2px; background: rgb(234 88 12 / 0.18); animation: hy-box-pulse 1.8s ease-out 1 forwards; }
+@keyframes hy-box-pulse {
+  0%, 60% { box-shadow: 0 0 0 0 rgb(234 88 12 / 0.6); border-color: #ea580c; background: rgb(234 88 12 / 0.22); }
+  30% { box-shadow: 0 0 0 10px rgb(234 88 12 / 0.15); }
+  100% { box-shadow: none; border-width: 2px; border-color: rgb(234 88 12 / 0.45); background: transparent; }
+}
+@keyframes hy-page-pulse { 0%, 60% { outline-color: rgb(234 88 12 / 0.7); } 100% { outline-color: rgb(234 88 12 / 0.2); } }
+@media (prefers-reduced-motion: reduce) { .hy-viewer__box, .hy-viewer__page { animation-duration: 0.01s; } }

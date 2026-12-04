@@ -3,6 +3,7 @@
 // POST /ask runs llm-ask.mjs only when HYPERION_LLM_BASE_URL + HYPERION_LLM_MODEL are set.
 // Same argv contract as plugins/dsh-dpr-extract/plugin/src/sidecar.ts.
 import {execFile} from 'node:child_process';
+import {createReadStream, statSync} from 'node:fs';
 import {askLlm, llmConfig} from './llm-ask.mjs';
 
 export const ASK_TOOLS = ['dpr_findings', 'dpr_standards_search', 'dpr_evidence_search', 'dpr_facts'];
@@ -22,6 +23,36 @@ function runTool(cwd, name, args) {
   });
 }
 
+/** Evidence viewer: id = core.document_revisions.id (UUID). The sidecar returns only a registered storage path. */
+export const DOC_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+function sidecarDocPath(cwd, id) {
+  return new Promise(resolve => {
+    execFile(process.env.HYPERION_PYTHON || 'python3', ['-m', 'hyperion_extract.cli', 'doc-path', id],
+      {cwd, timeout: 30_000, windowsHide: true}, (_err, stdout) => {
+        try {
+          const env = JSON.parse(String(stdout).trim().split('\n').pop() || '');
+          resolve(env?.ok && typeof env.path === 'string' ? env.path : null);
+        } catch { resolve(null); }
+      });
+  });
+}
+
+/** GET /doc/<id>: stream the registered PDF. 404 for a malformed id (incl. any path), unknown id or missing file. */
+export async function serveDoc(url, res, resolvePath) {
+  const id = decodeURIComponent(String(url).slice('/doc/'.length).split('?')[0]);
+  if (!DOC_ID.test(id)) return send(res, 404, {ok: false, error: 'unknown document'});
+  const path = await resolvePath(id);
+  let size;
+  try { const st = path ? statSync(path) : null; size = st?.isFile() ? st.size : undefined; } catch { size = undefined; }
+  if (size === undefined) return send(res, 404, {ok: false, error: 'unknown document'});
+  res.statusCode = 200;
+  res.setHeader('content-type', 'application/pdf');
+  res.setHeader('content-length', String(size));
+  res.setHeader('cache-control', 'no-store');
+  createReadStream(path).pipe(res);
+}
+
 function send(res, code, body) {
   res.statusCode = code;
   res.setHeader('content-type', 'application/json');
@@ -29,7 +60,7 @@ function send(res, code, body) {
   res.end(JSON.stringify(body));
 }
 
-/** Vite plugin. Health: GET /api/dpr/health. Call: POST /api/dpr/tool {name, args}. */
+/** Vite plugin. Health: GET /api/dpr/health. Call: POST /api/dpr/tool {name, args}. Source PDF: GET /api/dpr/doc/<revision id>. */
 export function dprBridge() {
   return {
     name: 'hyperion-dpr-bridge',
@@ -42,6 +73,7 @@ export function dprBridge() {
           return send(res, 200, {ok: true, project: process.env.HYPERION_PROJECT || null,
             edition: process.env.HYPERION_STD_EDITION || 'IRC:37-2018', tools: ASK_TOOLS, llm: llmConfig()?.model ?? null});
         }
+        if (req.method === 'GET' && req.url?.startsWith('/doc/')) return serveDoc(req.url, res, id => sidecarDocPath(cwd, id));
         if (req.method === 'POST' && req.url === '/ask') {
           const cfg = llmConfig();
           if (!cfg) return send(res, 404, {ok: false, error: 'no LLM configured'});

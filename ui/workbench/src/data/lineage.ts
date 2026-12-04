@@ -7,6 +7,8 @@ import type {EvidenceSource} from '../evidence/EvidenceChip';
 
 export type SnapshotEvidence = {
   document: string;
+  /** core.document_revisions.id (absent in snapshots exported before A20). */
+  doc_id?: string | null;
   revision: string;
   revision_sha256: string;
   pdf_page_index: number;
@@ -15,6 +17,8 @@ export type SnapshotEvidence = {
   raw_value: string | null;
   normalized_value: number | string | null;
   unit: string | null;
+  /** Normalised 0..1, top-left origin, rotation applied; null when the fact has no region. */
+  bbox?: number[] | null;
   fact_status: string;
   engine: string | null;
   extraction_mode: string | null;
@@ -57,7 +61,8 @@ export function parseSnapshot(raw: unknown): Snapshot | null {
 /** Evidence chip for one fact: document · p.N (1-based) · label = value. */
 export function toSource(e: SnapshotEvidence): EvidenceSource {
   const value = [e.raw_value, e.unit].filter(Boolean).join(' ');
-  return {doc: `${e.document} (${e.revision})`, page: e.pdf_page_index + 1, printed: e.printed_page, cell: value ? `${e.label} = ${value}` : e.label};
+  return {doc: `${e.document} (${e.revision})`, page: e.pdf_page_index + 1, printed: e.printed_page, cell: value ? `${e.label} = ${value}` : e.label,
+    docId: e.doc_id ?? null, bbox: e.bbox ?? null};
 }
 
 export type LineageStep = {kind: 'Extracted' | 'Applicability' | 'Rule' | 'Result' | 'Officer' | 'Problem'; text: string; source?: EvidenceSource};

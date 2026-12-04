@@ -10,6 +10,7 @@ Deterministic Python stays authoritative: tools report rule outcomes, they never
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -110,12 +111,16 @@ def _findings(conn, project, finding_id=None):
         sql += " AND f.id=%s"
         params.append(finding_id)
     out = []
+    # doc_id = core.document_revisions.id of the cited revision (the view carries its sha256, not its id).
+    rev_ids = {r["sha256"]: str(r["id"]) for r in conn.execute(
+        "SELECT r.id, r.sha256 FROM core.document_revisions r JOIN core.source_documents d ON d.id=r.source_document_id WHERE d.project_id=%s",
+        (project,)).fetchall()}
     for f in conn.execute(sql + " ORDER BY ru.module, v.rule_id, f.created_at", params).fetchall():
         lin = findings.lineage(conn, f["id"])
         clause = next(({"standard": l["standard_id"], "edition": l["edition"], "clause_no": l["clause_no"], "page": l["clause_page"]}
                        for l in lin if l["clause_no"]), None)
         out.append({**f, "clause": clause, "evidence": [
-            {"document": l["filename"], "revision": l["revision_label"], "revision_sha256": l["revision_sha256"],
+            {"document": l["filename"], "doc_id": rev_ids.get(l["revision_sha256"]), "revision": l["revision_label"], "revision_sha256": l["revision_sha256"],
              "pdf_page_index": l["pdf_page_index"], "printed_page": l["printed_page_label"],
              "page": None if l["pdf_page_index"] is None else l["pdf_page_index"] + 1,
              "cite": rag.cite(l["filename"], l["pdf_page_index"], l["printed_page_label"]), "label": l["label"],
@@ -181,6 +186,20 @@ def run_tool(conn, name: str, args: dict, embedder=None) -> dict:
     except Exception:
         conn.rollback()
         raise
+
+
+_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
+def document_path(conn, doc_id: str) -> str:
+    """Local path of a registered revision (doc_id = core.document_revisions.id). Only registered paths are
+    returned, never one built from the caller's input, so there is no path traversal; ToolError if unknown/missing."""
+    if not isinstance(doc_id, str) or not _UUID.match(doc_id):
+        raise ToolError("unknown document")
+    row = conn.execute("SELECT storage_uri FROM core.document_revisions WHERE id=%s", (doc_id,)).fetchone()
+    if row is None or not row["storage_uri"] or not os.path.isfile(row["storage_uri"]):
+        raise ToolError("unknown document")
+    return row["storage_uri"]
 
 
 def export_workbench(conn, project: str) -> dict:

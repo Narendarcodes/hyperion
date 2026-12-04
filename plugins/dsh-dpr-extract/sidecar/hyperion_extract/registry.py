@@ -44,6 +44,7 @@ def register_document(conn, project_id: str, pdf_path: Path, doc_type: str, revi
         "VALUES (%s,%s,%s,%s,%s,%s) RETURNING id", (doc["id"], revision_label, sha, pdf_path.stat().st_size, pages, str(pdf_path))).fetchone()
     if prev:
         conn.execute("UPDATE core.document_revisions SET superseded_by = %s WHERE id = %s", (rev["id"], prev["id"]))
+        conn.execute("UPDATE core.evidence_chunks SET is_active=false WHERE revision_id=%s AND is_active", (prev["id"],))
     lineage_event(conn, project_id, "document_registered", "revision", rev["id"], [doc["id"]], {"sha256": sha, "pages": pages})
     conn.commit()
     return {"revision_id": rev["id"], "sha256": sha, "new": True, "supersedes": prev["id"] if prev else None}
@@ -61,17 +62,37 @@ def _chunks(text: str, max_chars: int = 1200):
         yield start, buf.strip()
 
 
-def ingest_revision(conn, revision_id, dpi: int = 100, embedder=None) -> dict:
+def page_label(page) -> str | None:
+    """Printed page label from the PDF /PageLabels tree. PyMuPDF can return a raw hex string
+    (``<FEFF...>``, UTF-16BE) for hex-encoded label prefixes; decode it. Empty -> None."""
+    lab = page.get_label() or None
+    if lab and lab.startswith("<") and lab.endswith(">"):
+        try:
+            raw = bytes.fromhex(lab[1:-1])
+            lab = raw[2:].decode("utf-16-be") if raw[:2] == b"\xfe\xff" else raw.decode("latin-1")
+        except ValueError:
+            pass
+    return lab or None
+
+
+def ingest_revision(conn, revision_id, dpi: int = 100, embedder=None, force: bool = False) -> dict:
+    """Idempotent: an already-ingested revision is skipped unless force=True, in which case its
+    previous chunks are deactivated before re-chunking (no duplicate active rows)."""
     rev = conn.execute(
         "SELECT r.*, d.project_id FROM core.document_revisions r JOIN core.source_documents d ON d.id = r.source_document_id WHERE r.id = %s",
         (revision_id,)).fetchone()
+    if rev is None:
+        raise KeyError(f"unknown revision {revision_id}")
+    if rev["processing_status"] == "ingested" and not force:
+        return {"skipped": "already ingested", "revision_id": revision_id}
+    conn.execute("UPDATE core.evidence_chunks SET is_active=false WHERE revision_id=%s AND is_active", (revision_id,))
     run = conn.execute("INSERT INTO core.ingestion_runs (revision_id, pipeline_version) VALUES (%s,%s) RETURNING id",
                        (revision_id, PIPELINE_VERSION)).fetchone()
     conn.execute("UPDATE core.document_revisions SET processing_status='ingesting' WHERE id=%s", (revision_id,))
     counts = {"pages": 0, "chunks": 0, "classes": {}}
     path = Path(rev["storage_uri"])
     with pymupdf.open(path) as d:
-        labels = [d[i].get_label() or None for i in range(d.page_count)]
+        labels = [page_label(d[i]) for i in range(d.page_count)]
     for i in range(rev["page_count"]):
         layer, img, ocr, cover = load_pdf_page(path, i, dpi, page_id=f"{rev['sha256'][:12]}-p{i}")
         check_health(layer, img, ocr, cover)

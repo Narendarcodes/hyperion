@@ -266,3 +266,29 @@ def test_release_gate_catches_leaks_and_unsafe_matched(conn, world, tmp_path):
     assert not res["passed"]
     assert res["blocking"]["applicability_safety_0"] is False and res["blocking"]["no_nhai_or_standards_data_in_git"] is False
     conn.rollback()
+
+
+def test_reingest_is_idempotent_and_supersede_deactivates(conn, world, tmp_path):
+    rid = world["revs"]["tcs"]["revision_id"]
+    active = lambda r: conn.execute("SELECT count(*) n FROM core.evidence_chunks WHERE revision_id=%s AND is_active", (r,)).fetchone()["n"]
+    n0 = active(rid)
+    assert registry.ingest_revision(conn, rid)["skipped"] == "already ingested"
+    registry.ingest_revision(conn, rid, force=True)
+    assert active(rid) == n0  # forced re-ingest replaces, never duplicates active chunks
+    rows = [{"sr": 1, "from": "10+000", "to": "10+500", "length": "500", "tcs_id": "TCS-1"}]
+    d = tmp_path / "v2"; d.mkdir()
+    new = registry.register_document(conn, "SUP-PRJ", make_tcs(d / "a.pdf", rows), "tcs_schedule", "R0")
+    registry.ingest_revision(conn, new["revision_id"])
+    rows[0]["length"] = "501"
+    d2 = tmp_path / "v3"; d2.mkdir()
+    newer = registry.register_document(conn, "SUP-PRJ", make_tcs(d2 / "a.pdf", rows), "tcs_schedule", "R1")
+    assert newer["new"] and newer["supersedes"] == new["revision_id"]
+    assert active(new["revision_id"]) == 0
+
+
+def test_page_label_decodes_hex_utf16():
+    class P:
+        def __init__(self, s): self.s = s
+        def get_label(self): return self.s
+    assert registry.page_label(P("<FEFF005B0031005D0020004E0048>")) == "[1] NH"
+    assert registry.page_label(P("")) is None and registry.page_label(P("iv")) == "iv"

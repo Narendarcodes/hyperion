@@ -57,7 +57,7 @@ def dpr_register(conn, args, emb):
 
 def dpr_ingest(conn, args, emb):
     (rev,) = _req(args, "revision_id")
-    return registry.ingest_revision(conn, rev, embedder=emb)
+    return registry.ingest_revision(conn, rev, embedder=emb, force=bool(args.get("force", False)))
 
 
 def std_ingest(conn, args, emb):

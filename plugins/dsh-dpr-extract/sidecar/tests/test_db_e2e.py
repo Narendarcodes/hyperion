@@ -3,6 +3,7 @@ pointing at a server where the user may create databases; skipped otherwise."""
 import json
 import os
 import uuid
+from pathlib import Path
 
 import psycopg
 import pytest
@@ -165,3 +166,103 @@ def test_two_corpus_rag(conn, world):
     with pytest.raises(ValueError):
         rag.search(conn, "evidence", "x")
     conn.commit()
+
+
+# ---- A8: dpr_* tool layer + CLI (tools.py) ----
+from hyperion_extract import tools as T  # noqa: E402
+
+
+def test_tools_findings_carry_full_lineage(conn, world):
+    out = T.run_tool(conn, "dpr_validate", {"project": PID})
+    assert out["lineage_violations"] == [] and out["finding_ids"]
+    fs = T.run_tool(conn, "dpr_findings", {"project": PID})["findings"]
+    assert fs and all(f["evidence"] and f["lineage_problem"] is None for f in fs)
+    for f in fs:
+        for e in f["evidence"]:
+            assert e["document"] and len(e["revision_sha256"]) == 64 and e["pdf_page_index"] is not None and e["raw_value"] is not None
+        if not f["internal_consistency"]:
+            assert f["clause"] and f["clause"]["edition"] == "IRC:37-2018"
+    vdf = [f for f in fs if f["rule_id"] == "T2P-01"]
+    assert vdf and vdf[0]["state"] == "Failed" and {e["extraction_mode"] for e in vdf[0]["evidence"]} <= {"mock", None}
+
+
+def test_tools_review_is_append_only_and_validated(conn, world):
+    fid = T.run_tool(conn, "dpr_findings", {"project": PID})["findings"][0]["id"]
+    with pytest.raises(T.ToolError, match="needs a reason"):
+        T.run_tool(conn, "dpr_review", {"finding_id": str(fid), "action": "reject", "reviewer": "officer"})
+    r = T.run_tool(conn, "dpr_review", {"finding_id": str(fid), "action": "accept", "reviewer": "officer"})
+    assert r["review_status"] == "accepted"
+    assert conn.execute("SELECT count(*) n FROM validation.review_decisions WHERE target_id=%s", (str(fid),)).fetchone()["n"] == 1
+    with pytest.raises(psycopg.errors.RaiseException):
+        conn.execute("DELETE FROM validation.review_decisions")
+    conn.rollback()
+
+
+def test_tools_inputs_status_and_unknown(conn, world):
+    with pytest.raises(T.ToolError, match="missing required"):
+        T.run_tool(conn, "dpr_facts", {})
+    with pytest.raises(T.ToolError, match="unknown tool"):
+        T.run_tool(conn, "dpr_delete_everything", {})
+    st = T.run_tool(conn, "dpr_extract_status", {"project": PID})
+    assert st["live_runs"] == 0 and {r["mode"] for r in st["runs"]} == {"mock"}
+    assert T.run_tool(conn, "dpr_standards_search", {"query": "cl. 4.2.2", "edition": "IRC:37-2018"})["route"] == "exact_clause"
+    assert T.run_tool(conn, "dpr_facts", {"project": PID, "prefix": "traffic.vdf"})["count"] >= 2
+
+
+def test_export_snapshot_shape(conn, world):
+    snap = T.export_workbench(conn, PID)
+    assert snap["schema"] == "hyperion.workbench.v1" and snap["sample"] is False
+    assert snap["summary"]["findings"] == len(snap["findings"]) > 0 and snap["summary"]["lineage_violations"] == 0
+    text = json.dumps(snap, default=str)
+    if os.environ.get("HYPERION_EXPORT_PATH"):  # synthetic data only: feeds the workbench lineage test
+        Path(os.environ["HYPERION_EXPORT_PATH"]).write_text(text)
+
+
+@pytest.mark.parametrize("dsn,ok", [("postgresql://u@127.0.0.1/db", True), ("host=/var/run/postgresql dbname=x", True),
+                                    ("postgresql://u@db.example.com/db", False), ("host=10.0.0.5 dbname=x", False)])
+def test_local_only_dsn_guard(dsn, ok, monkeypatch):
+    monkeypatch.delenv("HYPERION_ALLOW_REMOTE_DB", raising=False)
+    if ok:
+        T.ensure_local_dsn(dsn)
+    else:
+        with pytest.raises(T.ToolError, match="local only"):
+            T.ensure_local_dsn(dsn)
+
+
+def test_cli_tool_json_contract(conn, world, monkeypatch, capsys):
+    from hyperion_extract import cli
+    monkeypatch.setenv("HYPERION_DSN", psycopg.conninfo.make_conninfo(DSN, dbname=conn.info.dbname))
+    assert cli.main(["tool", "dpr_extract_status", json.dumps({"project": PID})]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["ok"] and out["result"]["live_runs"] == 0
+    assert cli.main(["tool", "dpr_facts", "{}"]) == 2
+    assert json.loads(capsys.readouterr().out)["ok"] is False
+
+
+# ---- A9: release gate (gate.py) ----
+from hyperion_extract import gate as G  # noqa: E402
+
+
+def test_release_gate_passes_on_synthetic_world(conn, world, tmp_path):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "ok.py").write_text("x = 1\n")
+    res = G.run_gate(conn, PID, repo_root=tmp_path, commit="test")
+    assert res["passed"], res["blocking"]
+    assert res["measures"]["lineage"]["findings"] > 0 and res["hardware"] == "no live GPU run claimed"
+    assert res["provenance"]["inputs"] and all(len(i["sha256"]) == 64 for i in res["provenance"]["inputs"])
+    assert "PASS" in G.report_md(res)
+
+
+def test_release_gate_catches_leaks_and_unsafe_matched(conn, world, tmp_path):
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "NH753B_traffic.pdf").write_bytes(b"%PDF")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "notes.md").write_text("ok")
+    assert G.data_leak_scan(tmp_path) == ["data/NH753B_traffic.pdf"]
+    rule = conn.execute("SELECT id, version, clause_id FROM validation.rules WHERE NOT internal_consistency AND approval_status <> 'expert_confirmed' LIMIT 1").fetchone()
+    conn.execute("INSERT INTO validation.project_applicability (project_id, rule_id, rule_version, clause_id, outcome, basis, reason) "
+                 "VALUES (%s,%s,%s,%s,'MATCHED','{}','injected for test')", (PID, rule["id"], rule["version"], rule["clause_id"]))
+    res = G.run_gate(conn, PID, repo_root=tmp_path, commit="test")
+    assert not res["passed"]
+    assert res["blocking"]["applicability_safety_0"] is False and res["blocking"]["no_nhai_or_standards_data_in_git"] is False
+    conn.rollback()

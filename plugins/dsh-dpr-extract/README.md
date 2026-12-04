@@ -34,3 +34,13 @@ Rules: NHAI pages, PDFs, renders and `details.json` never enter git (see
 Latest scored run: `reports/2026-12-04-phase-a-ai-first-pass.md`.
 
 Docs: `docs/IMPLEMENTATION-PLAN.md` (milestones M1-M10, facts.json contract, order to the deadline), `docs/EVALS.md` (tests, benchmark, eval protocol, results), `docs/CODE-REVIEW-dsh-documents.md` (review of @yadsh/dsh-documents 0.9.3).
+
+## A8/A9 quick start (local only)
+```bash
+export HYPERION_DSN=postgresql://user:pass@127.0.0.1/hyperion   # non-local hosts are refused
+cd sidecar && python -m hyperion_extract.cli migrate
+python -m hyperion_extract.cli tool dpr_findings '{"project":"NH753B"}'        # JSON in, JSON out
+python -m hyperion_extract.cli export-workbench NH753B ../../../ui/workbench/public/data/hyperion-workbench.json  # git-ignored
+python -m hyperion_extract.cli gate NH753B /tmp/hyperion-gate --repo-root ../../..   # exit 1 on FAIL
+```
+DSH plugin: `plugin/` (config `sidecarDir`, `dsn`, `python`). Its tool registration is not yet compiled in DSH; see IMPLEMENTATION-PLAN §0b.

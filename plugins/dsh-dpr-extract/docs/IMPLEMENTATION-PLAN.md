@@ -82,9 +82,12 @@ Legend: **I** = implemented, **M** = uses a mock, **T** = covered by tests (25/2
 | IRC:37-2018 ingestion (`standards.py`) | I, T | Real PDF (sha256 f14e3ce2…): identity read from the PDF (IRC:37-2018, Fourth Revision, November 2018; URL says 2019); 105 clauses (body cl. 1 to 13.3), 245 chunks, 6 tables, 11 formula clauses of which 9 have equation bodies missing from the text layer (Needs extraction, e.g. eq 4.1-4.5). Annexes (p63-96) not ingested |
 | Rule cards (19) with evidence-phrase verification | I, T | All 5 clause cards verified against the real IRC:37 text; all `pending_expert_verification` |
 | Applicability resolver (cl. 2.1) | I, T | NOT_EVALUATED / NEEDS_REVIEW / MATCHED (MATCHED only after expert approval) |
-| CLI (`cli.py`) | I | migrate, register, ingest-standard, load-rules, validate, search, lineage |
-| A8 DSH plugin + workbench UI wiring | **not started** | next |
-| A9 release gate, A4b Xiaomi benchmark, real VRAM/throughput | not started / **hardware deferred** | GPU host unavailable (owner) |
+| CLI (`cli.py`) | I, T | migrate, register, ingest-standard, load-rules, validate, search, lineage, **tool** (dpr_* JSON in/out), **export-workbench**, **gate** |
+| A8 tool layer (`tools.py`: 11 dpr_* tools, local-only DSN guard) | I, T | 4 Dec 2026: 7 new DB tests (lineage per finding, append-only review, input errors, export shape, DSN guard, CLI JSON contract) |
+| A8 DSH plugin (`plugin/`: sidecar.ts + index.ts) | I, T (sidecar.ts only) | sidecar.ts tested with node:test incl. a real CLI round trip on Postgres 17. **index.ts (defineTool registration) is NOT compiled or loaded in DSH**: not in the pnpm workspace, Node 24 / full DSH build unavailable in the sandbox. Ask sidebar not wired |
+| A8 workbench wiring (`ui/workbench/src/data/`) | I, T | Review Desk shows findings + lineage chain from `public/data/hyperion-workbench.json` (git-ignored); falls back to Sample / UNVERIFIED. tsc + vite build + 5 node tests on a synthetic snapshot. **No real-browser check** |
+| A9 release gate (`gate.py`, `cli gate`) | I, T | EVALS §6 blocking checks computable from SQL + data-leak scan; pass and fail paths tested on synthetic data. **Not yet run on the real NH-753B project** (owner machine); held-out run and demo dry run not done |
+| A4b Xiaomi benchmark, real VRAM/throughput | **hardware deferred** | GPU host unavailable (owner) |
 
 ---
 

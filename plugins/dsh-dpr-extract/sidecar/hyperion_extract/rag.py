@@ -23,6 +23,14 @@ def normalise(q: str) -> str:
     return q + (" " + " ".join(extra) if extra else "")
 
 
+def cite(document: str | None, pdf_page_index: int | None, printed: str | None) -> str | None:
+    """Human citation: 'Doc.pdf, p. 156 (printed 85)'. Physical page is 1-based; printed shown only when it differs."""
+    if document is None or pdf_page_index is None:
+        return None
+    page = int(pdf_page_index) + 1
+    return f"{document}, p. {page}" + (f" (printed {printed})" if printed and str(printed) != str(page) else "")
+
+
 def search(conn, corpus: str, query: str, *, project_id: str | None = None, edition: str | None = None,
            embedder=None, top_k: int = 5, floor: float = 0.0) -> dict:
     if corpus == "evidence" and not project_id:
@@ -45,11 +53,15 @@ def search(conn, corpus: str, query: str, *, project_id: str | None = None, edit
         if corpus == "standards":
             base = ("FROM standards.chunks ch JOIN standards.clauses c ON c.id=ch.clause_id JOIN standards.editions e ON e.id=ch.edition_id "
                     "WHERE e.edition=%(scope)s AND ch.is_active")
-            cols, emb = "ch.id, ch.text, ch.page, c.clause_no, ch.chunk_type", "standards.embeddings"
+            cols, emb = ("ch.id, ch.text, ch.page, c.clause_no, ch.chunk_type, e.edition AS document, NULL::text AS printed_page",
+                         "standards.embeddings")
         else:
             base = ("FROM core.evidence_chunks ch JOIN core.document_revisions r ON r.id=ch.revision_id "
+                    "JOIN core.source_documents d ON d.id=r.source_document_id "
+                    "LEFT JOIN core.page_classifications pc ON pc.revision_id=ch.revision_id AND pc.pdf_page_index=ch.pdf_page_index "
                     "WHERE ch.project_id=%(scope)s AND ch.is_active AND r.superseded_by IS NULL")
-            cols, emb = "ch.id, ch.text, ch.pdf_page_index AS page, NULL AS clause_no, ch.chunk_type", "core.evidence_embeddings"
+            cols, emb = ("ch.id, ch.text, ch.pdf_page_index AS page, NULL AS clause_no, ch.chunk_type, d.filename AS document, "
+                         "pc.printed_page_label AS printed_page, ch.revision_id"), "core.evidence_embeddings"
         p = {"scope": project_id if corpus == "evidence" else edition, "q": nq, "k": top_k * 4}
         lex = conn.execute(f"SELECT {cols}, ts_rank(ch.tsv, plainto_tsquery('simple', %(q)s)) AS s {base} "
                            f"AND ch.tsv @@ plainto_tsquery('simple', %(q)s) ORDER BY s DESC LIMIT %(k)s", p).fetchall()
@@ -68,7 +80,11 @@ def search(conn, corpus: str, query: str, *, project_id: str | None = None, edit
         for name, rows in (("lexical", lex), ("dense", dense)):
             for rank, r in enumerate(rows):
                 e = fused.setdefault(str(r["id"]), {"chunk_id": str(r["id"]), "clause_no": r["clause_no"], "page": r["page"],
-                                                    "chunk_type": r["chunk_type"], "lexical": None, "dense": None, "fused": 0.0, "text": r["text"][:400]})
+                                                    "chunk_type": r["chunk_type"], "document": r["document"], "printed_page": r["printed_page"],
+                                                    "lexical": None, "dense": None, "fused": 0.0, "text": r["text"][:400]})
+                if corpus == "evidence":
+                    e["revision_id"] = str(r["revision_id"])
+                    e["cite"] = cite(r["document"], r["page"], r["printed_page"])
                 e[name] = float(r["s"])
                 e["fused"] += 1.0 / (60 + rank + 1)
         results = sorted(fused.values(), key=lambda e: -e["fused"])

@@ -6,6 +6,7 @@ Re-registering the same bytes is a no-op (sha256 is unique).
 from __future__ import annotations
 
 import hashlib
+import re
 import json
 from pathlib import Path
 
@@ -75,6 +76,33 @@ def page_label(page) -> str | None:
     return lab or None
 
 
+_PAGE_WORD = re.compile(r"^page$", re.I)
+
+
+def printed_label_from_text(page, band: float = 0.12) -> str | None:
+    """Printed page number read from the page's own footer when the PDF has no /PageLabels.
+
+    Reports number pages in a running footer ("... Page | 79", "... GDRPL & SGLI 18"); the offset to
+    the physical page is not constant (front matter, landscape inserts), so it is read per page.
+    Only words in the bottom ``band`` of the page are considered, so table cells above it are ignored.
+    Returns None when no footer number is found (never guessed from neighbouring pages)."""
+    H = page.rect.height
+    lines: dict[int, list] = {}
+    for x0, y0, x1, y1, w, *_ in page.get_text("words"):
+        if y0 >= (1 - band) * H:
+            lines.setdefault(round((y0 + y1) / 4), []).append((x0, w))
+    for key in sorted(lines, reverse=True):  # bottom-most first
+        ws = [w for _, w in sorted(lines[key])]
+        for i, w in enumerate(ws):  # "Page 14", "Page | 79", "Page: 7"
+            if _PAGE_WORD.match(w):
+                rest = [t for t in ws[i + 1:i + 3] if t not in ("|", ":")]
+                if rest and rest[0].isdigit():
+                    return rest[0]
+        if len(ws) >= 3 and ws[-1].isdigit() and len(ws[-1]) <= 4 and int(ws[-1]) > 0 and sum(t.isalpha() for t in ws[:-1]) >= 2:
+            return ws[-1]
+    return None
+
+
 def ingest_revision(conn, revision_id, dpi: int = 100, embedder=None, force: bool = False) -> dict:
     """Idempotent: an already-ingested revision is skipped unless force=True, in which case its
     previous chunks are deactivated before re-chunking (no duplicate active rows)."""
@@ -92,7 +120,7 @@ def ingest_revision(conn, revision_id, dpi: int = 100, embedder=None, force: boo
     counts = {"pages": 0, "chunks": 0, "classes": {}}
     path = Path(rev["storage_uri"])
     with pymupdf.open(path) as d:
-        labels = [page_label(d[i]) for i in range(d.page_count)]
+        labels = [page_label(d[i]) or printed_label_from_text(d[i]) for i in range(d.page_count)]
     for i in range(rev["page_count"]):
         layer, img, ocr, cover = load_pdf_page(path, i, dpi, page_id=f"{rev['sha256'][:12]}-p{i}")
         check_health(layer, img, ocr, cover)
@@ -121,6 +149,25 @@ def ingest_revision(conn, revision_id, dpi: int = 100, embedder=None, force: boo
     lineage_event(conn, rev["project_id"], "revision_ingested", "ingestion_run", run["id"], [revision_id], counts)
     conn.commit()
     return {"ingestion_run_id": run["id"], **counts}
+
+
+def relabel_pages(conn, project_id: str) -> dict:
+    """Fill printed_page_label for already-ingested pages that have none (no re-chunking)."""
+    import pymupdf
+    n = 0
+    revs = conn.execute("SELECT r.id, r.storage_uri FROM core.document_revisions r JOIN core.source_documents d ON d.id=r.source_document_id "
+                        "WHERE d.project_id=%s", (project_id,)).fetchall()
+    for rev in revs:
+        doc = pymupdf.open(rev["storage_uri"])
+        for p in conn.execute("SELECT pdf_page_index FROM core.page_classifications WHERE revision_id=%s AND printed_page_label IS NULL",
+                              (rev["id"],)).fetchall():
+            lab = printed_label_from_text(doc[p["pdf_page_index"]])
+            if lab:
+                conn.execute("UPDATE core.page_classifications SET printed_page_label=%s WHERE revision_id=%s AND pdf_page_index=%s",
+                             (lab, rev["id"], p["pdf_page_index"]))
+                n += 1
+    conn.commit()
+    return {"relabelled": n}
 
 
 def _jsonable(x):

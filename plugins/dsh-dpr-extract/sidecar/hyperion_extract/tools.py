@@ -68,7 +68,9 @@ def std_ingest(conn, args, emb):
 def dpr_facts(conn, args, emb):
     (project,) = _req(args, "project")
     rows = facts.active_facts(conn, project, args.get("prefix"))
-    return {"project": project, "count": len(rows), "facts": rows}
+    rows = [{**r, "page": r["pdf_page_index"] + 1, "cite": rag.cite(r.get("filename"), r["pdf_page_index"], r.get("printed_page_label"))} for r in rows]
+    return {"project": project, "count": len(rows), "facts": rows,
+            "note": "page = physical PDF page (1-based); printed_page_label = number printed on the page; cite = ready citation"}
 
 
 def dpr_evidence_search(conn, args, emb):
@@ -114,7 +116,9 @@ def _findings(conn, project, finding_id=None):
                        for l in lin if l["clause_no"]), None)
         out.append({**f, "clause": clause, "evidence": [
             {"document": l["filename"], "revision": l["revision_label"], "revision_sha256": l["revision_sha256"],
-             "pdf_page_index": l["pdf_page_index"], "printed_page": l["printed_page_label"], "label": l["label"],
+             "pdf_page_index": l["pdf_page_index"], "printed_page": l["printed_page_label"],
+             "page": None if l["pdf_page_index"] is None else l["pdf_page_index"] + 1,
+             "cite": rag.cite(l["filename"], l["pdf_page_index"], l["printed_page_label"]), "label": l["label"],
              "raw_value": l["raw_value"], "normalized_value": l["normalized_value"], "unit": l["unit"], "bbox": l["bbox"],
              "fact_status": l["fact_status"], "engine": l["engine"], "extraction_mode": l["extraction_mode"],
              "applicability": l["applicability"]} for l in lin],

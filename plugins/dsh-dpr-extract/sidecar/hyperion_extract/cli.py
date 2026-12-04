@@ -26,6 +26,7 @@ def main(argv=None):
     sp.add_parser("embed-backfill", help="embed active chunks lacking a vector for the configured model (HYPERION_EMBED_MODEL; mock if unset)")
     a = sp.add_parser("replay", help="load reviewed facts from a benchmark package (zip or dir) through a replay map; package data stays out of git")
     a.add_argument("project"); a.add_argument("package"); a.add_argument("--map", required=True, dest="map_path")
+    a = sp.add_parser("relabel", help="fill missing printed page labels from page footers"); a.add_argument("project")
     a = sp.add_parser("gate", help="A9 release gate: writes metrics.json + report.md; exit 1 on FAIL"); a.add_argument("project"); a.add_argument("outdir"); a.add_argument("--repo-root")
     args = ap.parse_args(argv)
     if args.cmd == "tool":
@@ -67,6 +68,8 @@ def main(argv=None):
     elif args.cmd == "replay":
         from .replay import import_package
         out = import_package(conn, args.project, args.package, args.map_path)
+    elif args.cmd == "relabel":
+        out = registry.relabel_pages(conn, args.project)
     elif args.cmd == "load-rules":
         out = [c["id"] for c in rules.load_cards(conn)]
     elif args.cmd == "validate":

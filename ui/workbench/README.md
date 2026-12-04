@@ -50,6 +50,23 @@ Accept A / Modify M / Reject R with keyboard shortcuts, officer note) + evidence
 (Extracted → Extracted → Rule → Result → Officer). **Static Sample / UNVERIFIED placeholder data; the decision is
 component state only and is not saved.** No pdf.js yet.
 
+## Ask sidebar -> local dpr_* tools (4 Dec 2026)
+
+No model. Start the dev server with the local sidecar:
+
+```
+HYPERION_SIDECAR_DIR=<repo>/plugins/dsh-dpr-extract/sidecar HYPERION_DSN=<local dsn> \
+HYPERION_PROJECT=NH753B HYPERION_STD_EDITION=IRC:37-2018 npm run dev
+```
+
+`server/dpr-bridge.mjs` (dev server only, loopback callers only, off without `HYPERION_SIDECAR_DIR`)
+exposes `dpr_findings`, `dpr_standards_search`, `dpr_evidence_search`, `dpr_facts`. Write tools
+(`dpr_review`, ingest, validate) are refused. Searches still add a retrieval audit row. `src/ask/toolAnswer.ts`
+routes a question deterministically (clause/IRC -> standards; findings/decision -> findings; else
+evidence search). It maps the result to registered answer parts with sources. Unsourced parts render
+UNVERIFIED. Verified: tsc, build, `tests/ask.test.ts`, bridge round trip on an empty migrated DB.
+Unverified: real NH-753B data, real browser.
+
 ## Not done yet (next steps per UI-PLAN build order)
 
 2 Review Desk on real data (pdf.js page, engine findings, persisted decisions), 3 Evaluation Centre, 4 Register + export, 5 Projects from the engine, 6 Corridor, 7 Ask answers on the

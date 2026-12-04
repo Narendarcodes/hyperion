@@ -1,0 +1,55 @@
+// Dev-only local bridge: Ask sidebar -> read-only dpr_* tools in the Python sidecar.
+// Enabled only when HYPERION_SIDECAR_DIR is set; loopback callers only; no shell, no model.
+// Same argv contract as plugins/dsh-dpr-extract/plugin/src/sidecar.ts.
+import {execFile} from 'node:child_process';
+
+export const ASK_TOOLS = ['dpr_findings', 'dpr_standards_search', 'dpr_evidence_search', 'dpr_facts'];
+const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+
+function runTool(cwd, name, args) {
+  return new Promise(resolve => {
+    execFile(process.env.HYPERION_PYTHON || 'python3', ['-m', 'hyperion_extract.cli', 'tool', name, JSON.stringify(args)],
+      {cwd, timeout: 120_000, maxBuffer: 32 * 1024 * 1024, windowsHide: true}, (err, stdout) => {
+        const line = String(stdout).trim().split('\n').pop() || '';
+        try {
+          const env = JSON.parse(line);
+          if (env && typeof env === 'object' && 'ok' in env) return resolve(env);
+        } catch { /* fall through */ }
+        resolve({ok: false, tool: name, error: `sidecar failed${err ? `: ${err.message.split('\n')[0]}` : ''}`});
+      });
+  });
+}
+
+function send(res, code, body) {
+  res.statusCode = code;
+  res.setHeader('content-type', 'application/json');
+  res.setHeader('cache-control', 'no-store');
+  res.end(JSON.stringify(body));
+}
+
+/** Vite plugin. Health: GET /api/dpr/health. Call: POST /api/dpr/tool {name, args}. */
+export function dprBridge() {
+  return {
+    name: 'hyperion-dpr-bridge',
+    configureServer(server) {
+      const cwd = process.env.HYPERION_SIDECAR_DIR;
+      server.middlewares.use('/api/dpr', (req, res) => {
+        if (!LOOPBACK.has(req.socket.remoteAddress || '')) return send(res, 403, {ok: false, error: 'loopback only'});
+        if (!cwd) return send(res, 404, {ok: false, error: 'bridge disabled: HYPERION_SIDECAR_DIR not set'});
+        if (req.method === 'GET' && req.url === '/health') {
+          return send(res, 200, {ok: true, project: process.env.HYPERION_PROJECT || null,
+            edition: process.env.HYPERION_STD_EDITION || 'IRC:37-2018', tools: ASK_TOOLS});
+        }
+        if (req.method !== 'POST' || req.url !== '/tool') return send(res, 404, {ok: false, error: 'not found'});
+        let body = '';
+        req.on('data', c => { body += c; if (body.length > 65536) req.destroy(); });
+        req.on('end', async () => {
+          let msg;
+          try { msg = JSON.parse(body); } catch { return send(res, 400, {ok: false, error: 'bad json'}); }
+          if (!ASK_TOOLS.includes(msg?.name)) return send(res, 400, {ok: false, error: 'tool not allowed from Ask (read-only tools only)'});
+          send(res, 200, await runTool(cwd, msg.name, msg.args && typeof msg.args === 'object' ? msg.args : {}));
+        });
+      });
+    },
+  };
+}

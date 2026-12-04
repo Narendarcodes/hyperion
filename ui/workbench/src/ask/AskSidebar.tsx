@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect, useState} from 'react';
 import {ChatComposer} from '@astryxdesign/core/Chat';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
@@ -12,34 +12,66 @@ import {VStack} from '@astryxdesign/core/VStack';
 import {EvidenceChip, SampleLabel, UnverifiedChip} from '../evidence/EvidenceChip';
 import {AnswerView, countableParts} from './answerRegistry';
 import {SAMPLE_ANSWER} from './sampleAnswer';
+import {planQuestion, toParts, type AskContext} from './toolAnswer';
+import type {AnswerPart} from './answerRegistry';
 
 /**
  * Persistent right "Ask Hyperion" sidebar (UI-PLAN owner requirement 1).
  *
- * NOT CONNECTED. This component never calls a model or any network endpoint.
- * Submitting only records the question locally and shows the not-connected notice.
- * Answers render only through the registered components in answerRegistry.tsx; the only
- * answer that exists today is a static SAMPLE layout (sampleAnswer.ts), clearly labelled.
+ * No model is connected. When the dev server runs with HYPERION_SIDECAR_DIR set, a loopback-only
+ * bridge (server/dpr-bridge.mjs) exposes the read-only dpr_* tools; a question is routed
+ * deterministically (toolAnswer.ts) to dpr_findings / dpr_standards_search / dpr_evidence_search
+ * and the result renders only through registered answer parts, each with its sources. Without the
+ * bridge, the sidebar stays "Not connected" and only the labelled SAMPLE layout exists.
  */
 export const LOCAL_MODEL_ENDPOINT = 'http://127.0.0.1:11434';
 export const ASK_CONNECTED = false as const;
 
-type Turn = {id: number; question: string; sample?: boolean};
+type Turn = {id: number; question: string; sample?: boolean; tool?: string; parts?: AnswerPart[]; error?: string; pending?: boolean};
+
+function useBridge(): AskContext | null {
+  const [ctx, setCtx] = useState<AskContext | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch('/api/dpr/health', {cache: 'no-store'})
+      .then(r => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .then(j => live && j?.ok && setCtx({project: j.project ?? null, edition: String(j.edition)}));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return ctx;
+}
 
 export function AskSidebar({contextLabel}: {contextLabel: string}) {
   const [turns, setTurns] = useState<Turn[]>([]);
+  const bridge = useBridge();
+  const update = (id: number, patch: Partial<Turn>) => setTurns(ts => ts.map(t => (t.id === id ? {...t, ...patch} : t)));
 
   const onSubmit = (value: string) => {
     const q = value.trim();
     if (!q) return;
-    setTurns(t => [...t, {id: Date.now(), question: q}]);
+    const id = Date.now();
+    const call = bridge ? planQuestion(q, bridge) : null;
+    setTurns(t => [...t, {id, question: q, ...(call ? {tool: call.name, pending: true} : {})}]);
+    if (!bridge) return;
+    if (!call) return update(id, {error: 'No project configured (HYPERION_PROJECT), so project tools cannot run.'});
+    fetch('/api/dpr/tool', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(call)})
+      .then(r => r.json())
+      .then(env => (env?.ok ? update(id, {pending: false, parts: toParts(call, env.result)}) : update(id, {pending: false, error: String(env?.error ?? 'tool failed')})))
+      .catch(e => update(id, {pending: false, error: String(e)}));
   };
 
   return (
     <VStack gap={3} padding={4} height="100%">
       <HStack gap={2} vAlign="center" hAlign="between">
         <Heading level={2}>Ask Hyperion</Heading>
-        <Token label="Not connected" color="gray" size="sm" />
+        {bridge ? (
+          <Token label="Local tools · no model" color="green" size="sm" description="Read-only dpr_* tools via the local sidecar" />
+        ) : (
+          <Token label="Not connected" color="gray" size="sm" />
+        )}
       </HStack>
 
       <HStack gap={1} vAlign="center" wrap="wrap">
@@ -47,12 +79,21 @@ export function AskSidebar({contextLabel}: {contextLabel: string}) {
         <Token label={contextLabel} size="sm" color="blue" description="Follows the current screen" />
       </HStack>
 
-      <Banner
-        status="warning"
-        title="Not connected"
-        description={`Local model at 127.0.0.1:11434 not wired yet. No question is sent anywhere; nothing leaves this device.`}
-        collapsible={false}
-      />
+      {bridge ? (
+        <Banner
+          status="info"
+          title="Answers come from local tools, not a model"
+          description={`Questions go to the read-only dpr_* tools on this machine (project ${bridge.project ?? 'not set'}, ${bridge.edition}). Every claim cites its source; anything unsourced is UNVERIFIED.`}
+          collapsible={false}
+        />
+      ) : (
+        <Banner
+          status="warning"
+          title="Not connected"
+          description={`Local model at 127.0.0.1:11434 not wired yet. No question is sent anywhere; nothing leaves this device.`}
+          collapsible={false}
+        />
+      )}
 
       <VStack gap={3} isScrollable minHeight={0} style={{flex: 1}}>
         {turns.length === 0 ? (
@@ -91,6 +132,22 @@ export function AskSidebar({contextLabel}: {contextLabel: string}) {
                   </HStack>
                   <AnswerView parts={SAMPLE_ANSWER} />
                 </VStack>
+              ) : t.parts ? (
+                <VStack gap={2}>
+                  <Text type="supporting" color="secondary">
+                    {t.tool} · {countableParts(t.parts).length} of {t.parts.length} parts sourced · no model
+                  </Text>
+                  <AnswerView parts={t.parts} />
+                </VStack>
+              ) : t.pending ? (
+                <Text type="supporting" color="secondary">Running {t.tool}…</Text>
+              ) : t.error ? (
+                <div className="hy-unverified-block">
+                  <HStack gap={1} vAlign="center" wrap="wrap">
+                    <UnverifiedChip reason={t.error} />
+                    <Text type="supporting" color="secondary">Not answered: {t.error}</Text>
+                  </HStack>
+                </div>
               ) : (
                 <div className="hy-unverified-block">
                   <HStack gap={1} vAlign="center" wrap="wrap">

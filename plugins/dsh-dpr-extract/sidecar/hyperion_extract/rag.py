@@ -76,6 +76,11 @@ def search(conn, corpus: str, query: str, *, project_id: str | None = None, edit
         # score unrelated text far above the mock's 0.15, so a fixed floor never abstains)
         dfloor = max(floor, getattr(embedder, "dense_floor", 0.15))
         results = [r for r in results if r["lexical"] is not None or (r["dense"] or 0) > dfloor][:top_k]
+        # A13: with a real embedder, lexical hits alone are not "sourced" (the OR-fallback matches stop-words
+        # like "the"/"of" on any off-topic question): abstain unless some row's dense similarity clears the floor.
+        if embedder is not None and not getattr(embedder, "is_mock", False) \
+                and not any((r["dense"] or 0) > dfloor for r in results):
+            results = []
     abstained = not results
     run = conn.execute(
         "INSERT INTO validation.retrieval_runs (project_id, corpus, route, query, normalised_query, filters, model_ids, top_k, results, abstained, latency_ms) "

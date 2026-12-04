@@ -309,3 +309,21 @@ def test_dense_only_hits_respect_embedder_floor(conn, world):
         dense_floor = 0.999
     out = rag.search(conn, "standards", "zzqx vbnm", edition="IRC:37-2018", embedder=Strict())
     assert out["abstained"] and out["results"] == []
+
+
+def test_real_embedder_abstains_on_lexical_only_matches(conn, world):
+    # A13: an off-topic question whose only hits are OR-fallback stop-word matches is not "sourced"
+    class Real(HashingEmbedder):
+        is_mock = False
+        dense_floor = 0.999
+    q = "Who composed the soundtrack of the movie Interstellar?"
+    assert any(r["lexical"] is not None for r in rag.search(conn, "evidence", q, project_id=PID)["results"])  # stop-word hits exist
+    out = rag.search(conn, "evidence", q, project_id=PID, embedder=Real())
+    assert out["abstained"] and out["results"] == [] and not out["mock_embeddings"]
+    assert rag.search(conn, "standards", "cl. 4.2.2", edition="IRC:37-2018", embedder=Real())["route"] == "exact_clause"
+    assert not rag.search(conn, "standards", "cl. 4.2.2", edition="IRC:37-2018", embedder=Real())["abstained"]
+
+    class Loose(Real):
+        dense_floor = -1.0
+    assert not rag.search(conn, "evidence", "axle load survey date", project_id=PID, embedder=Loose())["abstained"]
+    assert rag.search(conn, "evidence", "axle load survey date", project_id="OTHER-PRJ", embedder=Loose())["abstained"]

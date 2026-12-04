@@ -1,8 +1,70 @@
-# Hyperion DPR Workbench: implementation plan (v3, for ARCHITECTURE revision 5)
+# Hyperion DPR Workbench: implementation plan (v3.1, for ARCHITECTURE revision 5.1)
 
 Status: **ready to code; nothing in this plan is implemented yet** except the Phase A sidecar (M1, M2, M6, M7; 14 pytest tests, commit `c3b6c49a`). Written 2026-12-04 ~13:30 IST.
 Design source: `docs/ARCHITECTURE.md` rev 5. Previous plan v2 (rev 4) kept verbatim at `docs/IMPLEMENTATION-PLAN.v2.md`; where a task below says "as v2 §Ax", the v2 spec (signatures, JSON shapes, tests) still holds with the deltas listed here. Phase A plan: `docs/IMPLEMENTATION-PLAN.phase-a.md`.
 Owner: Golla Narendar. **Fallback decision end of 2026-12-05. Freeze end of 2026-12-06. Submit 2026-12-07 11:00 IST.**
+
+## 0a. v3.1 (owner 2026-12-04 13:14 IST): authoritative execution order and 2.5-day cut
+
+**§1a, §4a and §A0-pre supersede the §1 order and the §4 day plan below.** The §2 task specs still hold, cut down to the scope stated here. No additional scope starts before this section is committed.
+
+### Review of the 10-agent-day estimate
+- The §1 effort column sums to about **10.0 agent-days** (B0 0.25 + A0 0.75 + A1 0.5 + A2 1 + A3 0.5 + A4 0.75 + A4g 0.5 + A5 1 + A6 0.75 + A7 0.75 + A10 0.75 + A11 0.5 + A12 0.5 + A8 1 + A9 0.5). It has **no line for integration, regression or release verification**, so the real total is about 12 days.
+- Calendar left: Thu 4 Dec ~14:00 to the Sat 6 Dec end-of-day freeze, about **24 working hours for one implementer** (Thu ~6 h, Fri ~9 h, Sat ~9 h) [G: assumes one Hark/implementer stream within daily usage caps].
+- **Protected, not cuttable: 8 h** = integration 3 h + regression 2 h + release verification 3 h. That leaves **16 build hours**, so the MVP has to shrink to about 16 h of work.
+
+### 1a. Execution order (single implementer; parallel owner actions in the right column)
+| # | Step | Hours | Depends on | Owner action in parallel |
+|---|---|---|---|---|
+| 1 | **B0** remaining read-only items: plugin-loader `engines.dsh` rule, dsh-fast-mode source egress check | 0.5 | - | answer O13 (which three chat modes) |
+| 2 | **A0-lean** migrations + JSON Schemas (contract below) | 2.5 | A0-pre (done) | install Postgres 16 + pgvector on the demo laptop; confirm version |
+| 3 | **A1** facts/2 export + loader (maps `FactResult`, `Finding`, `Route` to the tables) | 1.5 | 2 | - |
+| 4 | **A3** lineage writer + `fact_current` + the §12a lineage query + review append | 1.5 | 2 | - |
+| 5 | **A4-replay**: import stored engine outputs as `mode=replay`; **router retarget** (drop rapidocr/ovis, keep M2 tests green with updated expectations) | 1.5 | 3 | run **A4b Xiaomi benchmark** on the 16 GB host (script from step 6) |
+| 6 | **A4b** Xiaomi OCR-0 benchmark script + a **minimal A4g** (one model per process, NVML check) for that run only | 1 | - | provide GPU host time; ≥ 10 scanned full pages, ≥ 10 scanned tables, ≥ 5 low-quality scans |
+| 7 | **A6** M-TCS TCS-01..06, TCS-08 (TCS-07, TCS-09 cut) | 1.5 | 4 | answer O2 (coverage) or accept Inconclusive |
+| 8 | **A5** M-T2P T2P-01..07 compare-only, T2P-08 through the resolver | 1.5 | 4, 10 | - |
+| 9 | **A7-min** Project Evidence: narrative chunks, `simple` tsvector + exact-id path, pgvector with EmbeddingGemma 2 only if CPU throughput passes §5.5 (else lexical-only, labelled), abstain, `retrieval_runs` | 1 | 2 | - |
+| 10 | **A10-min + A11-min**: register IRC:37-2018 (+ IRC:SP:84-2019 if time), clause chunks **only for clauses the T2P cards reference**; resolver with the three outcomes (draft cards, so MATCHED is never returned today) | 1.5 | 2, 9 | supply the IRC PDFs (private) |
+| 11 | **A8-min**: sidecar CLI + workbench Review Desk / Register / Evaluation Centre reading Postgres; `dpr_*` TS tools **only if the DSH build is green** | 2 | 3-10 | **Fri 5 Dec EOD fallback decision**: DSH green, or the demo is workbench + CLI |
+| - | **Build subtotal** | **16** | | |
+| 12 | **Integration**: one end-to-end run on the NH753B set (register, replay, facts, rules, findings, lineage, UI) | 3 | all | - |
+| 13 | **Regression**: 14 Phase A tests (router expectations updated), A0/A1/A3 tests, rule fixtures (seeded errors), retrieval known-answer set | 2 | 12 | - |
+| 14 | **Release verification (A9)**: EVALS §6 gate, held-out run once, demo script dry run, lineage query on every finding, data-leak check (no NHAI data in git) | 3 | 13 | review the gate report |
+| - | **Protected subtotal** | **8** | | |
+
+Day mapping (IST): **Thu 4 Dec** (~6 h): steps 1-4. **Fri 5 Dec** (~9 h): steps 5-10 (8 h) + start of step 11; **EOD fallback decision**. **Sat 6 Dec** (~9 h): finish step 11 (1 h), then steps 12-14 (8 h, protected); **freeze at end of day**. **Sun 7 Dec**: submit before 11:00 IST, no changes. Total 24 h = 16 build + 8 protected; any overrun is paid from the cut list, never from steps 12-14.
+
+### Deferred to post-hackathon (explicitly out of the 2.5-day cut)
+A2 full incremental re-processing (the schema keeps `superseded_by` and `is_active`; logic later) · full A4g supervisor (only the benchmark-minimal version) · Stage 4 LLM visual interpretation · A12 full LLM benchmark (1 h smoke test of the current local route inside step 12, labelled "candidate, not benchmarked") · chat-mode / Fast Mode configuration (until B0 + O13) · `table_summary` chunks · reranker · TCS-07, TCS-09 · Hindi/Gujarati handling beyond the `lang` column · LLM observation drafts · Ask sidebar wiring beyond showing cited search results (secondary interface, owner resolution 3) · RapidOCR (only if A4b shows Xiaomi can't cover the workload).
+
+### Cut order if behind (first to go)
+1. pgvector dense path (lexical-only, labelled). 2. IRC:SP:84 ingestion. 3. TS `dpr_*` tools (CLI fallback). 4. A4b live run (replay only, gap documented). 5. TCS-08.
+**Never cut:** steps 12-14, lineage (§12a), deterministic checks, abstain, scope filters, edition pinning, NOT_EVALUATED behaviour, master untouched.
+
+### Critical dependencies (any one of these slips the plan)
+| Dependency | Needed by | Status |
+|---|---|---|
+| Postgres 16 + pgvector on the demo machine (Windows laptop) | step 2 onward | **unverified** |
+| NH753B benchmark package + original PDFs available locally (Drive, never git) | steps 3, 5, 12 | in Drive [R]; local copy per machine |
+| Stored engine outputs for replay (`gpu_runs/`, `runs/` zips) | step 5 | in Drive [R] |
+| 16 GB GPU host time for A4b | step 6 | owner said available [R]; schedule unconfirmed |
+| DSH rc.5 full build green on ≥ 16 GB RAM | step 11 TS tools | **unverified**; fallback decision Fri EOD |
+| IRC:37-2018 PDF (private) | step 10 | URL owner-supplied, not opened |
+| Owner answers O2, O13 | steps 7, chat config | open; defaults let work proceed |
+
+### A0-pre: migration contracts and schema dependencies (verified 2026-12-04 ~13:35 IST, `feat/dpr-extract` head `0f9b613a`)
+- **No existing migrations or DB code**: `plugins/dsh-dpr-extract/schemas/` returns 404; `sidecar/hyperion_extract/` holds only `textlayer.py`, `router.py`, `reconcile.py`, `validators.py`, `normalize.py` (no `db.py`, `cli.py`, `export.py`); no `packages/plugins/` dir. A0 starts from zero, so nothing has to be migrated forward [V].
+- **Code contracts A0 must map** [V, read from the source via AST]:
+  - `reconcile.FactResult(fact_id, value, engine, status, reason, corroborated, evidence: list[dict])`. It has no page, bbox, unit or raw_value field. These live inside `evidence` dicts, so the A1 export must lift them into `engineering_facts` columns.
+  - `validators.Finding(check, severity, message, evidence: dict)`. It has no rule id/version, clause or state. The A1/A3 mapping must add `rule_id` = the validator's check name, `version` = sidecar git sha, and `internal_consistency = true`.
+  - `router.Route(page_id, page_class, primary, fallback, always_review, signals, escalations)`. Its route table still names `ovis` (fallback for 7 classes, primary for `formula`) and `rapidocr` (primary for `scanned`). A0 `page_classifications.needs_engine` must not hard-code those names. The router retarget (step 5) changes `test_m2_router.py` expectations.
+  - `textlayer.Token.bbox` / `PageLayer.health` feed `page_classifications` and fact bboxes (normalised 0-1, top-left).
+- **Other contracts:** `facts/1` exists only as a spec (IMPLEMENTATION-PLAN.phase-a.md); `ui-spec/1` + answer registry exist in `ui/workbench/src/ask/answerRegistry.tsx` [V]; A0 references them and doesn't duplicate them.
+- **Schema dependencies:** Postgres 16, extensions `vector` (pgvector ≥ 0.8) and `pgcrypto` (gen_random_uuid); psycopg 3. None of these is installed or verified on any owner machine [U].
+- **New gap found (F10):** removing OvisOCR also removes the only engine for `formula` pages (it was their primary). These pages go into the A4b benchmark as a fourth set. Until Xiaomi or Granite is shown to cover them, formula values come from the text layer where usable, otherwise `Needs extraction`.
+
+**A0-lean contract (what step 2 builds):** tables 1-8, 11, 12, 14, 17-26 from ARCHITECTURE §6, plus `core.evidence_chunks`/`evidence_embeddings` and `standards.chunks`/`embeddings` (needed by step 9/10), with `standards.amendments` (13) as an empty table. Constraints enforce §12a: `evidence_links` needs ≥ 1 fact link; every finding needs a clause link **or** a rule flagged `internal_consistency`; `standards.chunks.edition_id` is NOT NULL.
 
 ---
 
@@ -15,7 +77,7 @@ Owner: Golla Narendar. **Fallback decision end of 2026-12-05. Freeze end of 2026
 
 ---
 
-## 1. Task list and dependencies
+## 1. Task list and dependencies (v3, superseded for order and effort by §1a)
 
 | Task | Name | Depends on | Effort | MVP? |
 |---|---|---|---|---|
@@ -114,7 +176,7 @@ Never cut: lineage tables, deterministic checks, scope filters, abstain, edition
 
 ---
 
-## 4. Day plan (IST)
+## 4. Day plan (IST) (v3, superseded by §1a day mapping)
 | When | Work | Exit check |
 |---|---|---|
 | Thu 4 Dec (afternoon -> night) | B0 ∥ A0; then A1, A2, A3, A4g | A0 tests green; DSH-MODES.md written |
@@ -127,7 +189,7 @@ Realism note [G]: this is ~10 agent-days of work in ~2.5 calendar days; it only 
 ---
 
 ## 5. Open decisions affecting implementation (defaults let work proceed)
-O1 AGPL (private build) · O2 TCS coverage (Inconclusive) · O3 MoRTH (NOT_EVALUATED) · O4 Schedule D (NEEDS_REVIEW) · O5 expert cards (draft) · O6 VRAM (measured by A4g) · O7 pdfplumber (table geometry only) · O8 LLM location (benchmark) · O9 LLM candidates (Qwen only) · O10 image-only report pages (Needs extraction) · O11 Hindi/Gujarati (detect only) · O12 Ask sidebar (in scope).
+O1 AGPL (private build) · O2 TCS coverage (Inconclusive) · O3 MoRTH (NOT_EVALUATED) · O4 Schedule D (NEEDS_REVIEW) · O5 expert cards (draft) · O6 VRAM (measured by A4g) · O7 closed (pdfplumber table geometry only) · O8 LLM location (benchmark) · O9 LLM candidates (Qwen only) · O10 Xiaomi benchmark A4b decides · O11 Hindi/Gujarati (detect only) · O12 closed (Ask sidebar secondary) · O13 which three chat modes (no config change).
 
 ## 6. Unverified (check before building on it)
 DSH chat modes/PTC (B0); full DSH build on >= 16 GB RAM; Xiaomi OCR-0 and Granite Docling 2B model ids, revisions, licences, VRAM; pdfplumber licence; EmbeddingGemma 2 CPU throughput; `simple` tsvector on clause ids; whether Schedules/TCS PDFs are scanned; IRC law.resource.org URLs (not opened).

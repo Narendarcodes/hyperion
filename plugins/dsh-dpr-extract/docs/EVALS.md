@@ -83,6 +83,11 @@ Until a set is human-verified, its metrics are labelled "candidate gold". An LLM
 | Drawing interpretation accuracy | field-level exact match vs G-drawings (Granite, LLM visual) | report; LLM-visual values never auto-accepted |
 | Re-baseline | Phase A numbers recomputed with MVP engines only (no RapidOCR/Ovis) | report the delta vs §3 |
 
+### 5.1a Xiaomi OCR-0 targeted benchmark (A4b, owner resolution 2)
+Sets (from the NH753B originals; private, never git): (1) ≥ 10 full-page scanned DPR report pages, (2) ≥ 10 scanned table/schedule pages, (3) ≥ 5 low-quality scans (skew, low DPI, stamps, faint print), (4) ≥ 5 formula-bearing pages (gap F10). Ground truth: G-facts / G-tables where they overlap; otherwise a human transcription of ≥ 30 values per set.
+Measures per set: value-level exact match, character error rate on prose, table cell exact match + structure, missed-region rate, peak VRAM, seconds per page, VRAM release (via the minimal A4g).
+Decision rule (reported, not automatic): Xiaomi **covers the workload** if, on every set, auto-accepted-but-wrong = 0 after reconciliation **and** the review share does not exceed the text-layer pages' share by more than 15 points [G threshold, owner may change]. **Only if a set fails** may RapidOCR be benchmarked on that set alone, and it is re-introduced only for the sets where it wins.
+
 ### 5.2 Validation (deterministic)
 | Metric | Gate |
 |---|---|
@@ -143,4 +148,4 @@ Docs/sec and chunks/sec for EmbeddingGemma 2 fp32 on the demo laptop and GPU hos
 | End-to-end latency | per stage: register, ingest (cheap), GPU stage (per page), reconcile, index, validate, one Ask question per route | report p50/p95 on the demo machine |
 
 ## 6. Release gate (A9)
-Blocking: auto-accepted-but-wrong = 0; seeded validation fixtures 100%/0 FP; 6/6 known issues; scope leakage 0; edition separation 0; citation validity 100%; applicability safety gate 0; hallucinated clause rate 0; lineage 100%; VRAM release 20/20 (if live GPU runs are claimed). Everything else is reported, not blocking. Every run records commit SHA, input SHA-256s, model ids, date (IST) and the "candidate gold" label where applicable.
+Blocking: **lineage contract (ARCHITECTURE §12a): 100% of findings resolve to source document, revision, page, extracted value, rule (id+version) and standards clause or the internal-consistency marker**; auto-accepted-but-wrong = 0; seeded validation fixtures 100%/0 FP; 6/6 known issues; scope leakage 0; edition separation 0; citation validity 100%; applicability safety gate 0; hallucinated clause rate 0; lineage 100%; VRAM release 20/20 (if live GPU runs are claimed). Everything else is reported, not blocking. Every run records commit SHA, input SHA-256s, model ids, date (IST) and the "candidate gold" label where applicable.

@@ -102,7 +102,8 @@ def ingest_revision(conn, revision_id, dpi: int = 100, embedder=None, force: boo
         needs = [] if (usable and r.page_class in ("other",)) else [r.primary]
         conn.execute(
             "INSERT INTO core.page_classifications (revision_id, pdf_page_index, printed_page_label, page_sha256, class, text_layer_usable, needs_engine, health, classifier_version) "
-            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (revision_id, pdf_page_index) DO UPDATE SET class=EXCLUDED.class, health=EXCLUDED.health, needs_engine=EXCLUDED.needs_engine",
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (revision_id, pdf_page_index) DO UPDATE SET class=EXCLUDED.class, health=EXCLUDED.health, needs_engine=EXCLUDED.needs_engine, "
+            "printed_page_label=EXCLUDED.printed_page_label, page_sha256=EXCLUDED.page_sha256, text_layer_usable=EXCLUDED.text_layer_usable, classifier_version=EXCLUDED.classifier_version",
             (revision_id, i, labels[i], page_sha, r.page_class, usable, needs, json.dumps(_jsonable(layer.health)), CLASSIFIER_VERSION))
         counts["pages"] += 1
         counts["classes"][r.page_class] = counts["classes"].get(r.page_class, 0) + 1

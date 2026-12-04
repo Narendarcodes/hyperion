@@ -41,9 +41,8 @@ jobs:
       - name: Static gates (inherited DSH, informational)
         continue-on-error: true
         run: pnpm run check:ci:static
-      - name: Hyperion DSH plugin unit tests (blocking)
-        working-directory: plugins/dsh-dpr-extract/plugin
-        run: node --experimental-strip-types --test tests/sidecar.test.ts
+      # The DSH plugin tests need the Python sidecar and Postgres, so they run (blocking) in the
+      # hyperion-sidecar job below, not here.
       - name: Workbench typecheck, lineage tests and build (blocking)
         working-directory: ui/workbench
         run: |

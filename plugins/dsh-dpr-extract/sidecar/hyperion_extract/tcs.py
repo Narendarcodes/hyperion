@@ -10,7 +10,10 @@ from .validators import check_chainage_lengths, check_duplicate_rows
 
 
 def _rows(conn, pid):
-    rs = conn.execute("SELECT * FROM core.fact_current WHERE project_id=%s AND parameter_code='tcs.row' ORDER BY pdf_page_index, created_at", (pid,)).fetchall()
+    # Reading order: page, then the row's position on the page (bbox y, top-left origin), then insertion.
+    # created_at alone is not an order: rows inserted in one transaction share the same now().
+    rs = conn.execute("SELECT * FROM core.fact_current WHERE project_id=%s AND parameter_code='tcs.row' "
+                      "ORDER BY pdf_page_index, bbox[2] NULLS LAST, created_at, id", (pid,)).fetchall()
     return [(r, json.loads(r["raw_value"])) for r in rs]
 
 

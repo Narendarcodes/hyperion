@@ -67,6 +67,19 @@ evidence search). It maps the result to registered answer parts with sources. Un
 UNVERIFIED. Verified: tsc, build, `tests/ask.test.ts`, bridge round trip on an empty migrated DB.
 Unverified: real NH-753B data, real browser.
 
+
+### Optional LLM (A14)
+
+Off by default (CI and plain `npm run dev` stay model-free on the deterministic router). Set all of:
+
+    HYPERION_LLM_BASE_URL=https://api.mistral.ai/v1   # any OpenAI-compatible endpoint, e.g. http://127.0.0.1:11434/v1 (Ollama)
+    HYPERION_LLM_MODEL=mistral-small-latest
+    HYPERION_LLM_API_KEY=...                          # defaults to "injected" when auth is added on the wire
+
+The model chooses read-only `dpr_*` tool calls (`server/llm-ask.mjs`), run through this bridge with project and
+edition forced from env. It must cite source ids minted from tool results; a sentence without one renders UNVERIFIED.
+Behind an HTTP proxy, Node's fetch needs `NODE_USE_ENV_PROXY=1`. The dev log prints `[ask-llm] model chose tool ...`.
+
 ## Not done yet (next steps per UI-PLAN build order)
 
 2 Review Desk on real data (pdf.js page, engine findings, persisted decisions), 3 Evaluation Centre, 4 Register + export, 5 Projects from the engine, 6 Corridor, 7 Ask answers on the

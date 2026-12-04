@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test tests/lineage.test.ts tests/ask.test.ts"
+    "test": "node --experimental-strip-types --test tests/lineage.test.ts tests/ask.test.ts tests/llm-ask.test.mjs"
   },
   "dependencies": {
     "@astryxdesign/core": "0.7.17",

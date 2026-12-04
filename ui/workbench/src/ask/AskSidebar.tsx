@@ -27,16 +27,16 @@ import type {AnswerPart} from './answerRegistry';
 export const LOCAL_MODEL_ENDPOINT = 'http://127.0.0.1:11434';
 export const ASK_CONNECTED = false as const;
 
-type Turn = {id: number; question: string; sample?: boolean; tool?: string; parts?: AnswerPart[]; error?: string; pending?: boolean};
+type Turn = {id: number; question: string; sample?: boolean; tool?: string; model?: string; parts?: AnswerPart[]; error?: string; pending?: boolean};
 
-function useBridge(): AskContext | null {
-  const [ctx, setCtx] = useState<AskContext | null>(null);
+function useBridge(): (AskContext & {llm?: string | null}) | null {
+  const [ctx, setCtx] = useState<(AskContext & {llm?: string | null}) | null>(null);
   useEffect(() => {
     let live = true;
     fetch('/api/dpr/health', {cache: 'no-store'})
       .then(r => (r.ok ? r.json() : null))
       .catch(() => null)
-      .then(j => live && j?.ok && setCtx({project: j.project ?? null, edition: String(j.edition)}));
+      .then(j => live && j?.ok && setCtx({project: j.project ?? null, edition: String(j.edition), llm: j.llm ?? null}));
     return () => {
       live = false;
     };
@@ -53,6 +53,17 @@ export function AskSidebar({contextLabel}: {contextLabel: string}) {
     const q = value.trim();
     if (!q) return;
     const id = Date.now();
+    if (bridge?.llm) {
+      // A14: model picks the dpr_* tool calls server-side; parts carry sources minted from tool results.
+      setTurns(t => [...t, {id, question: q, tool: `${bridge.llm} (choosing tools)`, pending: true}]);
+      fetch('/api/dpr/ask', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({question: q})})
+        .then(r => r.json())
+        .then(env => (env?.ok
+          ? update(id, {pending: false, model: env.model, tool: (env.calls ?? []).map((c: {name: string}) => c.name).join(' + ') || 'no tool call', parts: env.parts})
+          : update(id, {pending: false, error: String(env?.error ?? 'model failed')})))
+        .catch(e => update(id, {pending: false, error: String(e)}));
+      return;
+    }
     const call = bridge ? planQuestion(q, bridge) : null;
     setTurns(t => [...t, {id, question: q, ...(call ? {tool: call.name, pending: true} : {})}]);
     if (!bridge) return;
@@ -68,7 +79,7 @@ export function AskSidebar({contextLabel}: {contextLabel: string}) {
       <HStack gap={2} vAlign="center" hAlign="between">
         <Heading level={2}>Ask Hyperion</Heading>
         {bridge ? (
-          <Token label="Local tools · no model" color="green" size="sm" description="Read-only dpr_* tools via the local sidecar" />
+          <Token label={bridge.llm ? `Model ${bridge.llm} · local tools` : 'Local tools · no model'} color="green" size="sm" description="Read-only dpr_* tools via the local sidecar" />
         ) : (
           <Token label="Not connected" color="gray" size="sm" />
         )}
@@ -135,7 +146,7 @@ export function AskSidebar({contextLabel}: {contextLabel: string}) {
               ) : t.parts ? (
                 <VStack gap={2}>
                   <Text type="supporting" color="secondary">
-                    {t.tool} · {countableParts(t.parts).length} of {t.parts.length} parts sourced · no model
+                    {t.tool} · {countableParts(t.parts).length} of {t.parts.length} parts sourced · {t.model ? `model ${t.model}` : 'no model'}
                   </Text>
                   <AnswerView parts={t.parts} />
                 </VStack>

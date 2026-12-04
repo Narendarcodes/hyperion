@@ -1,7 +1,9 @@
 // Dev-only local bridge: Ask sidebar -> read-only dpr_* tools in the Python sidecar.
-// Enabled only when HYPERION_SIDECAR_DIR is set; loopback callers only; no shell, no model.
+// Enabled only when HYPERION_SIDECAR_DIR is set; loopback callers only; no shell. Optional LLM (A14):
+// POST /ask runs llm-ask.mjs only when HYPERION_LLM_BASE_URL + HYPERION_LLM_MODEL are set.
 // Same argv contract as plugins/dsh-dpr-extract/plugin/src/sidecar.ts.
 import {execFile} from 'node:child_process';
+import {askLlm, llmConfig} from './llm-ask.mjs';
 
 export const ASK_TOOLS = ['dpr_findings', 'dpr_standards_search', 'dpr_evidence_search', 'dpr_facts'];
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
@@ -38,7 +40,21 @@ export function dprBridge() {
         if (!cwd) return send(res, 404, {ok: false, error: 'bridge disabled: HYPERION_SIDECAR_DIR not set'});
         if (req.method === 'GET' && req.url === '/health') {
           return send(res, 200, {ok: true, project: process.env.HYPERION_PROJECT || null,
-            edition: process.env.HYPERION_STD_EDITION || 'IRC:37-2018', tools: ASK_TOOLS});
+            edition: process.env.HYPERION_STD_EDITION || 'IRC:37-2018', tools: ASK_TOOLS, llm: llmConfig()?.model ?? null});
+        }
+        if (req.method === 'POST' && req.url === '/ask') {
+          const cfg = llmConfig();
+          if (!cfg) return send(res, 404, {ok: false, error: 'no LLM configured'});
+          let body = '';
+          req.on('data', c => { body += c; if (body.length > 65536) req.destroy(); });
+          req.on('end', async () => {
+            let q;
+            try { q = String(JSON.parse(body).question ?? '').trim(); } catch { return send(res, 400, {ok: false, error: 'bad json'}); }
+            const ctx = {project: process.env.HYPERION_PROJECT || null, edition: process.env.HYPERION_STD_EDITION || 'IRC:37-2018'};
+            try { send(res, 200, {ok: true, ...(await askLlm(q, ctx, (n, a) => runTool(cwd, n, a), {cfg}))}); }
+            catch (e) { send(res, 200, {ok: false, error: String(e?.message ?? e)}); }
+          });
+          return;
         }
         if (req.method !== 'POST' || req.url !== '/tool') return send(res, 404, {ok: false, error: 'not found'});
         let body = '';

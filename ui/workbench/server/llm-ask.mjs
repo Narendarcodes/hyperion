@@ -1,0 +1,117 @@
+// A14: optional LLM for the Ask sidebar (OpenAI-compatible chat completions with tool calling).
+// Off unless HYPERION_LLM_BASE_URL and HYPERION_LLM_MODEL are set; then the A8 deterministic router is the
+// fallback. The model only chooses read-only dpr_* tool calls (run through the bridge, scope forced
+// from env) and writes sentences that must cite source ids (S1..Sn) minted from tool results.
+// A sentence with no valid source id becomes an unsourced part, which the UI renders as UNVERIFIED.
+
+export function llmConfig(env = process.env) {
+  const baseUrl = env.HYPERION_LLM_BASE_URL, model = env.HYPERION_LLM_MODEL;
+  if (!baseUrl || !model) return null;
+  return {baseUrl: baseUrl.replace(/\/+$/, ''), model, apiKey: env.HYPERION_LLM_API_KEY || 'injected'};
+}
+
+const str = d => ({type: 'string', description: d});
+export const LLM_TOOLS = [
+  {name: 'dpr_evidence_search', description: 'Search the project DPR evidence corpus (reports, schedules). Returns passages with page numbers, or abstains.',
+    parameters: {type: 'object', properties: {query: str('Search text')}, required: ['query']}},
+  {name: 'dpr_standards_search', description: 'Search the standards corpus (IRC:37, one edition). Use "cl. 4.5" style text for an exact clause.',
+    parameters: {type: 'object', properties: {query: str('Search text or clause id, e.g. "cl. 4.5"')}, required: ['query']}},
+  {name: 'dpr_findings', description: 'List validation findings for the project with lineage (rule, page, value).',
+    parameters: {type: 'object', properties: {}}},
+  {name: 'dpr_facts', description: 'Read extracted engineering facts for the project with page lineage.',
+    parameters: {type: 'object', properties: {prefix: str('parameter_code prefix, e.g. traffic.vdf')}}},
+].map(f => ({type: 'function', function: f}));
+
+const SYSTEM = `You answer questions about one highway DPR project and IRC standards for a review officer.
+Use the tools to look things up; you may call several. Answer ONLY from tool results. Never use outside knowledge.
+Tool results label each source as S1, S2, ... Reply with JSON only:
+{"answer":[{"text":"one short sentence","sources":["S1"]}]}
+Every sentence must list the source ids it is based on. If the tools abstain or return nothing relevant, reply
+{"answer":[{"text":"No source found in the project or standards corpus.","sources":[]}]}`;
+
+/** Force scope from env, never from the model. */
+export function scopedArgs(name, args, ctx) {
+  const a = {...(args && typeof args === 'object' ? args : {})};
+  if (name === 'dpr_standards_search') return {query: String(a.query ?? ''), edition: ctx.edition};
+  if (name === 'dpr_findings') return {project: ctx.project};
+  if (name === 'dpr_facts') return {project: ctx.project, ...(a.prefix ? {prefix: String(a.prefix)} : {})};
+  return {project: ctx.project, query: String(a.query ?? '')};
+}
+
+/** Mint source ids for a tool result; returns {sources: {S1: EvidenceSource}, digest: text the model sees}. */
+export function mintSources(name, args, result, start) {
+  const sources = {}, lines = [];
+  let n = start;
+  const add = (src, text) => { const id = `S${++n}`; sources[id] = src; lines.push(`${id} [${src.doc} p.${src.page}${src.cell ? ' ' + src.cell : ''}] ${String(text).slice(0, 600)}`); };
+  if (name === 'dpr_evidence_search' || name === 'dpr_standards_search') {
+    if (!result || result.abstained || !result.results?.length) return {sources, digest: 'ABSTAINED: no source found.', next: n};
+    for (const h of result.results.slice(0, 5)) {
+      if (h.page == null) continue;
+      if (name === 'dpr_standards_search') add({doc: args.edition, page: h.page, cell: `cl. ${h.clause_no ?? '?'}`}, h.text);
+      else add({doc: `${args.project} evidence`, page: h.page + 1, cell: h.chunk_type}, h.text);
+    }
+  } else if (name === 'dpr_findings') {
+    for (const f of (result?.findings ?? []).slice(0, 12)) {
+      const e = (f.evidence ?? [])[0];
+      if (e && !f.lineage_problem && e.pdf_page_index != null) add({doc: `${e.document} (${e.revision})`, page: e.pdf_page_index + 1, cell: f.rule_id}, `${f.state} ${f.rule_id} ${f.title}: ${f.message}`);
+    }
+  } else if (name === 'dpr_facts') {
+    for (const f of (result?.facts ?? []).slice(0, 20)) {
+      if (f.pdf_page_index == null) continue;
+      add({doc: f.document ?? f.doc_type ?? 'DPR', page: f.pdf_page_index + 1, cell: f.parameter_code}, `${f.parameter_code} = ${f.value ?? f.value_text ?? ''} ${f.unit ?? ''}`);
+    }
+  }
+  return {sources, digest: lines.join('\n') || 'No sourced rows.', next: n};
+}
+
+/** Model JSON -> AnswerPart[]; unknown/missing source ids leave the part unsourced (UNVERIFIED). */
+export function toLlmParts(content, sources) {
+  let items;
+  try {
+    const m = String(content ?? '').match(/\{[\s\S]*\}/);
+    items = JSON.parse(m ? m[0] : '').answer;
+  } catch { items = null; }
+  if (!Array.isArray(items) || !items.length) return [{kind: 'EvidenceCard', title: 'Model reply (unparsed)', text: String(content ?? '').slice(0, 800)}];
+  return items.map(it => {
+    const src = (Array.isArray(it?.sources) ? it.sources : []).map(id => sources[String(id)]).filter(Boolean);
+    const part = {kind: 'EvidenceCard', title: 'Answer', text: String(it?.text ?? '')};
+    return src.length ? {...part, sources: src} : part;
+  });
+}
+
+/** Tool-calling loop. runTool(name, args) -> bridge envelope {ok, result|error}. fetchImpl for tests. */
+export async function askLlm(question, ctx, runTool, {cfg = llmConfig(), fetchImpl = fetch, maxRounds = 4, log = console.log} = {}) {
+  const messages = [{role: 'system', content: SYSTEM}, {role: 'user', content: question}];
+  const calls = [];
+  let sources = {}, n = 0;
+  for (let round = 0; round <= maxRounds; round++) {
+    const body = {model: cfg.model, messages, temperature: 0, ...(round < maxRounds ? {tools: LLM_TOOLS, tool_choice: 'auto'} : {})};
+    const r = await fetchImpl(`${cfg.baseUrl}/chat/completions`, {method: 'POST',
+      headers: {'content-type': 'application/json', authorization: `Bearer ${cfg.apiKey}`}, body: JSON.stringify(body)});
+    if (!r.ok) throw new Error(`LLM HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    const msg = (await r.json()).choices?.[0]?.message ?? {};
+    const tcs = msg.tool_calls ?? [];
+    if (!tcs.length) {
+      log(`[ask-llm] model=${cfg.model} final answer after ${calls.length} tool call(s)`);
+      return {model: cfg.model, calls, parts: toLlmParts(msg.content, sources)};
+    }
+    messages.push({role: 'assistant', content: msg.content ?? '', tool_calls: tcs});
+    for (const tc of tcs) {
+      const name = tc.function?.name;
+      let raw = {};
+      try { raw = JSON.parse(tc.function?.arguments || '{}'); } catch { /* empty */ }
+      let digest;
+      if (!LLM_TOOLS.some(t => t.function.name === name)) digest = 'ERROR: tool not allowed.';
+      else {
+        const args = scopedArgs(name, raw, ctx);
+        log(`[ask-llm] model chose tool ${name} ${JSON.stringify(args)}`);
+        const env = await runTool(name, args);
+        const minted = env?.ok ? mintSources(name, args, env.result, n) : {sources: {}, digest: `ERROR: ${env?.error ?? 'tool failed'}`, next: n};
+        sources = {...sources, ...minted.sources}; n = minted.next; digest = minted.digest;
+        calls.push({name, args, sourced: Object.keys(minted.sources).length});
+      }
+      messages.push({role: 'tool', tool_call_id: tc.id, name, content: digest});
+    }
+  }
+  throw new Error('LLM did not finish');
+}

@@ -3,18 +3,9 @@
  * A claim is either sourced (doc · page · table/cell) or it is UNVERIFIED.
  * UNVERIFIED claims are never counted or exported; callers must check isSourced().
  */
-export type EvidenceSource = {
-  doc: string;
-  page: number;
-  /** Table/cell or region reference, e.g. "T4 r3c2". Optional. */
-  cell?: string;
-  /** True for placeholder sources that only demonstrate layout. */
-  isSample?: boolean;
-};
+import {formatSource, type EvidenceSource} from './source';
 
-export function formatSource(s: EvidenceSource): string {
-  return [s.doc, `p.${s.page}`, s.cell].filter(Boolean).join(' · ');
-}
+export {formatSource, type EvidenceSource};
 
 export function isSourced(sources: readonly EvidenceSource[] | undefined): boolean {
   return !!sources && sources.length > 0;

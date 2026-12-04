@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {planQuestion, toParts} from '../src/ask/toolAnswer.ts';
+import {formatSource, type EvidenceSource} from '../src/evidence/source.ts';
 
 const snap = JSON.parse(readFileSync(new URL('./synthetic-snapshot.json', import.meta.url), 'utf8'));
 const ctx = {project: 'SYN1', edition: 'IRC:37-2018'};
@@ -35,4 +36,12 @@ test('standards hits become clause quotes with edition + page sources', () => {
     {abstained: false, results: [{clause_no: '4.4', page: 12, chunk_type: 'clause', text: 'Synthetic clause text.'}]});
   assert.equal(parts[0].kind, 'ClauseQuote');
   assert.deepEqual(parts[0].sources, [{doc: 'IRC:37-2018', page: 12, cell: 'cl. 4.4'}]);
+});
+
+test('evidence chips name the source document and the printed page', () => {
+  const call = {name: 'dpr_evidence_search', args: {project: 'P1', query: 'msa'}} as never;
+  const parts = toParts(call, {abstained: false, results: [{clause_no: null, page: 155, chunk_type: 'narrative', text: 'x', document: 'Traffic.pdf', printed_page: '85'}]});
+  const src = (parts[0] as {sources: EvidenceSource[]}).sources[0]!;
+  assert.equal(formatSource(src), 'Traffic.pdf · p. 156 (printed 85) · narrative');
+  assert.equal(formatSource({doc: 'A.pdf', page: 5, printed: '5'}), 'A.pdf · p. 5');
 });

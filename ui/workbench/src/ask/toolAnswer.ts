@@ -25,7 +25,9 @@ export function planQuestion(q: string, ctx: AskContext): ToolCall | null {
 const SEV: Record<string, FindingSeverity> = {error: 'Critical', warning: 'Major', info: 'Advisory'};
 const RANK: Record<FindingSeverity, number> = {Critical: 0, Major: 1, Minor: 2, Advisory: 3};
 
-type SearchHit = {clause_no: string | null; page: number | null; chunk_type: string; text: string};
+type SearchHit = {clause_no: string | null; page: number | null; chunk_type: string; text: string;
+  /** Source document filename (evidence) or edition (standards); older sidecars omit it. */
+  document?: string | null; printed_page?: string | null};
 type SearchResult = {abstained: boolean; results: SearchHit[]; mock_embeddings?: boolean; message?: string | null};
 
 const unsourced = (title: string, text: string): AnswerPart => ({kind: 'EvidenceCard', title, text});
@@ -64,7 +66,7 @@ export function toParts(call: ToolCall, result: unknown): AnswerPart[] {
     kind: 'EvidenceCard' as const,
     title: `Project evidence (${h.chunk_type})`,
     text: h.text,
-    sources: h.page == null ? [] : [{doc: `${String(call.args.project)} evidence`, page: h.page + 1, cell: h.chunk_type}],
+    sources: h.page == null ? [] : [{doc: h.document ?? `${String(call.args.project)} evidence`, page: h.page + 1, printed: h.printed_page ?? null, cell: h.chunk_type}],
   }));
 }
 

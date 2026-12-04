@@ -302,3 +302,10 @@ def test_embedder_defaults_to_mock_and_backfill_is_idempotent(conn, world, monke
     backfill(conn, emb)
     again = backfill(conn, emb)
     assert again["evidence"] == 0 and again["standards"] == 0
+
+
+def test_dense_only_hits_respect_embedder_floor(conn, world):
+    class Strict(HashingEmbedder):
+        dense_floor = 0.999
+    out = rag.search(conn, "standards", "zzqx vbnm", edition="IRC:37-2018", embedder=Strict())
+    assert out["abstained"] and out["results"] == []

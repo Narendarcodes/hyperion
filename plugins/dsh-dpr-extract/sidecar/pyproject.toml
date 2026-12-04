@@ -10,6 +10,7 @@ dependencies = ["pymupdf>=1.24,<2", "numpy>=1.26", "pillow>=10", "psycopg[binary
 test = ["pytest>=8"]
 tables = ["pdfplumber==0.11.11"]  # table-geometry verification only (ARCHITECTURE §4.1a); not wired yet
 gpu = ["pynvml"]                  # VRAM release check; live inference is a hardware acceptance task
+embed = ["sentence-transformers>=5", "torch", "torchvision"]  # real EmbeddingGemma 2 on CPU (HYPERION_EMBED_MODEL); CI stays on the mock
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import math
 import re
 
@@ -71,6 +72,8 @@ class SentenceTransformerEmbedder:
         self.model_id = f"{self.base_id}@{self.revision}"
         self.name = f"{self.base_id} (sentence-transformers, text tower, fp32, {device})"
         self.prompts = dict(self._m.prompts or {})
+        # provisional, uncalibrated: NH-753B sandbox probe had nonsense queries <= 0.73 and relevant dense-only hits 0.72-0.86
+        self.dense_floor = float(os.environ.get("HYPERION_EMBED_DENSE_FLOOR", "0.75"))
 
     def register(self, conn):
         conn.execute("INSERT INTO core.embedding_models (id, name, revision, dims, prompt_template, dtype, is_mock) VALUES (%s,%s,%s,%s,%s,'float32',false) "

@@ -72,7 +72,10 @@ def search(conn, corpus: str, query: str, *, project_id: str | None = None, edit
                 e[name] = float(r["s"])
                 e["fused"] += 1.0 / (60 + rank + 1)
         results = sorted(fused.values(), key=lambda e: -e["fused"])
-        results = [r for r in results if r["lexical"] is not None or (r["dense"] or 0) > max(floor, 0.15)][:top_k]
+        # dense-only rows must clear the embedder's own floor (cosine scales differ per model; real models
+        # score unrelated text far above the mock's 0.15, so a fixed floor never abstains)
+        dfloor = max(floor, getattr(embedder, "dense_floor", 0.15))
+        results = [r for r in results if r["lexical"] is not None or (r["dense"] or 0) > dfloor][:top_k]
     abstained = not results
     run = conn.execute(
         "INSERT INTO validation.retrieval_runs (project_id, corpus, route, query, normalised_query, filters, model_ids, top_k, results, abstained, latency_ms) "

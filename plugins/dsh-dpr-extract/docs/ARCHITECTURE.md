@@ -41,6 +41,12 @@ Kept as history, not discarded: Phase A benchmark (M1/M2/M6/M7 results, commit `
 | 7 | Realistic 2.5-day cut; protect integration, regression and release-verification time | IMPLEMENTATION-PLAN v3.1 §1, §4 |
 | 8 | Lineage is a core MVP capability: **every finding links to source document, revision, page, extracted value, applicable rule and standards clause** | §12a below; release gate in EVALS §6 |
 
+### 0a-1. Owner decisions 4 Dec 13:25 IST
+- IRC:37 source: law.resource.org `irc.gov.in.037.2019.pdf`. The stored edition is the printed identity **IRC:37-2018, Fourth Revision, November 2018**, checked against the PDF at ingestion (a mismatch fails). The PDF and its text stay local (all rights reserved).
+- GPU: not a blocker. Adapters run mock/replay; live inference, VRAM acceptance and throughput are hardware acceptance tasks (HW-1..3 in EVALS §6a).
+- DSH "three chat modes" = the default composer's access-mode options Read Only / Workspace Write / Full access (DSH-MODES.md §2a). Latency per option is unmeasured (needs a running build).
+- Applicability is evaluated from cl. 2.1, never assumed (T2P-08).
+
 ### 4.1a pdfplumber: dependency and licensing (verified on PyPI 2026-12-04)
 | Package | Version (latest) | Licence | Pulled in by |
 |---|---|---|---|

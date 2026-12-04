@@ -16,7 +16,7 @@ from urllib.parse import urlparse
 from psycopg.conninfo import conninfo_to_dict
 
 from . import applicability, facts, findings, rag, registry, standards, t2p, tcs
-from .embed import HashingEmbedder
+from .embed import get_embedder
 
 LOCAL_HOSTS = {"", "localhost", "127.0.0.1", "::1"}
 REVIEW_ACTIONS = {"accept": "accepted", "modify": "modified", "reject": "rejected"}
@@ -170,7 +170,8 @@ def run_tool(conn, name: str, args: dict, embedder=None) -> dict:
     if not isinstance(args, dict):
         raise ToolError("tool arguments must be a JSON object")
     try:
-        out = TOOLS[name](conn, args, embedder or HashingEmbedder())
+        needs = name in ("dpr_ingest", "std_ingest", "dpr_evidence_search", "dpr_standards_search")
+        out = TOOLS[name](conn, args, embedder or (get_embedder() if needs else None))
         conn.commit() if name in WRITES else conn.rollback()
         return out
     except Exception:

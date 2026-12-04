@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from . import db, registry, rules, standards, t2p, tcs, rag, findings
-from .embed import HashingEmbedder
+from .embed import HashingEmbedder, backfill, get_embedder
 from .tools import ToolError, ensure_local_dsn, export_workbench, run_tool
 
 
@@ -23,6 +23,7 @@ def main(argv=None):
     a = sp.add_parser("lineage"); a.add_argument("project")
     a = sp.add_parser("tool", help="run one dpr_* tool: JSON object in, JSON object out"); a.add_argument("name"); a.add_argument("args_json", nargs="?", default="{}")
     a = sp.add_parser("export-workbench", help="write a workbench snapshot (project data: keep it out of git)"); a.add_argument("project"); a.add_argument("out")
+    sp.add_parser("embed-backfill", help="embed active chunks lacking a vector for the configured model (HYPERION_EMBED_MODEL; mock if unset)")
     a = sp.add_parser("gate", help="A9 release gate: writes metrics.json + report.md; exit 1 on FAIL"); a.add_argument("project"); a.add_argument("outdir"); a.add_argument("--repo-root")
     args = ap.parse_args(argv)
     if args.cmd == "tool":
@@ -37,7 +38,8 @@ def main(argv=None):
         print(json.dumps(out, default=str))
         return 0
     ensure_local_dsn()
-    conn, emb = db.connect(), HashingEmbedder()
+    conn = db.connect()
+    emb = get_embedder() if args.cmd in ("register", "ingest-standard", "search", "embed-backfill") else None
     if args.cmd == "gate":
         from .gate import report_md, run_gate
         res = run_gate(conn, args.project, Path(args.repo_root) if args.repo_root else None)
@@ -69,6 +71,8 @@ def main(argv=None):
     elif args.cmd == "search":
         out = rag.search(conn, args.corpus, args.query, project_id=args.project, edition=args.edition, embedder=emb)
         conn.commit()
+    elif args.cmd == "embed-backfill":
+        out = backfill(conn, emb)
     elif args.cmd == "lineage":
         out = {"violations": findings.lineage_violations(conn, args.project)}
     print(json.dumps(out, default=str, indent=2))

@@ -292,3 +292,13 @@ def test_page_label_decodes_hex_utf16():
         def get_label(self): return self.s
     assert registry.page_label(P("<FEFF005B0031005D0020004E0048>")) == "[1] NH"
     assert registry.page_label(P("")) is None and registry.page_label(P("iv")) == "iv"
+
+
+def test_embedder_defaults_to_mock_and_backfill_is_idempotent(conn, world, monkeypatch):
+    from hyperion_extract.embed import backfill, get_embedder
+    monkeypatch.delenv("HYPERION_EMBED_MODEL", raising=False)
+    emb = get_embedder()
+    assert emb.is_mock and emb.model_id == "mock-hashing-768"
+    backfill(conn, emb)
+    again = backfill(conn, emb)
+    assert again["evidence"] == 0 and again["standards"] == 0

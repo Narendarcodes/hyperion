@@ -66,6 +66,26 @@ A2 full incremental re-processing (the schema keeps `superseded_by` and `is_acti
 
 **A0-lean contract (what step 2 builds):** tables 1-8, 11, 12, 14, 17-26 from ARCHITECTURE §6, plus `core.evidence_chunks`/`evidence_embeddings` and `standards.chunks`/`embeddings` (needed by step 9/10), with `standards.amendments` (13) as an empty table. Constraints enforce §12a: `evidence_links` needs ≥ 1 fact link; every finding needs a clause link **or** a rule flagged `internal_consistency`; `standards.chunks.edition_id` is NOT NULL.
 
+## 0b. Implementation status (4 Dec 2026 ~14:50 IST, sandbox-tested, not CI)
+Legend: **I** = implemented, **M** = uses a mock, **T** = covered by tests (25/25 pass on Postgres 17.x + pgvector 0.8.0 in the Hark sandbox), **H** = hardware-verified (none yet).
+| Plan step | State | Notes |
+|---|---|---|
+| A0 migrations 0001-0004 (26 tables, 3 schemas, lineage trigger, append-only guards, views, grants) | I, T | Deferred constraint trigger: a finding without a fact link, or without a clause link for a non-internal rule, can't commit |
+| A1 registration + facts (`registry.py`, `facts.py`) | I, T | sha256-idempotent; superseding revision marks the old one; FactResult evidence lifted into columns |
+| Shared ingestion (page classification + narrative chunks) | I, T | `ingest_revision` |
+| A3 lineage (`findings.py`, `finding_lineage` view, `lineage_events`) | I, T | Every finding resolves to document, revision, page, value, rule@version, edition + clause or internal-consistency |
+| A4 adapters (Xiaomi OCR-0 region/page, Granite Docling 2B) + sequential worker | I, M, T | Backends mock / replay / live. **Live is not implemented**: it raises LiveInferenceUnavailable. VRAM check is recorded as `unavailable` with no GPU |
+| Router retarget (no OvisOCR/RapidOCR) | I, T | M2 test expectations updated; new test forbids removed engines; Phase A `rapidocr.json` still read as replay evidence only |
+| T2P-01..12 (`t2p.py`) | I, T | Clause rules (T2P-08..12) give "Review required" while pending expert; the deterministic outcome is kept in `computed` |
+| TCS-01..06, 08 (`tcs.py`) | I, T | TCS-05 Inconclusive without coverage (O2) |
+| Two-corpus RAG (`rag.py`) | I, M, T | Exact-clause route + FTS (`simple`) + pgvector, RRF, abstain, edition/project scope, retrieval_runs. **Embeddings are a hashing MOCK** (is_mock=true); EmbeddingGemma 2 not wired |
+| IRC:37-2018 ingestion (`standards.py`) | I, T | Real PDF (sha256 f14e3ce2…): identity read from the PDF (IRC:37-2018, Fourth Revision, November 2018; URL says 2019); 105 clauses (body cl. 1 to 13.3), 245 chunks, 6 tables, 11 formula clauses of which 9 have equation bodies missing from the text layer (Needs extraction, e.g. eq 4.1-4.5). Annexes (p63-96) not ingested |
+| Rule cards (19) with evidence-phrase verification | I, T | All 5 clause cards verified against the real IRC:37 text; all `pending_expert_verification` |
+| Applicability resolver (cl. 2.1) | I, T | NOT_EVALUATED / NEEDS_REVIEW / MATCHED (MATCHED only after expert approval) |
+| CLI (`cli.py`) | I | migrate, register, ingest-standard, load-rules, validate, search, lineage |
+| A8 DSH plugin + workbench UI wiring | **not started** | next |
+| A9 release gate, A4b Xiaomi benchmark, real VRAM/throughput | not started / **hardware deferred** | GPU host unavailable (owner) |
+
 ---
 
 ## 0. Ground rules (binding, unchanged from v2 §0 unless stated)

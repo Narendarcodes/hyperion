@@ -88,6 +88,12 @@ Sets (from the NH753B originals; private, never git): (1) ≥ 10 full-page scann
 Measures per set: value-level exact match, character error rate on prose, table cell exact match + structure, missed-region rate, peak VRAM, seconds per page, VRAM release (via the minimal A4g).
 Decision rule (reported, not automatic): Xiaomi **covers the workload** if, on every set, auto-accepted-but-wrong = 0 after reconciliation **and** the review share does not exceed the text-layer pages' share by more than 15 points [G threshold, owner may change]. **Only if a set fails** may RapidOCR be benchmarked on that set alone, and it is re-introduced only for the sets where it wins.
 
+### 6a. Hardware acceptance tasks (deferred: no GPU host, owner 4 Dec 2026)
+- HW-1: live Xiaomi OCR-0 and Granite Docling 2B inference on the 16 GB host (A4b sets of §5.1a).
+- HW-2: measured peak VRAM and VRAM release per model (NVML), one model per process.
+- HW-3: pages/second throughput and final model acceptance.
+Until these pass, every extraction result is labelled mock or replay; none is reported as hardware-verified.
+
 ### 5.2 Validation (deterministic)
 | Metric | Gate |
 |---|---|

@@ -43,6 +43,10 @@ jobs:
         run: pnpm run check:ci:static
       # The DSH plugin tests need the Python sidecar and Postgres, so they run (blocking) in the
       # hyperion-sidecar job below, not here.
+      - name: DSH plugin typecheck and registration test (blocking)
+        run: |
+          pnpm exec tsc -b plugins/dsh-dpr-extract/plugin/tsconfig.json
+          pnpm exec tsx --test plugins/dsh-dpr-extract/plugin/tests/register.test.ts
       - name: Workbench typecheck, lineage tests and build (blocking)
         working-directory: ui/workbench
         run: |

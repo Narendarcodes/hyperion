@@ -13,6 +13,8 @@ packages:
   # Deploy root of the single-exe build: a pure dependency manifest whose
   # closure is what the exe bundles and what the Python runtime distributes.
   - python/sdk-runtime
+  # Hyperion: DSH plugin over the local Python sidecar (plugins/dsh-dpr-extract/sidecar).
+  - plugins/dsh-dpr-extract/plugin
 
 overrides:
   'extract-zip>yauzl': '3.4.0'

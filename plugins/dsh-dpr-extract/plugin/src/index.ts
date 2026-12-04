@@ -8,6 +8,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import type { ParameterPropertySpec } from '@deepseek-ai/dsh-tools'
 import { runSidecar } from './sidecar.ts'
 import type { DprToolName, SidecarOptions } from './sidecar.ts'
 
@@ -29,8 +30,9 @@ export const Config: z<Config> = z.object({
   timeoutMs: z.number().default(300_000),
 })
 
-type Param = { type: 'string' | 'array'; description: string; required?: boolean; items?: { type: 'string' } }
-const s = (description: string, required = true): Param => ({ type: 'string', description, required })
+type Param = ParameterPropertySpec
+const s = (description: string, required = true): Param =>
+  required ? { type: 'string', description, required: true } : { type: 'string', description }
 
 const CITE = ' Cite document, page, value and clause from the result; never state an outcome the result does not contain.'
 const SPECS: ReadonlyArray<{ name: DprToolName; description: string; parameters: Record<string, Param>; readOnly: boolean }> = [
@@ -58,7 +60,8 @@ const SPECS: ReadonlyArray<{ name: DprToolName; description: string; parameters:
 /** Register all `dpr_*` tools on `ctx.tools`. */
 export function apply(ctx: Context, config: Config): void {
   const opts: SidecarOptions = {
-    python: config.python ?? 'python3', cwd: config.sidecarDir, dsn: config.dsn, timeoutMs: config.timeoutMs ?? 300_000,
+    python: config.python ?? 'python3', cwd: config.sidecarDir, timeoutMs: config.timeoutMs ?? 300_000,
+    ...(config.dsn === undefined ? {} : { dsn: config.dsn }),
   }
   for (const spec of SPECS) {
     ctx.tools.register(defineTool({

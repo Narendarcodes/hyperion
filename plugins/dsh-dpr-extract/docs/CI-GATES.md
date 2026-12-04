@@ -5,7 +5,7 @@ Workflow: `.github/workflows/hyperion-ci.yml` (feat/dpr-extract, GitHub-hosted r
 ## Blocking
 - python / Hyperion sidecar: pytest on Postgres 17 + pgvector (Phase A, router, DB end-to-end, dpr_* tools, release gate), then the DSH plugin -> sidecar CLI round trip.
 - python / DSH SDK: pytest.
-- node 24: `pnpm install --frozen-lockfile`, Hyperion plugin unit tests, workbench typecheck + lineage tests + build.
+- node 24: `pnpm install --frozen-lockfile`, DSH plugin `tsc -b` + registration test (real `defineTool`), workbench typecheck + lineage tests + build.
 
 ## Informational (continue-on-error): `pnpm run check:ci:static`
 Run 47296419449 on dfb51fa6: **27 passed, 40 failed**. The failures are inherited DSH gates

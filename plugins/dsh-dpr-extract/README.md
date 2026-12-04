@@ -35,6 +35,49 @@ Latest scored run: `reports/2026-12-04-phase-a-ai-first-pass.md`.
 
 Docs: `docs/IMPLEMENTATION-PLAN.md` (milestones M1-M10, facts.json contract, order to the deadline), `docs/EVALS.md` (tests, benchmark, eval protocol, results), `docs/CODE-REVIEW-dsh-documents.md` (review of @yadsh/dsh-documents 0.9.3).
 
+## Install extras and configuration
+
+```bash
+cd plugins/dsh-dpr-extract/sidecar
+python -m pip install -e '.[test]'          # CI: mock embeddings, synthetic fixtures
+python -m pip install -e '.[test,embed]'    # + sentence-transformers, torch, torchvision for real EmbeddingGemma 2 on CPU
+```
+`embed` is optional: without `HYPERION_EMBED_MODEL` the sidecar uses the deterministic mock embedder
+(CI never downloads a model). Other extras: `tables` (pdfplumber, not wired yet), `gpu` (pynvml).
+
+| Variable | Used by | Meaning |
+|---|---|---|
+| `HYPERION_DSN` | sidecar | Local Postgres 16+/pgvector DSN; non-local hosts are refused |
+| `HYPERION_ALLOW_REMOTE_DB=1` | sidecar | Override the local-only DSN check (not for NHAI data) |
+| `HYPERION_EMBED_MODEL` | sidecar | HF repo id or local snapshot path, e.g. `google/embeddinggemma-2`; unset = mock |
+| `HYPERION_EMBED_REVISION` | sidecar | Pinned HF commit; part of the model id, so vectors of different revisions never mix |
+| `HYPERION_EMBED_DEVICE` | sidecar | `cpu` (default) |
+| `HYPERION_EMBED_DENSE_FLOOR` | sidecar | Cosine floor a dense hit must clear before evidence search answers (default 0.75, provisional and **uncalibrated**: it abstains on some relevant paraphrases). The mock embedder uses 0.15 |
+| `HYPERION_ALLOW_LIVE=1` | sidecar | Allow live GPU engines (hardware acceptance task; off by default) |
+| `HYPERION_SIDECAR_DIR`, `HYPERION_PROJECT`, `HYPERION_STD_EDITION`, `HYPERION_PYTHON` | workbench dev bridge, host harness | Where the sidecar runs, which project/edition Ask uses, Python executable |
+| `HYPERION_LLM_BASE_URL` | workbench Ask, host harness | OpenAI-compatible base URL, e.g. `https://api.mistral.ai/v1` or `http://127.0.0.1:11434/v1` (Ollama) |
+| `HYPERION_LLM_MODEL` | workbench Ask, host harness | e.g. `mistral-small-latest` (testing only) |
+| `HYPERION_LLM_API_KEY` | workbench Ask, host harness | Bearer key; leave unset where a gateway injects auth on the wire |
+| `NODE_USE_ENV_PROXY=1` | Node (workbench, harness) | Needed only behind an HTTP proxy (e.g. the Hark sandbox) so `fetch` honours `HTTPS_PROXY` |
+
+## Load benchmark facts (replay) and run the gate
+
+```bash
+python -m hyperion_extract.cli register NH753B "<Reports>/NH 753B Traffic Survey Report.pdf" traffic_report --ingest   # each source PDF
+python -m hyperion_extract.cli relabel NH753B          # printed page labels from footers (older ingests)
+python -m hyperion_extract.cli replay NH753B <NH753B_benchmark_package.zip|dir> --map <replay-map.json>
+python -m hyperion_extract.cli validate NH753B
+python -m hyperion_extract.cli gate NH753B <outdir> --repo-root ../../..
+```
+The package and the replay map (page/fact ids -> parameter codes, see `hyperion_extract/replay.py`) stay
+outside git. Facts are re-checked against the registered PDF text layer; pages whose PDF is not registered are skipped and listed.
+
+## Host harness (test 4)
+`plugin/scripts/llm-host-harness.ts` loads the plugin with `{sidecarDir, dsn}` and runs one prompt through an
+OpenAI-compatible tool loop, logging each `dpr_*` call to a JSONL transcript (project data: keep it out of git):
+`node --experimental-strip-types scripts/llm-host-harness.ts "<prompt>" /tmp/t.jsonl`. It stands in for the DSH
+runtime's tool loop; it is not the DSH host.
+
 ## A8/A9 quick start (local only)
 ```bash
 export HYPERION_DSN=postgresql://user:pass@127.0.0.1/hyperion   # non-local hosts are refused

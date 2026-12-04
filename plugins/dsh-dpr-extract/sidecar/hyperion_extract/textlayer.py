@@ -6,7 +6,7 @@ Two loaders produce the same token store:
   with font, size, colour, flags and text-render mode, plus a 300 dpi render.
 * ``load_baseline_page``: a page that was already extracted, stored as
   ``native_words.json`` / ``native_text.txt`` / ``meta.json``, with optional
-  ``rapidocr.json``, plus its page render (PNG). The NH-753B review kit ships
+  ``rapidocr.json``, plus its page render (PNG). The NH-753B review kit ships (Phase A replay data only: the stored rapidocr.json of the historical review kit is read as region OCR evidence; RapidOCR is not a live engine in rev 5.)
   in this form because the original PDFs were not available to the agent.
 
 Coordinates: each token's ``bbox`` is normalised (0..1) in render space, where

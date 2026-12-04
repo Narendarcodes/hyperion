@@ -19,18 +19,24 @@ from dataclasses import asdict, dataclass, field
 from .normalize import norm_number
 from .textlayer import PageLayer
 
+# Engines (ARCHITECTURE rev 5.1): text-layer (PyMuPDF), xiaomi-region / xiaomi-page (Xiaomi OCR-0),
+# granite-2b (IBM Granite Docling 2B), pdfplumber-geom (table geometry check only), human.
+# The two Phase A OCR engines were removed in rev 5; formula pages (F10) and scanned pages wait on
+# the A4b Xiaomi benchmark before these routes count as accepted.
+ENGINES = ("text-layer", "xiaomi-region", "xiaomi-page", "granite-2b", "pdfplumber-geom", "human")
 ROUTES = {
     # class: (primary, fallback, always_human_review)
-    "traffic": ("xiaomi-region", "ovis", False),
-    "pavement": ("xiaomi-region", "ovis", False),
-    "tcs_schedule": ("xiaomi-region", "ovis", False),
-    "schedule_bc": ("xiaomi-region", "ovis", False),
-    "formula": ("ovis", "xiaomi-region", True),
-    "tcs_drawing": ("granite-2b", "ovis", True),
-    "plan_profile": ("text-layer+ovis", "human", True),
-    "scanned": ("rapidocr", "xiaomi-region", False),
-    "other": ("xiaomi-region", "ovis", False),
+    "traffic": ("xiaomi-region", "granite-2b", False),
+    "pavement": ("xiaomi-region", "granite-2b", False),
+    "tcs_schedule": ("xiaomi-region", "granite-2b", False),
+    "schedule_bc": ("xiaomi-region", "granite-2b", False),
+    "formula": ("granite-2b", "xiaomi-region", True),
+    "tcs_drawing": ("granite-2b", "xiaomi-region", True),
+    "plan_profile": ("text-layer", "human", True),
+    "scanned": ("xiaomi-page", "granite-2b", False),
+    "other": ("xiaomi-region", "granite-2b", False),
 }
+GEOMETRY_CHECK = {"tcs_schedule", "traffic", "pavement"}  # pdfplumber-geom verifies table cell boundaries only
 
 _DRAWING_NO = re.compile(r"/(TCS|P&P)/\d+", re.I)
 _TCS_ID = re.compile(r"^TCS-?\d+[A-Z]?$", re.I)
@@ -120,13 +126,15 @@ def route(layer: PageLayer) -> Route:
     primary, fallback, review = ROUTES[cls]
     esc = []
     if s["formula_marks"] >= 4 and cls not in ("formula",):
-        esc.append("formula_present: escalate formula regions to ovis")
+        esc.append("formula_present: escalate formula regions to granite-2b (F10: pending A4b benchmark)")
     if s["junk_layer"]:
         esc.append("junk_text_layer: values from OCR need a second engine or human review")
     if layer.health.get("hidden_text"):
         esc.append("hidden_text: human review")
     if layer.health.get("image_only_regions"):
-        esc.append("image_only_regions: rapidocr on those regions")
+        esc.append("image_only_regions: xiaomi-region on those regions")
     # run-time triggers (checked after the engine runs; listed so the caller wires them)
     esc.append("runtime: <=3 regions, prose/empty output, validator failure or engine disagreement -> fallback + review")
+    if cls in GEOMETRY_CHECK:
+        esc.append("table_geometry: pdfplumber-geom cross-check of cell boundaries (never values)")
     return Route(layer.page_id, cls, primary, fallback, review, s, esc)

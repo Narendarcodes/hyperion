@@ -13,3 +13,10 @@ gpu = ["pynvml"]                  # VRAM release check; live inference is a hard
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["hyperion_extract*"]

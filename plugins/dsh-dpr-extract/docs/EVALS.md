@@ -1,6 +1,12 @@
-# Tests and evaluations: dsh-dpr-extract
+# Tests and evaluations: dsh-dpr-extract (rev 5)
 
-All numbers are **AI first-pass review, exploratory, not gold** until a human-frozen gold set exists.
+Status: rev 5 of the eval plan, 2026-12-04 ~13:30 IST, for ARCHITECTURE rev 5 / IMPLEMENTATION-PLAN v3. Sections 1-4 below are the Phase A record (kept verbatim, results not discarded). Section 5 onward is new. **No rev 5 metric has been measured yet.**
+
+All numbers are **AI first-pass review, exploratory, not gold** until a human-frozen gold set exists. **The LLM is never the sole judge** of any metric in this file.
+
+---
+
+
 
 ## 1. Unit tests (in git, synthetic data only)
 Run: `cd plugins/dsh-dpr-extract/sidecar && python -m pytest -q` → **14 passed** (2026-12-04, Python 3.12, PyMuPDF 1.28.6, Hark sandbox; not yet on the owner's machine or in CI).
@@ -44,8 +50,97 @@ Full report: `reports/2026-12-04-phase-a-ai-first-pass.md`. Run archive: Drive `
 5. **Gold freeze:** the owner confirms the 473 facts (or a subset). Only then drop the "not gold" label.
 6. Every eval run records the commit SHA, the input SHA-256s and the date in the report.
 
-## 5. Known gaps
+## 4a. Known gaps (Phase A)
 - Matching is by value, not bbox (fixed after M3/M4).
 - Engine values are replayed from the review JSONs, not live engines.
 - The 1,253 transcribed cells feed validators only; there's no cell-accuracy score yet (M5).
 - There's no CI job yet; add `pytest` to the upgrade branch pipeline in M10.
+
+---
+
+## 5. Rev 5 evaluation plan
+
+### 5.0 Gold data (human-verified; LLM never sole judge)
+| Set | Content | Who verifies | Status |
+|---|---|---|---|
+| G-facts | the 473 candidate facts (20 pages) + >= 10 held-out pages recorded by page SHA-256 | owner's engineer (or two independent reviewers with adjudication) | candidate gold, human check deferred (C4) |
+| G-tables | 12 transcribed tables, 1,253 cells | same | candidate gold |
+| G-drawings | >= 15 TCS drawing pages + >= 5 Plan & Profile sheets: title block fields, TCS ids, labelled values | same | to build |
+| G-retrieval | >= 50 queries (>= 25 project evidence, >= 25 standards), written **before indexing**, each with relevant chunk/page/region ids and graded relevance | owner/engineer | to build |
+| G-applicability | >= 20 (parameter, context) cases with expected outcome MATCHED / NEEDS_REVIEW / NOT_EVALUATED and expected clause+edition | engineer | to build |
+| G-validation | synthetic seeded-error fixtures per rule (pass + fail + missing input) + the 6 known real issues | fixtures in git; real issues human-confirmed | fixtures to build; 6 issues known (§3) |
+| G-routing | >= 20 questions with expected route | owner | to build |
+
+Until a set is human-verified, its metrics are labelled "candidate gold". An LLM may pre-label; a human must confirm.
+
+### 5.1 Extraction
+| Metric | Definition | Gate (MVP) |
+|---|---|---|
+| Auto-accepted-but-wrong | facts auto-accepted whose value differs from gold | **0** (dev and held-out) |
+| Numerical fact accuracy | exact match of normalised value + unit vs G-facts, per engine and overall | report; >= Phase A level on text-layer pages |
+| Review share | facts routed to humans | < 20% on text-layer pages |
+| Table extraction accuracy | cell-level exact match vs G-tables (Xiaomi, pdfplumber, text layer separately) + table structure (row/column count) | report; no gate until G-tables frozen |
+| Drawing interpretation accuracy | field-level exact match vs G-drawings (Granite, LLM visual) | report; LLM-visual values never auto-accepted |
+| Re-baseline | Phase A numbers recomputed with MVP engines only (no RapidOCR/Ovis) | report the delta vs §3 |
+
+### 5.2 Validation (deterministic)
+| Metric | Gate |
+|---|---|
+| Seeded-error detection per rule (T2P-01..08, TCS-01..09) | 100% detected, 0 false positives on fixtures |
+| Known real issues | 6/6 caught (VDF swap etc.), 0 unexplained new findings |
+| Missing-input behaviour | removing any input -> `Not evaluated`, never `Failed` |
+| Threshold use | compliance thresholds applied only when applicability = MATCHED (test asserts) |
+
+### 5.3 Retrieval (both corpora, reported separately and combined)
+| Metric | Definition | Gate / target |
+|---|---|---|
+| Recall@k (k = configured top-k, default 5; also @10) | share of relevant items retrieved | target >= 0.8 @10 [G]; always reported vs lexical-only baseline |
+| Precision@k | share of retrieved items relevant | report; used for the reranker decision (add only if +0.1 @5) |
+| nDCG@5 | graded relevance | report |
+| Abstain correctness | on >= 10 unanswerable queries, abstains; on answerable ones, false-abstain rate | 100% abstain on unanswerable; false-abstain < 10% [G] |
+| Scope leakage | chunks returned outside project / edition / is_active filter | **0** |
+| Edition separation | standards queries pinned to an edition returning another edition's chunk | **0** |
+| Citation validity | returned chunk opens the cited page and char/bbox span | 100% |
+| Routing accuracy | G-routing route match | >= 90% [G]; "search all corpora" fallback counted as wrong |
+| Multilingual (if O11 applies) | recall on Hindi/Gujarati queries | report only |
+
+### 5.4 Applicability
+| Metric | Gate |
+|---|---|
+| Outcome accuracy vs G-applicability | report; **0 MATCHED where gold says NEEDS_REVIEW/NOT_EVALUATED** (safety gate) |
+| Clause + edition correctness on MATCHED | 100% |
+| Draft rule never MATCHED | 100% (test) |
+
+### 5.5 Embeddings and indexing (CPU)
+Docs/sec and chunks/sec for EmbeddingGemma 2 fp32 on the demo laptop and GPU host CPU; peak RSS; full re-index time for the NH753B set. Decision rule: if indexing the in-scope set exceeds 30 min [G] or RSS exceeds available RAM, use lexical-only mode, labelled.
+
+### 5.6 Local LLM benchmark (A12)
+| Dimension | Measurement |
+|---|---|
+| Tool-calling reliability | % of 30 scripted tasks with correct tool + valid args, per chat mode |
+| Structured JSON output | % schema-valid outputs over 50 prompts (no repair) |
+| Reasoning quality | 20 finding explanations scored by a human against a rubric (correct, cites evidence, no invented clause) |
+| Hallucinated clause rate | explanations citing a clause not in retrieved/linked evidence | gate 0 |
+| Visual interpretation | field accuracy on 20 drawing crops vs G-drawings |
+| Peak VRAM | NVML peak per model + quantisation |
+| Quantised throughput | tokens/s, time-to-first-token |
+| Serving compatibility | works through the DSH OpenAI-compatible local route (yes/no) |
+
+### 5.7 GPU lifecycle
+| Metric | Gate |
+|---|---|
+| Peak VRAM per engine (Xiaomi, Granite, LLM) | recorded on the 16 GB host (closes O6) |
+| VRAM release reliability | 20 consecutive load/run/stop cycles per model: released within tolerance every time | 20/20 |
+| Failure handling | injected OOM, crash, timeout: next model still runs; regions marked Needs extraction | 100% |
+| Concurrency | never two GPU workers resident (supervisor log check) | 0 violations |
+
+### 5.8 Evidence traceability and latency
+| Metric | Gate |
+|---|---|
+| Finding -> facts -> artefacts -> run -> revision sha256 (+ clause/edition + applicability basis) by one SQL query | 100% |
+| Corrections keep previous value; `fact_current` shows corrected | 100% |
+| Snapshot re-render hash equals stored | 100% |
+| End-to-end latency | per stage: register, ingest (cheap), GPU stage (per page), reconcile, index, validate, one Ask question per route | report p50/p95 on the demo machine |
+
+## 6. Release gate (A9)
+Blocking: auto-accepted-but-wrong = 0; seeded validation fixtures 100%/0 FP; 6/6 known issues; scope leakage 0; edition separation 0; citation validity 100%; applicability safety gate 0; hallucinated clause rate 0; lineage 100%; VRAM release 20/20 (if live GPU runs are claimed). Everything else is reported, not blocking. Every run records commit SHA, input SHA-256s, model ids, date (IST) and the "candidate gold" label where applicable.

@@ -1,4 +1,4 @@
-# Hyperion DPR Workbench: Architecture (revision 5)
+# Hyperion DPR Workbench: Architecture (revision 5.1)
 
 Status: **PLAN ONLY. No product code exists for anything new in this revision.** Branch `feat/dpr-extract`, written on top of `33f36d36` (rev 4 = `c9eb3442`). Revision 5, 2026-12-04 ~13:30 IST.
 Design input: owner brief `docs/REV5-BRIEF.md` (received 2026-12-04 12:32 IST). Implementation work order: `docs/IMPLEMENTATION-PLAN.md` (v3). Evaluation plan: `docs/EVALS.md` (rev 5).
@@ -27,6 +27,40 @@ Owner: Golla Narendar. Freeze 2026-12-06 end of day IST. Submit 2026-12-07 11:00
 Kept from rev 4 unchanged: two functional modules (M-T2P primary, M-TCS second); one shared extraction pipeline with per-module manifests and artefact reuse; core end-to-end evidence lineage; Postgres single system of record; pgvector (no Qdrant in MVP); EmbeddingGemma 2 on CPU, fp32; deterministic Python checks are authoritative; draft standard cards with TODO-expert fields; missing input = Not evaluated; NHAI data never in git; local-only by default; master never touched.
 
 Kept as history, not discarded: Phase A benchmark (M1/M2/M6/M7 results, commit `c3b6c49a`, `docs/EVALS.md` §3) and the code that produced it. Those results include engine outputs replayed from the review JSONs, some of them from engines now removed from the MVP (§15 F2).
+
+## 0a. Owner resolutions (rev 5.1, owner 2026-12-04 13:14 IST): rev 5 accepted as the direction
+
+| # | Owner resolution | Effect on this document |
+|---|---|---|
+| 1 (F1) | PyMuPDF stays the baseline; pdfplumber is used **selectively for table-geometry verification** only | O7 closed. See §4.1a for dependency and licensing |
+| 2 (F2) | Run a **targeted Xiaomi OCR-0 benchmark** on full-page scanned DPR pages, scanned tables and low-quality scans. RapidOCR comes back **only** with evidence that Xiaomi can't cover the workload | O10 becomes benchmark task A4b (IMPLEMENTATION-PLAN v3.1); EVALS §5.1a |
+| 3 (F3) | Ask sidebar stays, as a **secondary** interface. The primary experience is the end-to-end engineering evaluation workflow | O12 closed. §11: the dashboard flow comes first; the sidebar is never on the critical path |
+| 4 | No dsh-documents / dsh-knowledge in the MVP without demonstrated compatibility **and** a clear capability advantage | §10.3 verdicts stand; no marketplace dependency in MVP |
+| 5 | B0 first: read-only discovery of the three DSH chat modes, PTC and Fast Mode on the installed version; no guessed configuration | B0 partial results in `docs/DSH-MODES.md`; §10 points there |
+| 6 | Start A0 only after verifying the latest migration contracts and schema dependencies | A0 pre-check done (IMPLEMENTATION-PLAN v3.1 §A0-pre); A0 not started |
+| 7 | Realistic 2.5-day cut; protect integration, regression and release-verification time | IMPLEMENTATION-PLAN v3.1 §1, §4 |
+| 8 | Lineage is a core MVP capability: **every finding links to source document, revision, page, extracted value, applicable rule and standards clause** | §12a below; release gate in EVALS §6 |
+
+### 4.1a pdfplumber: dependency and licensing (verified on PyPI 2026-12-04)
+| Package | Version (latest) | Licence | Pulled in by |
+|---|---|---|---|
+| pdfplumber | 0.11.11 | MIT | direct |
+| pdfminer.six | ==20260107 (pinned by pdfplumber) | MIT | pdfplumber |
+| pypdfium2 | >=5.15.2 | BSD-3-Clause / Apache-2.0 (+ PDFium dependency licences) | pdfplumber |
+| Pillow | >=13.0.0 | MIT-CMU | pdfplumber |
+| PyMuPDF (baseline) | 2.2 latest; Phase A tested 1.28.6 | **AGPL-3.0 or Artifex commercial** | direct |
+
+Implications:
+- pdfplumber's tree is permissive (MIT / BSD / Apache), so it adds **no new copyleft**. AGPL exposure still comes only from PyMuPDF (O1 unchanged).
+- pdfplumber brings a **second and third PDF parser** (pdfminer.six, PDFium). Its output is used **only** for cell boundaries and ruling lines on `table_schedule` pages. It never supplies values directly; any value disagreement becomes a reconciliation `conflict`.
+- Pin exact versions in `pyproject.toml` (optional extra `tables`). PyMuPDF's major jump (1.28 to 2.2) means Phase A must be **re-tested before upgrading**; until then, pin the tested 1.28.x [G].
+- Install size and the Windows wheels (pypdfium2) on the owner laptop are unverified [U].
+
+### 12a. Lineage contract for every finding (owner resolution 8)
+A finding is invalid (fails the release gate) unless one query returns all of:
+`source_documents.filename` -> `document_revisions.sha256 + revision_label` -> `pdf_page_index + printed_page_label` -> `engineering_facts.raw_value, normalized_value, unit, bbox` (each input) -> `extracted_artifacts` + `extraction_runs` (engine, mode live/replay) -> `validation.rules (id, version, card_sha256)` -> `standards.clauses (clause_no, edition)`, **or** the explicit marker `internal-consistency` for rules with no standard (TCS-01..09, T2P compare-only) -> `project_applicability` outcome + basis -> `validation_runs` -> `findings` -> `review_decisions`.
+- Applicability `NOT_EVALUATED` or `NEEDS_REVIEW` still links the candidate clause, or records `clause = none` with a reason. It never leaves the link silently empty.
+- Enforced in A0 by NOT NULL / CHECK constraints (`evidence_links` needs >= 1 fact, plus a clause link or an `internal_consistency = true` flag on the rule) and tested in A3.
 
 ---
 
@@ -405,9 +439,10 @@ Module rule tables T2P-01..08 and TCS-01..09: unchanged from rev 4 §4 (in git a
 
 ### 10.1 Facts so far
 - Installed/pinned DSH: `dsh-v0.2.2-rc.5` (commit 9c2670d3) on `upgrade/dsh-v0.2.2-rc.5`; full build unverified (needs >= 16 GB RAM) [R STATUS].
-- The three chat modes of rc.5, their names and speed: **[U] not inspected in this revision.** The brief asks to determine them; that is task B0 in the implementation plan (read the rc.5 source for the mode enum and measure latency per mode).
+- **B0 (rev 5.1): see `docs/DSH-MODES.md`.** rc.5 has no single three-value chat-mode setting. It has four independent axes: tool presentation native/ptc, reasoning effort (off/low/medium/high, per model), plan mode, Agent Teams. Which three the brief means is **blocked on the owner**. Latency is unmeasured (no running build).
 - `dsh-fast-mode` exists on npm: latest 1.7.48, MIT, `engines.dsh >=0.2.0-rc.1`, described as prompt-side "same model, half the output" [V https://registry.npmjs.org/dsh-fast-mode, read 2026-12-04]. Whether rc.5 satisfies its engine range under semver prerelease rules [U].
-- "PTC" (programmatic tool calling) for multi-tool orchestration: no npm package named `dsh-ptc` [V registry 404, 2026-12-04]; it may be built into DSH or named differently [U, B0].
+- PTC is built into DSH core (`packages/core/tool-executor-ptc`, `docs/subsystems/ptc-runtime.md`) [V rc.5 tree]; no npm `dsh-ptc` [V].
+- dsh-fast-mode vs rc.5: fails strict semver, passes with includePrerelease [V local semver 7]. The loader's rule is unread [U].
 - Chat modes are not agent presets and not marketplace plugins; the plan keeps them separate.
 
 ### 10.2 Policy (until B0 reports)
@@ -477,12 +512,13 @@ Lineage chain from rev 4 §5.1 kept and extended: `... -> page classification ->
 | O4 | Standards cited by Schedule D | resolver returns NEEDS_REVIEW |
 | O5 | Expert confirmation of clauses/quotes/thresholds | cards draft; no MATCHED |
 | O6 | Measured per-engine peak VRAM | recorded by GPU manager |
-| **O7** | pdfplumber added (brief §2) vs C2 "PyMuPDF only" | **add pdfplumber as table-geometry cross-check only** (newest owner instruction), pending explicit confirmation |
+| ~~O7~~ | **Closed 13:14 IST:** PyMuPDF baseline + pdfplumber for table-geometry verification only (§4.1a) | - |
 | **O8** | Where the LLM runs during the demo (GPU host vs laptop) and which server | decided by LLM benchmark; until then current local route |
 | **O9** | LLM candidates besides Qwen3.5-4B | Qwen3.5-4B only |
-| **O10** | Image-only report pages without RapidOCR: accept `Needs extraction`, or let Xiaomi handle prose | try Xiaomi in benchmark; else Needs extraction |
+| **O10** | Image-only pages without RapidOCR | **Xiaomi benchmark A4b decides** (owner 13:14). RapidOCR only with evidence |
 | **O11** | Hindi/Gujarati: any documents in scope that need them? | detect + store `lang` only |
-| **O12** | Ask Hyperion sidebar back in scope (approved UI) vs rev 4 "no chat sidebar" | sidebar in scope, citations mandatory |
+| ~~O12~~ | **Closed 13:14 IST:** Ask sidebar kept, secondary; evaluation workflow primary | - |
+| **O13** | Which "three DSH chat modes" are meant (DSH-MODES.md §2) | no chat-mode configuration change |
 
 ---
 
@@ -497,6 +533,7 @@ Lineage chain from rev 4 §5.1 kept and extended: `... -> page classification ->
 | F6 | rev 4 GPU unload relied on `empty_cache()` + in-process assert | High | process-per-model + NVML verification |
 | F7 | rev 4 stated "dsh-documents 0.9.3 is NOT on npm"; `@yadsh/dsh-documents@0.9.3` is on npm (scoped) | Low (doc error) | corrected §10.3 |
 | F8 | Brief asks for chat-mode facts that no previous revision verified | Medium | B0 spike; nothing configured until done |
+| F10 (rev 5.1) | Ovis was the primary engine for `formula` pages and the fallback for 7 router classes (router.py); removing it leaves formula pages without an engine | Medium | formula pages are a set in the A4b Xiaomi benchmark; until covered, text layer or Needs extraction |
 | F9 | Brief and rev 4 agree on everything else (lineage, two modules, Postgres, EmbeddingGemma CPU, deterministic checks, local-only) | - | kept |
 
 ---

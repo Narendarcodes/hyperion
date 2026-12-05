@@ -1,4 +1,6 @@
-import {useMemo, useRef, useState, type PointerEvent} from 'react';
+import {useEffect, useMemo, useRef, useState, type PointerEvent} from 'react';
+import {CorridorLive} from './CorridorLive';
+import {CORRIDOR_URL, parseCorridor, type LiveCorridor} from '../corridor/liveCorridor';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Card} from '@astryxdesign/core/Card';
@@ -21,6 +23,23 @@ import {CORRIDOR_LENGTH_KM, SAMPLE_FINDING_MARKS, SAMPLE_TRACKS, faultBands, for
 const pct = (km: number) => `${(km / CORRIDOR_LENGTH_KM) * 100}%`;
 
 export function Corridor({projectId}: {projectId: string}) {
+  const live = useLiveCorridor();
+  if (live) return <CorridorLive data={live} />;
+  return <SampleCorridor projectId={projectId} />;
+}
+
+/** Real corridor when public/data/corridor.json exists (see scripts/extract_corridor.py); otherwise the labelled sample. */
+function useLiveCorridor(): LiveCorridor | null {
+  const [c, setC] = useState<LiveCorridor | null>(null);
+  useEffect(() => {
+    let on = true;
+    fetch(CORRIDOR_URL, {cache: 'no-store'}).then(r => (r.ok ? r.json() : null)).catch(() => null).then(j => on && setC(parseCorridor(j)));
+    return () => { on = false; };
+  }, []);
+  return c;
+}
+
+function SampleCorridor({projectId}: {projectId: string}) {
   const [km, setKm] = useState(9.1);
   const faults = useMemo(() => faultBands(SAMPLE_TRACKS), []);
   const lanesRef = useRef<HTMLDivElement>(null);

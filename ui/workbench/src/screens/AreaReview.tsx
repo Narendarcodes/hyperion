@@ -4,18 +4,21 @@
  * (result filters, passed collapsed but counted) -> check drawer (values side by side with page
  * chips, Accept / Not applicable / Disagree + note).
  * Data: public/data/hyperion-workbench.json (findings) + public/data/corridor.json (TCS-C* checks),
- * both git-ignored. Decisions are kept in this browser only (localStorage) until the dpr_review
- * write path is wired; the drawer says so.
+ * both git-ignored. W4 (6 Dec): opening an engine finding shows the full Finding and decision view
+ * (FindingDecision); decisions go to the sidecar's dpr_review through /api/dpr/review. The old
+ * localStorage store is gone: offline means "Not saved: sidecar offline", never a private copy.
+ * Proposed corridor checks have no finding row yet, so they show values only.
  */
 import {useEffect, useMemo, useState} from 'react';
 import {EvidenceChip} from '../evidence/EvidenceChip';
 import {CORRIDOR_URL, parseCorridor, type LiveCorridor} from '../corridor/liveCorridor';
 import type {Snapshot} from '../data/lineage';
-import {AREAS, RESULTS, buildChecks, readiness, tally, type Area, type Check, type Decision, type Result} from '../review/areas';
+import {AREAS, RESULTS, buildChecks, readiness, tally, type Area, type Check, type Result} from '../review/areas';
+import {currentState, decisionLabel, type LogEntry} from '../review/decisions';
+import {useReviewLog} from '../review/useReviewLog';
+import {FindingDecision} from './FindingDecision';
 
-const DECISIONS: Decision[] = ['Accept', 'Not applicable', 'Disagree'];
-type Saved = Record<string, {decision: Decision; note: string; at: string}>;
-const STORE = 'hyperion.decisions.v1';
+type Saved = Map<string, LogEntry[]>;
 
 export function useCorridor(): LiveCorridor | null {
   const [c, setC] = useState<LiveCorridor | null>(null);
@@ -29,18 +32,6 @@ export function useCorridor(): LiveCorridor | null {
   return c;
 }
 
-function useDecisions(): [Saved, (key: string, d: Decision, note: string) => void] {
-  const [saved, setSaved] = useState<Saved>(() => {
-    try { return JSON.parse(localStorage.getItem(STORE) ?? '{}') as Saved; } catch { return {}; }
-  });
-  const put = (key: string, decision: Decision, note: string) => setSaved(s => {
-    const next = {...s, [key]: {decision, note, at: new Date().toISOString()}};
-    try { localStorage.setItem(STORE, JSON.stringify(next)); } catch { /* private mode */ }
-    return next;
-  });
-  return [saved, put];
-}
-
 export function AreaReview({snapshot, corridorOverride}: {snapshot: Snapshot | null; corridorOverride?: LiveCorridor | null}) {
   const fetched = useCorridor();
   const corridor = corridorOverride ?? fetched;
@@ -48,7 +39,8 @@ export function AreaReview({snapshot, corridorOverride}: {snapshot: Snapshot | n
   const [area, setArea] = useState<Area | 'overview'>('overview');
   const [filter, setFilter] = useState<Result | 'All'>('All');
   const [open, setOpen] = useState<string | null>(null);
-  const [saved, decide] = useDecisions();
+  const review = useReviewLog(snapshot?.project ?? null);
+  const saved = review.log;
   const ready = readiness(checks);
   const t = tally(checks);
   const areas = AREAS.filter(a => checks.some(c => c.area === a.id));
@@ -58,6 +50,12 @@ export function AreaReview({snapshot, corridorOverride}: {snapshot: Snapshot | n
   const passedHidden = filter === 'All' ? inArea.filter(c => c.result === 'Passed').length : 0;
   const sel = checks.find(c => c.key === open) ?? null;
   const project = snapshot?.project ?? corridor?.project ?? 'project';
+  const selFinding = sel && !sel.proposed ? snapshot?.findings.find(f => f.id === sel.key) ?? null : null;
+
+  if (selFinding && snapshot) {
+    return <FindingDecision findings={snapshot.findings} finding={selFinding} entries={saved.get(selFinding.id)} status={review.status}
+      reviewer={review.reviewer} save={review.save} onBack={() => setOpen(null)} />;
+  }
 
   return (
     <div className="hy-area">
@@ -107,7 +105,7 @@ export function AreaReview({snapshot, corridorOverride}: {snapshot: Snapshot | n
         </div>
       )}
 
-      {sel ? <Drawer check={sel} saved={saved[sel.key]} onDecide={(d, n) => decide(sel.key, d, n)} onClose={() => setOpen(null)} /> : null}
+      {sel ? <Drawer check={sel} onClose={() => setOpen(null)} /> : null}
     </div>
   );
 }
@@ -121,7 +119,7 @@ function CheckList({checks, saved, onOpen}: {checks: Check[]; saved: Saved; onOp
             <span className="hy-area__res">{c.result}</span>
             <span className="hy-mono">{c.ruleId}</span>
             <span className="hy-area__title">{c.title}{c.proposed ? <em> · proposed check</em> : null}</span>
-            {saved[c.key] ? <span className="hy-area__dec">{saved[c.key].decision}</span> : null}
+            {currentState(saved.get(c.key)).decision ? <span className="hy-area__dec">{decisionLabel(currentState(saved.get(c.key)).decision)}{currentState(saved.get(c.key)).locked ? ' · locked' : ''}</span> : null}
           </button>
         </li>
       ))}
@@ -129,8 +127,7 @@ function CheckList({checks, saved, onOpen}: {checks: Check[]; saved: Saved; onOp
   );
 }
 
-function Drawer({check, saved, onDecide, onClose}: {check: Check; saved?: Saved[string]; onDecide: (d: Decision, note: string) => void; onClose: () => void}) {
-  const [note, setNote] = useState(saved?.note ?? '');
+function Drawer({check, onClose}: {check: Check; onClose: () => void}) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', k);
@@ -153,11 +150,7 @@ function Drawer({check, saved, onDecide, onClose}: {check: Check; saved?: Saved[
           </div>
         ))}
       </div>
-      <label className="hy-drawer__note">Note for the record<textarea value={note} onChange={e => setNote(e.target.value)} rows={3} /></label>
-      <div className="hy-drawer__acts">
-        {DECISIONS.map(d => <button key={d} aria-pressed={saved?.decision === d} onClick={() => onDecide(d, note)}>{d}</button>)}
-      </div>
-      <p className="hy-drawer__fine">{saved ? `${saved.decision} · saved in this browser ${new Date(saved.at).toLocaleString()}` : 'Your decision is saved in this browser only until the review log is connected.'}</p>
+      <p className="hy-drawer__fine">Proposed check: it has no finding in the review log yet, so it cannot take an officer decision.</p>
     </aside>
   );
 }

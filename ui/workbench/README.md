@@ -67,6 +67,20 @@ evidence search). It maps the result to registered answer parts with sources. Un
 UNVERIFIED. Verified: tsc, build, `tests/ask.test.ts`, bridge round trip on an empty migrated DB.
 Unverified: real NH-753B data, real browser.
 
+### W4 Finding and officer decision (6 Dec 2026)
+
+Opening an engine finding from the Evaluation Centre shows `src/screens/FindingDecision.tsx`: plain-words
+title, two source pages side by side (`src/evidence/SourcePane.tsx`, stored bbox outlined), the value table
+(sibling findings of the same rule on the same pages, numbers in mono), four decisions (Accept as observation,
+Not applicable, Disagree (AI wrong), Needs site verification; a note is required for N/A and Disagree), the
+editable observation wording, and the audit trail (extracted -> rule -> result -> officer, each with user,
+time, rule version, revision). Decisions are written ONLY through `GET|POST /api/dpr/review`
+(`server/review.mjs`) to the sidecar's `dpr_review` (append-only `validation.review_decisions`); the history
+comes from the read-only `dpr_review_history` tool. Accept locks the item; unlocking is a logged `comment`
+with a required reason. The officer name is `HYPERION_REVIEWER` on the bridge (default `officer`), never
+taken from the page. No localStorage: without the bridge/sidecar the screen says "Sidecar offline" and
+saves nothing. The Ask sidebar's `/tool` stays read-only.
+
 
 ### Optional LLM (A14)
 

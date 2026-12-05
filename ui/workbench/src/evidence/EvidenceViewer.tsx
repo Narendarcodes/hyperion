@@ -12,7 +12,7 @@ export const docUrl = (docId: string) => `/api/dpr/doc/${encodeURIComponent(docI
 
 type PageView = {n: number; width: number; height: number; canvas: HTMLCanvasElement};
 
-async function loadPdfjs() {
+export async function loadPdfjs() {
   const pdfjs = await import('pdfjs-dist');
   const worker = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
   pdfjs.GlobalWorkerOptions.workerSrc = worker;

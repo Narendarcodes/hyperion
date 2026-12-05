@@ -5,6 +5,7 @@
 import {execFile} from 'node:child_process';
 import {createReadStream, statSync} from 'node:fs';
 import {askLlm, llmConfig} from './llm-ask.mjs';
+import {handleReview} from './review.mjs';
 
 export const ASK_TOOLS = ['dpr_findings', 'dpr_standards_search', 'dpr_evidence_search', 'dpr_facts'];
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
@@ -60,7 +61,10 @@ function send(res, code, body) {
   res.end(JSON.stringify(body));
 }
 
-/** Vite plugin. Health: GET /api/dpr/health. Call: POST /api/dpr/tool {name, args}. Source PDF: GET /api/dpr/doc/<revision id>. */
+/** Officer identity recorded on every decision (W4). Set by whoever runs the bridge, never by the page. */
+export const reviewerName = () => (process.env.HYPERION_REVIEWER || '').trim() || 'officer';
+
+/** Vite plugin. Health: GET /api/dpr/health. Decisions (W4): GET|POST /api/dpr/review. Call: POST /api/dpr/tool {name, args}. Source PDF: GET /api/dpr/doc/<revision id>. */
 export function dprBridge() {
   return {
     name: 'hyperion-dpr-bridge',
@@ -71,7 +75,7 @@ export function dprBridge() {
         if (!cwd) return send(res, 404, {ok: false, error: 'bridge disabled: HYPERION_SIDECAR_DIR not set'});
         if (req.method === 'GET' && req.url === '/health') {
           return send(res, 200, {ok: true, project: process.env.HYPERION_PROJECT || null,
-            edition: process.env.HYPERION_STD_EDITION || 'IRC:37-2018', tools: ASK_TOOLS, llm: llmConfig()?.model ?? null});
+            edition: process.env.HYPERION_STD_EDITION || 'IRC:37-2018', tools: ASK_TOOLS, llm: llmConfig()?.model ?? null, review: true, reviewer: reviewerName()});
         }
         if (req.method === 'GET' && req.url?.startsWith('/doc/')) return serveDoc(req.url, res, id => sidecarDocPath(cwd, id));
         if (req.method === 'POST' && req.url === '/ask') {
@@ -96,6 +100,16 @@ export function dprBridge() {
             }
             try { send(res, 200, {ok: true, ...(await askLlm(q, ctx, run, {cfg}))}); }
             catch (e) { send(res, 200, {ok: false, error: String(e?.message ?? e)}); }
+          });
+          return;
+        }
+        if (req.url === '/review' || req.url?.startsWith('/review?')) {
+          // W4: the only write path. Ask (/tool) stays read-only; dpr_review is reachable only from here.
+          let body = '';
+          req.on('data', c => { body += c; if (body.length > 65536) req.destroy(); });
+          req.on('end', async () => {
+            const [code, out] = await handleReview(req.method, req.url, body, reviewerName(), (n, a) => runTool(cwd, n, a));
+            send(res, code, out);
           });
           return;
         }

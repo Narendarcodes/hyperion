@@ -157,6 +157,26 @@ def dpr_review(conn, args, emb):
     return {"decision_id": row["id"], "finding_id": finding_id, "review_status": REVIEW_ACTIONS.get(action, prev["review_status"])}
 
 
+def dpr_review_history(conn, args, emb):
+    """Read-only: the append-only officer decision log (validation.review_decisions) for one finding or a whole
+    project, oldest first. The workbench W4 audit trail reads this; decisions are written only by dpr_review."""
+    finding_id, project = args.get("finding_id"), args.get("project")
+    if not finding_id and not project:
+        raise ToolError("finding_id or project is required")
+    sql = ("SELECT d.id, d.target_id AS finding_id, d.action, d.corrected_value, d.reviewer, d.reason, d.created_at "
+           "FROM validation.review_decisions d WHERE d.target_type='finding'")
+    params = []
+    if finding_id:
+        sql += " AND d.target_id=%s"
+        params.append(str(finding_id))
+    if project:
+        sql += (" AND d.target_id IN (SELECT f.id::text FROM validation.findings f "
+                "JOIN validation.validation_runs v ON v.id=f.validation_run_id WHERE v.project_id=%s)")
+        params.append(project)
+    rows = conn.execute(sql + " ORDER BY d.created_at, d.id", params).fetchall()
+    return {"count": len(rows), "decisions": [dict(r) for r in rows]}
+
+
 def dpr_extract_status(conn, args, emb):
     (project,) = _req(args, "project")
     rows = conn.execute(
@@ -168,7 +188,8 @@ def dpr_extract_status(conn, args, emb):
 
 
 TOOLS = {f.__name__: f for f in (dpr_register, dpr_ingest, std_ingest, dpr_facts, dpr_evidence_search, dpr_standards_search,
-                                 dpr_applicability, dpr_validate, dpr_findings, dpr_review, dpr_extract_status)}
+                                 dpr_applicability, dpr_validate, dpr_findings, dpr_review, dpr_review_history,
+                                 dpr_extract_status)}
 WRITES = {"dpr_register", "dpr_ingest", "std_ingest", "dpr_applicability", "dpr_validate", "dpr_review",
           "dpr_evidence_search", "dpr_standards_search"}  # searches log a retrieval_run row
 

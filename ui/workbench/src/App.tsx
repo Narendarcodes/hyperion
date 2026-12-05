@@ -15,6 +15,7 @@ const ProjectsHome = lazy(() => import('./screens/ProjectsHome').then(m => ({def
 const ReviewDesk = lazy(() => import('./screens/ReviewDesk').then(m => ({default: m.ReviewDesk})));
 const RegisterW5 = lazy(() => import('./screens/RegisterW5').then(m => ({default: m.RegisterW5})));
 const LetterW6 = lazy(() => import('./screens/LetterW6').then(m => ({default: m.LetterW6})));
+const ReviewRunW7 = lazy(() => import('./screens/ReviewRunW7').then(m => ({default: m.ReviewRunW7})));
 const Corridor = lazy(() => import('./screens/Corridor').then(m => ({default: m.Corridor})));
 const KnowledgeBase = lazy(() => import('./screens/KnowledgeBase').then(m => ({default: m.KnowledgeBase})));
 const ModelHub = lazy(() => import('./screens/ModelHub').then(m => ({default: m.ModelHub})));
@@ -38,6 +39,7 @@ function Screen({route}: {route: Route}) {
   if (route.kind === 'project' && route.screen === 'corridor') return <Corridor projectId={route.projectId} />;
   if (route.kind === 'project' && route.screen === 'register') return <RegisterW5 projectId={route.projectId} />;
   if (route.kind === 'project' && route.screen === 'letter') return <LetterW6 projectId={route.projectId} />;
+  if (route.kind === 'project' && route.screen === 'review-run') return <ReviewRunW7 projectId={route.projectId} />;
   if (route.kind === 'project' && route.screen === 'home') return <ProjectHome projectId={route.projectId} />;
   if (route.kind === 'project' && route.screen === 'evaluation-centre') return <EvaluationCentre projectId={route.projectId} />;
   return <StubScreen title={screenLabel(route)} step={STEP[route.screen] ?? 'a later step'} />;

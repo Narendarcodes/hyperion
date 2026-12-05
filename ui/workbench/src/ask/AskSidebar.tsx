@@ -23,7 +23,11 @@ export const LOCAL_MODEL_ENDPOINT = 'http://127.0.0.1:11434';
 export const ASK_CONNECTED = false as const;
 
 type Turn = {id: number; question: string; sample?: boolean; tool?: string; model?: string; parts?: AnswerPart[]; error?: string; pending?: boolean;
-  calls?: {name: string; sourced: number}[]; ms?: number; t0?: number};
+  calls?: {name: string; sourced: number}[]; ms?: number; t0?: number;
+  /** Phase 2: live steps from streamed AG-UI-named events (real tool calls only). */
+  steps?: {key: string; label: string; done: boolean}[]; followUps?: string[]; actions?: {label: string; screen: string}[]};
+
+type AskEvent = {type: string; [k: string]: unknown};
 
 /** Assistant persona: name confirmed by the owner 5 Dec 2026 20:45 IST; animated mascot in Saarthi.tsx. */
 export const ASSISTANT_NAME = 'Saarthi';
@@ -50,7 +54,7 @@ function useBridge(): (AskContext & {llm?: string | null}) | null {
   return ctx;
 }
 
-export function AskSidebar({contextLabel}: {contextLabel: string}) {
+export function AskSidebar({contextLabel, projectId = 'p1'}: {contextLabel: string; projectId?: string}) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const bridge = useBridge();
   const update = (id: number, patch: Partial<Turn>) => setTurns(ts => ts.map(t => (t.id === id ? {...t, ...patch} : t)));
@@ -60,13 +64,9 @@ export function AskSidebar({contextLabel}: {contextLabel: string}) {
     if (!q) return;
     const id = Date.now();
     if (bridge?.llm) {
-      // A14: model picks the dpr_* tool calls server-side; parts carry sources minted from tool results.
-      setTurns(t => [...t, {id, question: q, tool: `${bridge.llm} (choosing tools)`, model: bridge.llm ?? undefined, pending: true, t0: performance.now()}]);
-      fetch('/api/dpr/ask', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({question: q})})
-        .then(r => r.json())
-        .then(env => (env?.ok
-          ? setTurns(ts => ts.map(t => (t.id === id ? {...t, pending: false, model: env.model, calls: env.calls ?? [], ms: t.t0 != null ? performance.now() - t.t0 : undefined, tool: (env.calls ?? []).map((c: {name: string}) => c.name).join(' + ') || 'no tool call', parts: env.parts} : t)))
-          : update(id, {pending: false, error: String(env?.error ?? 'model failed')})))
+      // Phase 2: the model picks dpr_* tools server-side; the bridge streams AG-UI-named events as NDJSON.
+      setTurns(t => [...t, {id, question: q, tool: `${bridge.llm} (choosing tools)`, model: bridge.llm ?? undefined, pending: true, t0: performance.now(), steps: []}]);
+      streamAsk(q, ev => setTurns(ts => ts.map(t => (t.id === id ? applyEvent(t, ev) : t))))
         .catch(e => update(id, {pending: false, error: String(e)}));
       return;
     }
@@ -146,6 +146,16 @@ export function AskSidebar({contextLabel}: {contextLabel: string}) {
                   <VStack gap={2}>
                     <StepTrace turn={t} />
                     <AnswerView parts={t.parts} />
+                    {t.actions?.length ? (
+                      <div className="hy-next">
+                        {t.actions.map(a => <a key={a.label} className="hy-next__act" href={`#/p/${projectId}/${a.screen}`}>{a.label}</a>)}
+                      </div>
+                    ) : null}
+                    {t.followUps?.length && t.id === lastId ? (
+                      <div className="hy-next" aria-label="Suggested follow-up questions">
+                        {t.followUps.map(f => <button key={f} type="button" className="hy-ask__pill" onClick={() => onSubmit(f)}>{f}</button>)}
+                      </div>
+                    ) : null}
                   </VStack>
                 ) : t.pending ? (
                   <StepTrace turn={t} />
@@ -182,6 +192,15 @@ export function AskSidebar({contextLabel}: {contextLabel: string}) {
 function StepTrace({turn}: {turn: Turn}) {
   const calls = turn.calls ?? [];
   const secs = turn.ms != null ? ` for ${(turn.ms / 1000).toFixed(1)} s` : '';
+  if (turn.pending && turn.steps?.length) {
+    return (
+      <div className="hy-steps" aria-live="polite">
+        <ol className="hy-live">
+          {turn.steps.map(st => <li key={st.key} data-done={st.done ? 'true' : 'false'}>{st.label}{st.done ? null : <ThinkingDots />}</li>)}
+        </ol>
+      </div>
+    );
+  }
   if (turn.pending) {
     return (
       <div className="hy-steps" aria-live="polite">
@@ -200,4 +219,59 @@ function StepTrace({turn}: {turn: Turn}) {
       </ol>
     </details>
   );
+}
+
+/** POST /api/dpr/ask and feed each NDJSON event to onEvent; a plain-JSON reply (older bridge) is mapped to RUN_FINISHED. */
+async function streamAsk(question: string, onEvent: (ev: AskEvent) => void): Promise<void> {
+  const r = await fetch('/api/dpr/ask', {method: 'POST', headers: {'content-type': 'application/json', accept: 'application/x-ndjson'}, body: JSON.stringify({question})});
+  if (!(r.headers.get('content-type') ?? '').includes('ndjson') || !r.body) {
+    const env = await r.json();
+    return onEvent(env?.ok ? {type: 'RUN_FINISHED', ...env} : {type: 'RUN_ERROR', error: env?.error ?? 'model failed'});
+  }
+  const reader = r.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  for (;;) {
+    const {done, value} = await reader.read();
+    if (value) buf += dec.decode(value, {stream: true});
+    let nl;
+    while ((nl = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, nl).trim();
+      buf = buf.slice(nl + 1);
+      if (line) { try { onEvent(JSON.parse(line)); } catch { /* skip a malformed line */ } }
+    }
+    if (done) break;
+  }
+}
+
+/** Reduce one streamed event into the turn. Only real events change the step list. */
+export function applyEvent(t: Turn, ev: AskEvent): Turn {
+  const steps = [...(t.steps ?? [])];
+  const finishOpen = () => steps.forEach((s, i) => { if (!s.done) steps[i] = {...s, done: true}; });
+  switch (ev.type) {
+    case 'STEP_STARTED':
+      finishOpen();
+      steps.push({key: `step-${String(ev.round)}`, label: String(ev.step), done: false});
+      return {...t, steps};
+    case 'TOOL_CALL_START':
+      finishOpen();
+      steps.push({key: `tool-${String(ev.id)}`, label: `${STEP_LABEL[String(ev.name)] ?? String(ev.name)}…`, done: false});
+      return {...t, steps, tool: String(ev.name)};
+    case 'TOOL_CALL_RESULT': {
+      const i = steps.findIndex(s => s.key === `tool-${String(ev.id)}`);
+      const label = `${STEP_LABEL[String(ev.name)] ?? String(ev.name)} · ${Number(ev.sourced ?? 0)} source${Number(ev.sourced) === 1 ? '' : 's'}`;
+      if (i >= 0) steps[i] = {...steps[i], label, done: true};
+      return {...t, steps};
+    }
+    case 'RUN_FINISHED': {
+      const calls = (ev.calls as {name: string; sourced: number}[] | undefined) ?? [];
+      return {...t, pending: false, steps, model: String(ev.model ?? t.model ?? ''), calls, parts: (ev.parts as AnswerPart[]) ?? [],
+        followUps: (ev.followUps as string[]) ?? [], actions: (ev.actions as {label: string; screen: string}[]) ?? [],
+        ms: t.t0 != null ? performance.now() - t.t0 : undefined, tool: calls.map(c => c.name).join(' + ') || 'no tool call'};
+    }
+    case 'RUN_ERROR':
+      return {...t, pending: false, error: String(ev.error ?? 'model failed')};
+    default:
+      return t;
+  }
 }

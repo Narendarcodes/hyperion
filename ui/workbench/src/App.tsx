@@ -78,7 +78,7 @@ export function App({mode, onModeChange}: {mode: ColorMode; onModeChange: (m: Co
         }
         end={
           <LayoutPanel width={380} hasDivider isScrollable={false} label="Ask Hyperion" role="complementary">
-            <AskSidebar contextLabel={contextLabel} />
+            <AskSidebar contextLabel={contextLabel} projectId={route.kind === 'project' ? route.projectId : undefined} />
           </LayoutPanel>
         }
       />

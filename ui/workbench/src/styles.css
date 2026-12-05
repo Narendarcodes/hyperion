@@ -277,3 +277,27 @@ h1, h2, h3 { letter-spacing: -0.02em; }
   .hy-saarthi__lid { transform: scaleY(0); }
   .hy-dots i, .hy-saarthi__dot { opacity: .7; }
 }
+
+/* Phase 2 generative Ask: finding cards, live steps, actions, follow-ups */
+.hy-fcards { display: flex; flex-direction: column; gap: 8px; }
+.hy-fcard { border: 1px solid var(--color-border); border-radius: 12px; padding: 9px 11px; background: var(--color-background-surface, #fff); }
+.hy-fcard__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; }
+.hy-fcard__state { font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+.hy-fcard__state::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #9ca3af; }
+.hy-fcard[data-state='Failed'] .hy-fcard__state { color: #b91c1c; } .hy-fcard[data-state='Failed'] .hy-fcard__state::before { background: #b91c1c; }
+.hy-fcard[data-state='Needs review'] .hy-fcard__state { color: #b45309; } .hy-fcard[data-state='Needs review'] .hy-fcard__state::before { background: #d97706; }
+.hy-fcard[data-state='Passed'] .hy-fcard__state { color: #15803d; } .hy-fcard[data-state='Passed'] .hy-fcard__state::before { background: #15803d; }
+.hy-fcard__title { font-size: 13px; font-weight: 600; margin-top: 3px; }
+.hy-fcard__msg { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+.hy-fcard__vals { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.hy-fcard__val { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; font-size: 12px; }
+.hy-fcard__val span { color: var(--color-text-secondary); }
+.hy-fcard__val .hy-chip { grid-column: 1 / -1; justify-self: start; }
+.hy-live { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--color-text-secondary); }
+.hy-live li { display: flex; align-items: center; gap: 7px; }
+.hy-live li::before { content: ''; width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid currentColor; flex: none; }
+.hy-live li[data-done='true']::before { background: #15803d; border-color: #15803d; }
+.hy-live li[data-done='true'] { color: var(--color-text-primary); }
+.hy-next { display: flex; flex-wrap: wrap; gap: 6px; }
+.hy-next__act { font: inherit; font-size: 12px; font-weight: 500; border-radius: 999px; padding: 5px 11px; border: 1px solid var(--hy-ink); background: var(--hy-ink); color: #fff; text-decoration: none; }
+.hy-ask .hy-chip { white-space: normal; max-width: 100%; text-align: left; height: auto; }

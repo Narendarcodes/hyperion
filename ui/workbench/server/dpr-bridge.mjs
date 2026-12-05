@@ -83,7 +83,18 @@ export function dprBridge() {
             let q;
             try { q = String(JSON.parse(body).question ?? '').trim(); } catch { return send(res, 400, {ok: false, error: 'bad json'}); }
             const ctx = {project: process.env.HYPERION_PROJECT || null, edition: process.env.HYPERION_STD_EDITION || 'IRC:37-2018'};
-            try { send(res, 200, {ok: true, ...(await askLlm(q, ctx, (n, a) => runTool(cwd, n, a), {cfg}))}); }
+            const run = (n, a) => runTool(cwd, n, a);
+            if (String(req.headers.accept || '').includes('application/x-ndjson')) {
+              // Phase 2: stream AG-UI-named events as NDJSON so the sidebar shows real steps while the model works.
+              res.statusCode = 200;
+              res.setHeader('content-type', 'application/x-ndjson');
+              res.setHeader('cache-control', 'no-store');
+              const emit = ev => res.write(JSON.stringify(ev) + '\n');
+              try { await askLlm(q, ctx, run, {cfg, emit}); }
+              catch (e) { emit({type: 'RUN_ERROR', error: String(e?.message ?? e)}); }
+              return res.end();
+            }
+            try { send(res, 200, {ok: true, ...(await askLlm(q, ctx, run, {cfg}))}); }
             catch (e) { send(res, 200, {ok: false, error: String(e?.message ?? e)}); }
           });
           return;

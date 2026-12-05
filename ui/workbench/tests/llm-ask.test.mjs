@@ -1,7 +1,7 @@
 // node --test tests/llm-ask.test.mjs  (synthetic data; fake chat endpoint; no model, no NHAI data)
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {askLlm, llmConfig, mintSources, scopedArgs, toLlmParts, ASK_SYSTEM_PROMPT} from '../server/llm-ask.mjs';
+import {askLlm, componentsFor, llmConfig, mintSources, nextSteps, scopedArgs, toLlmParts, ASK_SYSTEM_PROMPT} from '../server/llm-ask.mjs';
 
 const ctx = {project: 'SYN1', edition: 'IRC:37-2018'};
 const reply = message => ({ok: true, json: async () => ({choices: [{message}]})});
@@ -44,4 +44,37 @@ test('A21: finding sources carry docId + bbox + printed page so Ask chips open t
   const m = mintSources('dpr_findings', {project: 'SYN1'}, {findings: [f]}, 0);
   assert.deepEqual(m.sources.S1, {doc: 'Traffic.pdf (R0)', page: 134, printed: '79', cell: 'T2P-01', docId: '11111111-2222-3333-4444-555555555555', bbox: [0.1, 0.2, 0.3, 0.25]});
   assert.match(m.digest, /VDF=2\.009 \(Traffic\.pdf p\.134\)/);
+});
+
+// Phase 2 (A25): generative components come from tool output; events stream in AG-UI order.
+const synFinding = (rule, state, vals) => ({rule_id: rule, state, title: `${rule} title`, message: 'm', lineage_problem: null,
+  evidence: vals.map(([label, v, page]) => ({document: 'Syn.pdf', revision: 'R0', pdf_page_index: page, label, raw_value: v, unit: null, doc_id: 'd1', bbox: [0, 0, 1, 1]}))});
+
+test('A25: dpr_findings -> FindingCards (fail first) + ValueCompare for two-value findings; unsourced rows dropped', () => {
+  const res = {findings: [synFinding('R-PASS', 'PASS', [['x', '1', 1]]), synFinding('R-FAIL', 'FAIL', [['a', '148+250', 25], ['b', '148+500', 17]]),
+    {rule_id: 'R-NOSRC', state: 'FAIL', title: 't', message: 'm', evidence: [{document: 'Syn.pdf', label: 'z', raw_value: '9'}]}]};
+  const parts = componentsFor('dpr_findings', res);
+  assert.equal(parts[0].kind, 'FindingCards');
+  assert.deepEqual(parts[0].items.map(i => i.id), ['R-FAIL', 'R-PASS']);
+  assert.equal(parts[0].items[0].values[0].source.page, 26);
+  assert.equal(parts[0].items[0].values[1].source.docId, 'd1');
+  assert.equal(parts[1].kind, 'ValueCompare');
+  assert.deepEqual([parts[1].a.value, parts[1].b.value], ['148+250', '148+500']);
+  assert.deepEqual(componentsFor('dpr_facts', {facts: []}), []);
+});
+
+test('A25: askLlm emits RUN_STARTED, STEP, TOOL_CALL_START/RESULT, RUN_FINISHED with components, follow-ups and actions', async () => {
+  const replies = [
+    reply({content: '', tool_calls: [{id: 't1', function: {name: 'dpr_findings', arguments: '{}'}}]}),
+    reply({content: '{"answer":[{"text":"One check failed.","sources":["S1"]}]}'}),
+  ];
+  const events = [];
+  const out = await askLlm('Why did the checks fail?', ctx, async () => ({ok: true, result: {findings: [synFinding('R-FAIL', 'FAIL', [['a', '1', 2], ['b', '2', 3]])]}}),
+    {cfg: {baseUrl: 'http://fake', model: 'fake', apiKey: 'injected'}, fetchImpl: async () => replies.shift(), log: () => {}, emit: e => events.push(e)});
+  assert.deepEqual(events.map(e => e.type), ['RUN_STARTED', 'STEP_STARTED', 'TOOL_CALL_START', 'TOOL_CALL_RESULT', 'STEP_STARTED', 'STEP_FINISHED', 'RUN_FINISHED']);
+  assert.equal(events[3].components[0].kind, 'FindingCards');
+  assert.deepEqual(out.parts.map(p => p.kind), ['EvidenceCard', 'FindingCards', 'ValueCompare']);
+  assert.ok(out.followUps.length >= 2);
+  assert.deepEqual(out.actions.map(a => a.screen), ['evaluation-centre', 'corridor']);
+  assert.deepEqual(nextSteps([]).actions, []);
 });

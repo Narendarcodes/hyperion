@@ -4,7 +4,7 @@ import {Blockquote} from '@astryxdesign/core/Blockquote';
 import {HStack} from '@astryxdesign/core/HStack';
 import {Text} from '@astryxdesign/core/Text';
 import {VStack} from '@astryxdesign/core/VStack';
-import {EvidenceChips, UnverifiedChip, isSourced, type EvidenceSource} from '../evidence/EvidenceChip';
+import {EvidenceChip, EvidenceChips, UnverifiedChip, isSourced, type EvidenceSource} from '../evidence/EvidenceChip';
 import {SEVERITY_VARIANT} from '../evidence/severity';
 import type {FindingSeverity} from '../sample';
 
@@ -24,9 +24,18 @@ export type AnswerPart =
   | ({kind: 'ValueCompare'; label: string; a: {doc: string; value: string}; b: {doc: string; value: string}} & Sourced)
   | ({kind: 'ObservationDraft'; severity: FindingSeverity; text: string} & Sourced)
   | ({kind: 'ClauseCompare'; left: {edition: string; text: string}; right: {edition: string; text: string}} & Sourced)
-  | ({kind: 'PriorityList'; items: string[]} & Sourced);
+  | ({kind: 'PriorityList'; items: string[]} & Sourced)
+  | ({kind: 'FindingCards'; items: FindingCardItem[]} & Sourced);
 
-export const REGISTERED_KINDS = ['FindingList', 'EvidenceCard', 'ClauseQuote', 'ValueCompare', 'ObservationDraft', 'ClauseCompare', 'PriorityList'] as const;
+/** Phase 2: one card per check, built server-side from dpr_findings output (never from model text). */
+export type FindingCardItem = {id: string; state: string; title: string; message: string; severity?: string | null;
+  values: {label: string; value: string; source: EvidenceSource}[]};
+
+const STATE_WORD: Record<string, string> = {FAIL: 'Failed', MISMATCH: 'Failed', REVIEW: 'Needs review', NEEDS_REVIEW: 'Needs review',
+  NOT_EVALUATED: "Couldn't confirm", PASS: 'Passed', MATCHED: 'Passed'};
+export const stateWord = (s: string) => STATE_WORD[s.toUpperCase()] ?? s;
+
+export const REGISTERED_KINDS = ['FindingList', 'EvidenceCard', 'ClauseQuote', 'ValueCompare', 'ObservationDraft', 'ClauseCompare', 'PriorityList', 'FindingCards'] as const;
 
 function Body({part}: {part: AnswerPart}): ReactNode {
   switch (part.kind) {
@@ -82,6 +91,28 @@ function Body({part}: {part: AnswerPart}): ReactNode {
           <Text type="supporting">{part.left.text}</Text><Text type="supporting">{part.right.text}</Text>
         </div>
       );
+    case 'FindingCards':
+      return (
+        <div className="hy-fcards">
+          {part.items.map(i => (
+            <div key={i.id} className="hy-fcard" data-state={stateWord(i.state)}>
+              <div className="hy-fcard__head">
+                <span className="hy-fcard__state">{stateWord(i.state)}</span>
+                <span className="hy-mono">{i.id}</span>
+              </div>
+              <div className="hy-fcard__title">{i.title}</div>
+              {i.message ? <div className="hy-fcard__msg">{i.message}</div> : null}
+              <div className="hy-fcard__vals">
+                {i.values.map((v, k) => (
+                  <div key={k} className="hy-fcard__val">
+                    <span>{v.label}</span><b className="hy-mono">{v.value || '—'}</b><EvidenceChip source={v.source} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      );
     case 'PriorityList':
       return (
         <ol className="hy-trail">
@@ -104,7 +135,7 @@ export function AnswerPartView({part}: {part: AnswerPart}) {
     <div className={sourced ? 'hy-answer-part' : 'hy-answer-part hy-unverified-block'} data-kind={part.kind}>
       <Text type="supporting" color="secondary">{part.kind}</Text>
       <div className={sourced ? undefined : 'hy-claim'}><Body part={part} /></div>
-      <EvidenceChips sources={part.sources} />
+      {part.kind === 'FindingCards' ? null : <EvidenceChips sources={part.sources} />}
     </div>
   );
 }

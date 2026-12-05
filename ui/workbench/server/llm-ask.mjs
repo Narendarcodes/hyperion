@@ -73,6 +73,49 @@ export function mintSources(name, args, result, start) {
   return {sources, digest: lines.join('\n') || 'No sourced rows.', next: n};
 }
 
+/**
+ * Phase 2 generative Ask: UI components built from TOOL OUTPUT only (never from model text), so every
+ * number on a card is the number the tool returned, with its own source. dpr_findings -> one FindingCards
+ * part (non-pass findings first, max 6) + a ValueCompare for each finding that compares exactly two values.
+ * dpr_facts -> nothing extra (the model sentences cite them). Unsourced rows are dropped, never shown.
+ */
+const STATE_ORDER = {FAIL: 0, MISMATCH: 0, REVIEW: 1, NEEDS_REVIEW: 1, NOT_EVALUATED: 2, PASS: 3, MATCHED: 3};
+const srcOf = e => (e && e.pdf_page_index != null
+  ? Object.fromEntries(Object.entries({doc: `${e.document}${e.revision ? ` (${e.revision})` : ''}`, page: e.pdf_page_index + 1, printed: e.printed_page ?? null,
+    cell: e.label ?? null, docId: e.doc_id ?? null, bbox: e.bbox ?? null}).filter(([, v]) => v != null))
+  : null);
+export function componentsFor(name, result) {
+  if (name !== 'dpr_findings') return [];
+  const fs = (result?.findings ?? []).filter(f => !f.lineage_problem)
+    .sort((a, b) => (STATE_ORDER[String(a.state).toUpperCase()] ?? 2) - (STATE_ORDER[String(b.state).toUpperCase()] ?? 2));
+  const items = [], compares = [];
+  for (const f of fs.slice(0, 6)) {
+    const values = (f.evidence ?? []).map(e => ({label: String(e.label ?? ''), value: `${e.raw_value ?? ''}${e.unit ? ' ' + e.unit : ''}`.trim(), source: srcOf(e)})).filter(v => v.source);
+    if (!values.length) continue;
+    items.push({id: String(f.rule_id), state: String(f.state), title: String(f.title ?? f.rule_id), message: String(f.message ?? ''), severity: f.severity ?? null, values});
+    if (values.length === 2 && String(f.state).toUpperCase() !== 'PASS') {
+      compares.push({kind: 'ValueCompare', label: `${f.rule_id} · ${f.title ?? ''}`.trim(),
+        a: {doc: values[0].source.doc, value: values[0].value}, b: {doc: values[1].source.doc, value: values[1].value},
+        sources: values.map(v => v.source)});
+    }
+  }
+  if (!items.length) return [];
+  return [{kind: 'FindingCards', items, sources: items.flatMap(i => i.values.map(v => v.source))}, ...compares.slice(0, 2)];
+}
+
+/** Follow-up questions and action buttons offered after an answer, chosen from the tools that ran. */
+export function nextSteps(calls) {
+  const names = new Set(calls.map(c => c.name));
+  const followUps = names.has('dpr_findings')
+    ? ['Which IRC clause applies to the first failed check?', 'Draft an observation for the consultant', 'What should I review first?']
+    : names.has('dpr_facts') ? ['Is this value checked against another document?', 'Why did the checks fail?']
+      : ['Why did the checks fail?', 'Which numbers differ between traffic and pavement?'];
+  const actions = names.has('dpr_findings')
+    ? [{label: 'Open the findings', screen: 'evaluation-centre'}, {label: 'Show on the corridor', screen: 'corridor'}]
+    : [];
+  return {followUps, actions};
+}
+
 /** Model JSON -> AnswerPart[]; unknown/missing source ids leave the part unsourced (UNVERIFIED). */
 export function toLlmParts(content, sources) {
   let items;
@@ -89,11 +132,15 @@ export function toLlmParts(content, sources) {
 }
 
 /** Tool-calling loop. runTool(name, args) -> bridge envelope {ok, result|error}. fetchImpl for tests. */
-export async function askLlm(question, ctx, runTool, {cfg = llmConfig(), fetchImpl = fetch, maxRounds = 4, log = console.log} = {}) {
+export async function askLlm(question, ctx, runTool, {cfg = llmConfig(), fetchImpl = fetch, maxRounds = 4, log = console.log, emit = () => {}} = {}) {
+  // AG-UI-named events (RUN_STARTED, STEP_STARTED/FINISHED, TOOL_CALL_START/RESULT, RUN_FINISHED); no dependency.
+  emit({type: 'RUN_STARTED', model: cfg.model});
+  const components = [];
   const messages = [{role: 'system', content: SYSTEM}, {role: 'user', content: question}];
   const calls = [];
   let sources = {}, n = 0;
   for (let round = 0; round <= maxRounds; round++) {
+    emit({type: 'STEP_STARTED', step: round === 0 ? 'Reading your question and choosing tools' : 'Reading tool results', round});
     const body = {model: cfg.model, messages, temperature: 0, ...(round < maxRounds ? {tools: LLM_TOOLS, tool_choice: 'auto'} : {})};
     const r = await fetchImpl(`${cfg.baseUrl}/chat/completions`, {method: 'POST',
       headers: {'content-type': 'application/json', authorization: `Bearer ${cfg.apiKey}`}, body: JSON.stringify(body)});
@@ -102,7 +149,10 @@ export async function askLlm(question, ctx, runTool, {cfg = llmConfig(), fetchIm
     const tcs = msg.tool_calls ?? [];
     if (!tcs.length) {
       log(`[ask-llm] model=${cfg.model} final answer after ${calls.length} tool call(s)`);
-      return {model: cfg.model, calls, parts: toLlmParts(msg.content, sources)};
+      const out = {model: cfg.model, calls, parts: [...toLlmParts(msg.content, sources), ...components], ...nextSteps(calls)};
+      emit({type: 'STEP_FINISHED', step: 'Writing the answer', round});
+      emit({type: 'RUN_FINISHED', ...out});
+      return out;
     }
     messages.push({role: 'assistant', content: msg.content ?? '', tool_calls: tcs});
     for (const tc of tcs) {
@@ -114,10 +164,14 @@ export async function askLlm(question, ctx, runTool, {cfg = llmConfig(), fetchIm
       else {
         const args = scopedArgs(name, raw, ctx);
         log(`[ask-llm] model chose tool ${name} ${JSON.stringify(args)}`);
+        emit({type: 'TOOL_CALL_START', id: tc.id, name, args});
         const env = await runTool(name, args);
         const minted = env?.ok ? mintSources(name, args, env.result, n) : {sources: {}, digest: `ERROR: ${env?.error ?? 'tool failed'}`, next: n};
         sources = {...sources, ...minted.sources}; n = minted.next; digest = minted.digest;
         calls.push({name, args, sourced: Object.keys(minted.sources).length, ok: !!env?.ok});
+        const made = env?.ok ? componentsFor(name, env.result) : [];
+        components.push(...made);
+        emit({type: 'TOOL_CALL_RESULT', id: tc.id, name, ok: !!env?.ok, sourced: Object.keys(minted.sources).length, components: made});
       }
       messages.push({role: 'tool', tool_call_id: tc.id, name, content: digest});
     }

@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import db, registry, rules, standards, t2p, tcs, rag, findings
+from . import db, registry, rules, standards, t2p, tcs, xdoc, rag, findings
 from .embed import HashingEmbedder, backfill, get_embedder
 from .tools import ToolError, document_path, ensure_local_dsn, export_workbench, run_tool
 
@@ -82,7 +82,8 @@ def main(argv=None):
     elif args.cmd == "load-rules":
         out = [c["id"] for c in rules.load_cards(conn)]
     elif args.cmd == "validate":
-        out = [r["state"] for r in t2p.run(conn, args.project) + tcs.run(conn, args.project, tuple(args.coverage) if args.coverage else None)]
+        out = [r["state"] for r in t2p.run(conn, args.project) + tcs.run(conn, args.project, tuple(args.coverage) if args.coverage else None)
+               + xdoc.run(conn, args.project)]
         conn.commit()
         out = {s: out.count(s) for s in set(out)}
     elif args.cmd == "search":

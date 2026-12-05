@@ -9,7 +9,7 @@ import psycopg
 import pytest
 
 from dbfixtures import make_dpr, make_standard, make_tcs
-from hyperion_extract import db, registry, rules, rag, t2p, tcs, findings, standards
+from hyperion_extract import db, registry, rules, rag, t2p, tcs, xdoc, findings, standards
 from hyperion_extract.adapters import GraniteDocling2BAdapter, XiaomiOCR0Adapter, LiveInferenceUnavailable
 from hyperion_extract.embed import HashingEmbedder
 from hyperion_extract.facts import add_manual_fact
@@ -27,7 +27,8 @@ def conn(tmp_path_factory):
         admin.execute(f"CREATE DATABASE {name}")
     dsn = psycopg.conninfo.make_conninfo(DSN, dbname=name)
     c = db.connect(dsn)
-    assert db.migrate(c) == ["0001_core.sql", "0002_standards.sql", "0003_validation.sql", "0004_views_grants.sql"]
+    assert db.migrate(c) == ["0001_core.sql", "0002_standards.sql", "0003_validation.sql", "0004_views_grants.sql",
+                              "0005_xdoc_module.sql"]
     assert db.migrate(c) == []
     yield c
     c.close()
@@ -135,6 +136,37 @@ def test_t2p_and_lineage(conn, world):
     assert lin and all(l["clause_no"] == "4.5.1" and l["edition"] == "IRC:37-2018" and l["filename"] and l["revision_sha256"] for l in lin)
     comp = conn.execute("SELECT computed FROM validation.validation_runs WHERE rule_id='T2P-09'").fetchone()["computed"]
     assert comp["deterministic_outcome"] == "Failed"
+
+
+def test_xdoc_rules_on_synthetic_project(conn, world, tmp_path):
+    """TCS-C7, XDOC-01, XDOC-02 end to end on a separate synthetic project (owner-approved 2026-12-05)."""
+    pid = "XDOC-PRJ"
+    sched = [{"sr": 1, "from": "0+000", "to": "1+000", "length": "1000", "tcs_id": "TCS-1"},
+             {"sr": 2, "from": "1+000", "to": "2+000", "length": "1000", "tcs_id": "TCS-2"}]
+    r = registry.register_document(conn, pid, make_tcs(tmp_path / "x.pdf", sched), "tcs_schedule", "R0")
+    registry.ingest_revision(conn, r["revision_id"], embedder=world["emb"])
+    rid = r["revision_id"]
+    facts = [(f"s{d['sr']}", "tcs.row", d) for d in sched] + [
+        ("r1", "xdoc.tcs_ref_row", {"table": "drain", "from": "0+000", "to": "1+000", "tcs_id": "TCS-1"}),
+        ("r2", "xdoc.tcs_ref_row", {"table": "drain", "from": "1+050", "to": "2+000", "tcs_id": "TCS-2"}),
+        ("t1", "xdoc.structure_total", {"type": "VUP", "count": "2", "doc": "schedule_b"}),
+        ("t2", "xdoc.structure_total", {"type": "VUP", "count": "3", "doc": "main_report"}),
+        ("c1", "xdoc.summary_count", {"group": "SB", "type": "VUP", "count": "2", "doc": "schedule_b"}),
+        ("c2", "xdoc.summary_count", {"group": "SB", "type": "PUP", "count": "1", "doc": "schedule_b"}),
+        ("w1", "xdoc.summary_row", {"group": "SB", "type": "VUP"}), ("w2", "xdoc.summary_row", {"group": "SB", "type": "VUP"})]
+    for k, code, v in facts:
+        add_manual_fact(conn, pid, rid, 0, k, k, code, json.dumps(v))
+    res = xdoc.run(conn, pid)
+    conn.commit()
+    st = {}
+    for x in res:
+        st.setdefault(conn.execute("SELECT rule_id FROM validation.validation_runs WHERE id=%s", (x["run_id"],)).fetchone()["rule_id"], []).append(x["state"])
+    assert st == {"TCS-C7": ["Failed"], "XDOC-01": ["Failed"], "XDOC-02": ["Failed", "Passed"]}
+    assert findings.lineage_violations(conn, pid) == []
+    e = registry.register_document(conn, "XDOC-EMPTY", make_tcs(tmp_path / "e.pdf", sched[:1]), "tcs_schedule", "R0")
+    empty = xdoc.run(conn, "XDOC-EMPTY")
+    assert e["revision_id"] and {x["state"] for x in empty} == {"Not evaluated"} and all(x["finding_id"] is None for x in empty)
+    conn.rollback()
 
 
 def test_finding_without_fact_link_is_rejected(conn, world):

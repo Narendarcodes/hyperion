@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {ChatComposer} from '@astryxdesign/core/Chat';
 import {HStack} from '@astryxdesign/core/HStack';
 import {Text} from '@astryxdesign/core/Text';
@@ -8,6 +8,7 @@ import {AnswerView, countableParts} from './answerRegistry';
 import {SAMPLE_ANSWER} from './sampleAnswer';
 import {planQuestion, toParts, type AskContext} from './toolAnswer';
 import type {AnswerPart} from './answerRegistry';
+import {Saarthi, ThinkingDots, type SaarthiState} from './Saarthi';
 
 /**
  * Persistent right "Ask Hyperion" sidebar (UI-PLAN owner requirement 1).
@@ -24,7 +25,7 @@ export const ASK_CONNECTED = false as const;
 type Turn = {id: number; question: string; sample?: boolean; tool?: string; model?: string; parts?: AnswerPart[]; error?: string; pending?: boolean;
   calls?: {name: string; sourced: number}[]; ms?: number; t0?: number};
 
-/** Assistant persona (owner 5 Dec 2026 asked for a named character; name proposed, pending owner confirmation). */
+/** Assistant persona: name confirmed by the owner 5 Dec 2026 20:45 IST; animated mascot in Saarthi.tsx. */
 export const ASSISTANT_NAME = 'Saarthi';
 const SUGGESTIONS = ['Why did the checks fail?', 'Which numbers differ between traffic and pavement?', 'What should I review first?'];
 const STEP_LABEL: Record<string, string> = {
@@ -79,6 +80,22 @@ export function AskSidebar({contextLabel}: {contextLabel: string}) {
       .catch(e => update(id, {pending: false, error: String(e)}));
   };
 
+  // Mascot state: thinking while any turn runs; a short 'replying' gesture when an answer lands.
+  const anyPending = turns.some(t => t.pending);
+  const [replying, setReplying] = useState(false);
+  const wasPending = useRef(false);
+  useEffect(() => {
+    if (wasPending.current && !anyPending) {
+      setReplying(true);
+      const id = setTimeout(() => setReplying(false), 1600);
+      wasPending.current = anyPending;
+      return () => clearTimeout(id);
+    }
+    wasPending.current = anyPending;
+  }, [anyPending]);
+  const mood: SaarthiState = anyPending ? 'thinking' : replying ? 'replying' : 'idle';
+  const lastId = turns.length ? turns[turns.length - 1].id : null;
+
   const live = !!bridge;
   const status = bridge ? (bridge.llm ? `${bridge.llm} · local tools` : 'Local tools') : 'Not connected';
   return (
@@ -98,7 +115,7 @@ export function AskSidebar({contextLabel}: {contextLabel: string}) {
         <div className="hy-ask__body">
           {turns.length === 0 ? (
             <div className="hy-ask__hello">
-              <img src="/brand/saarthi.webp" alt={`${ASSISTANT_NAME}, the Hyperion assistant: an engineer in a safety helmet holding road plans`} />
+              <div className="hy-ask__mascot"><Saarthi state={mood} size={150} label={`${ASSISTANT_NAME}, the Hyperion assistant: a friendly kilometre-stone mascot`} /></div>
               <p className="hy-ask__greet">How can I help you?</p>
               <p className="hy-ask__intro">I answer only from the uploaded reports and IRC codes, with the page behind every number.</p>
               <div className="hy-ask__pills">
@@ -116,7 +133,7 @@ export function AskSidebar({contextLabel}: {contextLabel: string}) {
             turns.map(t => (
               <VStack key={t.id} gap={2}>
                 <div className="hy-ask__q">{t.question}</div>
-                <div className="hy-ask__who"><img src="/brand/saarthi-avatar.webp" alt="" />{ASSISTANT_NAME}</div>
+                <div className="hy-ask__who"><Saarthi state={t.pending ? 'thinking' : t.id === lastId ? (mood === 'replying' ? 'replying' : 'idle') : 'idle'} size={30} bubble={false} label={ASSISTANT_NAME} />{ASSISTANT_NAME}{t.pending ? <ThinkingDots label={`${ASSISTANT_NAME} is working`} /> : null}</div>
                 {t.sample ? (
                   <VStack gap={2}>
                     <HStack gap={1} vAlign="center" wrap="wrap">
@@ -168,7 +185,7 @@ function StepTrace({turn}: {turn: Turn}) {
   if (turn.pending) {
     return (
       <div className="hy-steps" aria-live="polite">
-        <span style={{display: 'inline-flex', alignItems: 'center', gap: 6}}><i className="hy-pulse" />{turn.model ? 'Choosing tools and reading the reports…' : `Running ${turn.tool}…`}</span>
+        <span style={{display: 'inline-flex', alignItems: 'center', gap: 6}}><ThinkingDots />{turn.model ? 'Choosing tools and reading the reports…' : `Running ${turn.tool}…`}</span>
       </div>
     );
   }

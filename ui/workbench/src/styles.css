@@ -141,30 +141,34 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .hy-mono, .hy-chip { font-family: var(--font-family-code); font-size: 11.5px; }
 .hy-nhai-logo { width: 34px; height: 34px; object-fit: contain; display: block; }
 
-/* Welcome hero: aerial highway with moving traffic */
-.hy-hw { position: relative; width: 100%; aspect-ratio: 1280 / 471; min-height: 240px; border-radius: 14px; overflow: hidden; background: #b9a58a; isolation: isolate; }
-.hy-hw__road { position: absolute; inset: 0; display: flex; }
-.hy-hw__road img { width: 50%; height: 100%; object-fit: cover; display: block; }
-.hy-hw__traffic { position: absolute; inset: 0; overflow: hidden; }
-.hy-hw__veh {
-  position: absolute; top: var(--y); left: 0; width: var(--len); height: auto;
-  transform: translate(-110%, -50%); filter: drop-shadow(2px 3px 2px rgba(0,0,0,.35));
-  animation: hy-drive-right var(--dur) linear var(--delay) infinite; will-change: transform;
-}
-.hy-hw__veh--left { left: auto; right: 0; transform: translate(110%, -50%) scaleX(-1); animation-name: hy-drive-left; }
-@keyframes hy-drive-right { from { transform: translate(-110%, -50%); } to { transform: translate(calc(100cqw + 110%), -50%); } }
-@keyframes hy-drive-left { from { transform: translate(110%, -50%) scaleX(-1); } to { transform: translate(calc(-100cqw - 110%), -50%) scaleX(-1); } }
-.hy-hw__traffic { container-type: inline-size; }
-.hy-hw__shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,18,14,.55) 0%, rgba(20,18,14,0) 34%, rgba(20,18,14,0) 70%, rgba(20,18,14,.45) 100%); pointer-events: none; }
-.hy-hw__content { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 18px 22px; color: #fff; pointer-events: none; }
-.hy-hw__content > * { pointer-events: auto; }
-.hy-hw__title, .hy-hw__sub { color: #fff; }
-.hy-hw__title { font-size: clamp(22px, 2.4vw, 34px); font-weight: 600; letter-spacing: -0.04em; line-height: 1.1; margin: 0; text-shadow: 0 1px 12px rgba(0,0,0,.35); }
-.hy-hw__sub { font-size: 14px; opacity: .92; margin: 6px 0 0; max-width: 56ch; text-shadow: 0 1px 8px rgba(0,0,0,.4); }
+/* Welcome hero v4: side view (owner 5 Dec 2026 ~20:50 IST). Flat colours, no gradients. */
+.hy-hw2 { position: relative; width: 100%; aspect-ratio: 1280 / 540; min-height: 300px; border-radius: 14px; overflow: hidden; background: #F3F0EA; border: 1px solid var(--color-border); isolation: isolate; }
+.hy-hw2__svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hy-hw2__spin { transform-box: fill-box; }
+.hy-hw2__type { font-family: var(--font-family-body, 'Geist'), sans-serif; font-weight: 800; font-size: 250px; letter-spacing: -0.06em; fill: #E7E2D8; }
+.hy-hw2__loop { transform-box: view-box; animation: hy-hw2-scroll var(--dur, 40s) linear infinite; will-change: transform; }
+.hy-hw2__l1 { --dur: 90s; }
+.hy-hw2__l2 { --dur: 34s; }
+.hy-hw2__l3 { --dur: 11s; }
+.hy-hw2__l4 { --dur: 2.4s; }
+@keyframes hy-hw2-scroll { from { transform: translateX(0); } to { transform: translateX(var(--w)); } }
+.hy-hw2__spin { transform-origin: 50% 50%; animation: hy-hw2-spin .5s linear infinite; }
+@keyframes hy-hw2-spin { to { transform: rotate(360deg); } }
+.hy-hw2__truck { animation: hy-hw2-ride .9s ease-in-out infinite; }
+@keyframes hy-hw2-ride { 0%, 100% { translate: 0 0; } 50% { translate: 0 -1.5px; } }
+.hy-hw2__truck-pos { transform-box: view-box; animation: hy-hw2-drift 14s ease-in-out infinite; }
+@keyframes hy-hw2-drift { 0%, 100% { transform: translateX(470px); } 50% { transform: translateX(510px); } }
+.hy-hw2__car { transform-box: view-box; animation: hy-hw2-car 9s linear infinite; }
+@keyframes hy-hw2-car { 0% { transform: translateX(-220px); } 70%, 100% { transform: translateX(1300px); } }
+.hy-hw2__readout { position: absolute; top: 16px; right: 20px; display: flex; gap: 14px; font-family: var(--font-family-code, 'Geist Mono'), monospace; font-size: 11px; letter-spacing: .06em; color: #6F6A60; font-variant-numeric: tabular-nums; }
+.hy-hw2__content { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-start; gap: 14px; align-items: flex-start; padding: 18px 22px; pointer-events: none; }
+.hy-hw2__content > * { pointer-events: auto; }
+.hy-hw__title { font-size: clamp(22px, 2.4vw, 34px); font-weight: 600; letter-spacing: -0.04em; line-height: 1.1; margin: 0; color: var(--hy-ink, #1C1B18); max-width: 22ch; }
+.hy-hw__sub { font-size: 14px; margin: 6px 0 0; max-width: 46ch; color: #57534B; }
 .hy-hw__actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.hy-hw__btn { font: inherit; font-size: 13px; font-weight: 500; border-radius: 999px; padding: 7px 14px; border: 1px solid rgba(255,255,255,.55); background: rgba(255,255,255,.14); color: #fff; backdrop-filter: blur(6px); cursor: pointer; text-decoration: none; }
-.hy-hw__btn--primary { background: #fff; color: var(--hy-ink); border-color: #fff; }
-@media (prefers-reduced-motion: reduce) { .hy-hw__veh { animation-play-state: paused; } }
+.hy-hw__btn { font: inherit; font-size: 13px; font-weight: 500; border-radius: 999px; padding: 7px 14px; border: 1px solid #D8D2C6; background: #FFFFFF; color: var(--hy-ink, #1C1B18); cursor: pointer; text-decoration: none; }
+.hy-hw__btn--primary { background: var(--hy-ink, #1C1B18); color: #fff; border-color: var(--hy-ink, #1C1B18); }
+@media (prefers-reduced-motion: reduce) { .hy-hw2 * { animation-play-state: paused !important; } }
 
 /* Ask panel, Verba-style: one white rounded card, named assistant, serif greeting, pills, round composer */
 .hy-ask { display: flex; flex-direction: column; height: 100%; padding: 12px; gap: 10px; background: var(--color-background-body); }
@@ -192,9 +196,6 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .hy-steps summary::-webkit-details-marker { display: none; }
 .hy-steps ol { margin: 6px 0 2px; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; }
 .hy-steps li[data-state='running']::marker { color: var(--hy-accent); }
-.hy-pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--hy-accent); animation: hy-pulse 1s ease-in-out infinite; }
-@keyframes hy-pulse { 50% { opacity: .25; } }
-@media (prefers-reduced-motion: reduce) { .hy-pulse { animation: none; } }
 .hy-ask__composer { padding: 10px 12px 12px; border-top: 1px solid var(--color-border); }
 .hy-ask__ctx { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--color-background-body); border: 1px solid var(--color-border); margin-bottom: 6px; color: var(--color-text-secondary); }
 .hy-ask__foot { text-align: center; font-size: 11px; color: var(--color-text-secondary); }
@@ -236,3 +237,43 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .hy-status[data-state='REVIEW'] { color: #92400e; border-color: #f59e0b; background: #fffbeb; }
 .hy-status[data-state='FAIL'] { color: #991b1b; border-color: #ef4444; background: #fef2f2; }
 .hy-status[data-state='PASS'] { color: #166534; border-color: #22c55e; background: #f0fdf4; }
+
+/* ---- Saarthi mascot (owner 5 Dec 2026 20:45 IST): inline SVG + CSS, no gradients, no emoji ---- */
+.hy-saarthi { display: block; overflow: visible; }
+.hy-saarthi g, .hy-saarthi__lid, .hy-saarthi__shadow, .hy-saarthi__dot { transform-box: fill-box; }
+.hy-saarthi__bob { transform-origin: 50% 100%; animation: hy-sa-bob 3.2s ease-in-out infinite; }
+.hy-saarthi__breathe { transform-origin: 50% 100%; animation: hy-sa-breathe 3.2s ease-in-out infinite; }
+.hy-saarthi__shadow { transform-origin: 50% 50%; animation: hy-sa-shadow 3.2s ease-in-out infinite; }
+.hy-saarthi__lid { transform-origin: 50% 0%; transform: scaleY(0); animation: hy-sa-blink 4.6s infinite; }
+.hy-saarthi__pupils { transition: transform .18s ease-out; }
+.hy-saarthi__arm-l { transform-origin: 50% 8%; animation: hy-sa-sway 3.2s ease-in-out infinite; }
+.hy-saarthi__arm-r { transform-origin: 30% 10%; }
+.hy-saarthi__bubble { opacity: 0; transform-origin: 0% 100%; transform: scale(.6); transition: opacity .2s ease, transform .25s ease; }
+.hy-saarthi[data-state='thinking'] .hy-saarthi__bubble { opacity: 1; transform: scale(1); }
+.hy-saarthi[data-state='thinking'] .hy-saarthi__bob { animation-duration: 1.6s; }
+.hy-saarthi[data-state='thinking'] .hy-saarthi__mouth { d: path('M61 90 h10'); }
+.hy-saarthi__dot { animation: hy-sa-dot 1.1s ease-in-out infinite; transform-origin: 50% 50%; }
+.hy-saarthi__dot:nth-of-type(2) { animation-delay: .15s; }
+.hy-saarthi__dot:nth-of-type(3) { animation-delay: .3s; }
+.hy-saarthi[data-state='replying'] .hy-saarthi__arm-r { animation: hy-sa-wave 1.3s ease-in-out 1; }
+.hy-saarthi[data-state='replying'] .hy-saarthi__hop { animation: hy-sa-hop .55s ease-out 1; }
+@keyframes hy-sa-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes hy-sa-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 1.03); } }
+@keyframes hy-sa-shadow { 0%, 100% { transform: scaleX(1); opacity: .12; } 50% { transform: scaleX(.88); opacity: .08; } }
+@keyframes hy-sa-blink { 0%, 92%, 100% { transform: scaleY(0); } 95% { transform: scaleY(1); } }
+@keyframes hy-sa-sway { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(4deg); } }
+@keyframes hy-sa-wave { 0% { transform: rotate(0); } 20% { transform: rotate(-150deg); } 40% { transform: rotate(-120deg); } 60% { transform: rotate(-155deg); } 80% { transform: rotate(-125deg); } 100% { transform: rotate(0); } }
+@keyframes hy-sa-hop { 0% { transform: translateY(0); } 40% { transform: translateY(-7px); } 70% { transform: translateY(1px); } 100% { transform: translateY(0); } }
+@keyframes hy-sa-dot { 0%, 100% { transform: translateY(0); opacity: .35; } 40% { transform: translateY(-2.5px); opacity: 1; } }
+.hy-ask__mascot { display: grid; place-items: center; width: 168px; height: 150px; }
+.hy-ask__who .hy-saarthi { flex: none; }
+/* inline thinking dots (step trace, streaming) */
+.hy-dots { display: inline-flex; align-items: center; gap: 3px; height: 10px; }
+.hy-dots i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .35; animation: hy-sa-dot 1.1s ease-in-out infinite; }
+.hy-dots i:nth-child(2) { animation-delay: .15s; }
+.hy-dots i:nth-child(3) { animation-delay: .3s; }
+@media (prefers-reduced-motion: reduce) {
+  .hy-saarthi *, .hy-dots i { animation: none !important; transition: none !important; }
+  .hy-saarthi__lid { transform: scaleY(0); }
+  .hy-dots i, .hy-saarthi__dot { opacity: .7; }
+}

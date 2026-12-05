@@ -84,3 +84,9 @@ Behind an HTTP proxy, Node's fetch needs `NODE_USE_ENV_PROXY=1`. The dev log pri
 
 2 Review Desk on real data (pdf.js page, engine findings, persisted decisions), 3 Evaluation Centre, 4 Register + export, 5 Projects from the engine, 6 Corridor, 7 Ask answers on the
 local model, 8 Knowledge Base / Model Hub / Settings. No tests yet. Production bundle is ~1.1 MB JS (no code splitting yet).
+
+## Saarthi mascot and welcome hero
+
+- `src/ask/Saarthi.tsx`: the Ask assistant, an animated kilometre-stone mascot drawn as inline SVG + CSS (no images, gradients or emoji). States: `idle` (bob, breathing, blink, eyes follow the pointer), `thinking` (speech bubble with animated dots) and `replying` (one wave and a hop). `ThinkingDots` is the inline indicator used in the step trace.
+- `src/welcome/HighwayScene.tsx`: Projects hero, a side-view container truck with parallax scenery, turning wheels and a decorative chainage readout (not data).
+- Both honour `prefers-reduced-motion` (every animation paused; pointer tracking off).

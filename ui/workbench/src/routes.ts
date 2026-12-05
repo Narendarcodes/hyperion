@@ -9,6 +9,7 @@ export const WORKSPACE_SCREENS = [
 ] as const;
 
 export const PROJECT_SCREENS = [
+  {id: 'home', label: 'Project home'},
   {id: 'evaluation-centre', label: 'Evaluation Centre'},
   {id: 'corridor', label: 'Corridor'},
   {id: 'review-desk', label: 'Review Desk'},
@@ -30,7 +31,7 @@ const DEFAULT_ROUTE: Route = {kind: 'workspace', screen: 'projects'};
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   if (parts[0] === 'p' && parts[1]) {
-    const screen = PROJECT_SCREENS.find(s => s.id === parts[2])?.id ?? 'evaluation-centre';
+    const screen = PROJECT_SCREENS.find(s => s.id === parts[2])?.id ?? 'home';
     return {kind: 'project', projectId: decodeURIComponent(parts[1]), screen};
   }
   const ws = WORKSPACE_SCREENS.find(s => s.id === parts[0]);

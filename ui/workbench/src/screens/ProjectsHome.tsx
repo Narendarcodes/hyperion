@@ -38,14 +38,14 @@ function Stat({label, value, hint}: {label: string; value: string; hint?: string
 }
 
 function ProjectCard({p}: {p: ProjectSummary}) {
-  const go = (screen: 'evaluation-centre' | 'corridor') => hrefFor({kind: 'project', projectId: p.id, screen});
+  const go = (screen: 'home' | 'evaluation-centre' | 'corridor') => hrefFor({kind: 'project', projectId: p.id, screen});
   const open = p.tally.Failed + p.tally['Needs review'];
   return (
     <Card padding={4}>
       <VStack gap={3}>
         <HStack hAlign="between" vAlign="center" gap={3}>
           <VStack gap={0.5}>
-            <Link href={go('evaluation-centre')}><Text size="lg" weight="semibold">{p.name}</Text></Link>
+            <Link href={go('home')}><Text size="lg" weight="semibold">{p.name}</Text></Link>
             <Text type="supporting" color="secondary" hasTabularNumbers>
               {p.extent ? `Km ${fmtKm(p.extent.from)} to ${fmtKm(p.extent.to)} · ${(p.extent.to - p.extent.from).toFixed(3)} km · ` : ''}
               {p.docs.length} document{p.docs.length === 1 ? '' : 's'} read

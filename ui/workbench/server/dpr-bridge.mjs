@@ -62,7 +62,7 @@ function send(res, code, body) {
 }
 
 /** Officer identity recorded on every decision (W4). Set by whoever runs the bridge, never by the page. */
-export const reviewerName = () => (process.env.HYPERION_REVIEWER || '').trim() || 'officer';
+export const reviewerName = () => (process.env.HYPERION_REVIEWER || '').trim() || 'Reviewing officer (demo)';
 
 /** Vite plugin. Health: GET /api/dpr/health. Decisions (W4): GET|POST /api/dpr/review. Call: POST /api/dpr/tool {name, args}. Source PDF: GET /api/dpr/doc/<revision id>. */
 export function dprBridge() {

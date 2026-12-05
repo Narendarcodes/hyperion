@@ -58,8 +58,21 @@ test('proposed toggle off by default excludes TCS-C*/XDOC/corridor checks and co
   assert.equal(on.cells.get(cellKey('sch-b', 'cross-doc'))!.status, 'Failed');
   assert.equal(on.cells.get(cellKey('sch-b', 'chainage'))!.status, 'Failed');    // corridor area -> Chainage
   assert.equal(on.cells.get(cellKey('sch-a', 'cross-doc'))!.status, 'Not checked');
-  // single-document 'other' check has no fixed family: listed as unplaced, never hidden
-  assert.deepEqual(on.unplaced.map(u => [u.check.ruleId, u.reason]), [['XDOC-02', 'no-family']]);
+  // owner decision: a single-document XDOC-02 check is Completeness, not unplaced
+  assert.equal(on.cells.get(cellKey('sch-a', 'complete'))!.status, 'Failed');
+  assert.equal(on.unplaced.length, 0);
+});
+
+test('TCS-06 (drawing register) is Completeness; other single-document "other" checks stay unplaced', () => {
+  const cov = buildCoverage([chk('TCS-06', 'Inconclusive', [TCS]), chk('ZZZ-01', 'Failed', [SCHA])], {includeProposed: false});
+  assert.equal(cov.cells.get(cellKey('sch-b', 'complete'))!.status, "Couldn't confirm");
+  assert.equal(cov.cells.get(cellKey('sch-b', 'chainage'))!.status, 'Not checked');
+  assert.deepEqual(cov.unplaced.map(u => [u.check.ruleId, u.reason]), [['ZZZ-01', 'no-family']]);
+});
+
+test('Sch E/F/G labels carry "label unverified"; no row or cell says N/A', () => {
+  for (const id of ['sch-e', 'sch-f', 'sch-g']) assert.equal(ROWS.find(r => r.id === id)!.note, 'label unverified');
+  assert.ok(!ROWS.some(r => /n\/a/i.test(`${r.label} ${r.note ?? ''}`)));
 });
 
 test('a check whose documents match no row is listed as unplaced', () => {

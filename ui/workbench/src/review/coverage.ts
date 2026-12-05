@@ -9,6 +9,9 @@
  *  - COLUMN: the check's area from the existing categoryOf() (areas.ts), through AREA_FAMILY.
  *    The 'other' area has no fixed family: it counts as Cross-doc only when its evidence really spans
  *    two or more documents; otherwise it is listed as "checked, family not set" (never hidden).
+ *  - Owner decisions (6 Dec 01:29 IST): a single-document XDOC-02 check (a summary count vs its own rows)
+ *    is Completeness, and TCS-06 (every TCS id exists in the drawing register) is Completeness.
+ *  - No hand-written N/A cells: a cell with no source makes no claim.
  *  - A cell with no check is NOT CHECKED. It is drawn hatched with that text; it is never blank and
  *    never shown as a pass.
  *  - Proposed rules (TCS-C*, XDOC-*, T2P-08..12) are not expert-approved yet; they count only when the
@@ -49,9 +52,9 @@ export const ROWS: CoverageRow[] = [
   {id: 'sch-b', group: 'Schedules', label: 'Sch B Development', docs: [sch('b'), /\btcs schedule\b/i], note: 'includes the TCS schedule'},
   {id: 'sch-c', group: 'Schedules', label: 'Sch C Project facilities', docs: [sch('c')]},
   {id: 'sch-d', group: 'Schedules', label: 'Sch D Specifications', docs: [sch('d')]},
-  {id: 'sch-e', group: 'Schedules', label: 'Sch E Maintenance', docs: [sch('e')]},
-  {id: 'sch-f', group: 'Schedules', label: 'Sch F Applicable permits', docs: [sch('f')]},
-  {id: 'sch-g', group: 'Schedules', label: 'Sch G Guarantees', docs: [sch('g')]},
+  {id: 'sch-e', group: 'Schedules', label: 'Sch E Maintenance', docs: [sch('e')], note: 'label unverified'},
+  {id: 'sch-f', group: 'Schedules', label: 'Sch F Applicable permits', docs: [sch('f')], note: 'label unverified'},
+  {id: 'sch-g', group: 'Schedules', label: 'Sch G Guarantees', docs: [sch('g')], note: 'label unverified'},
   {id: 'sch-h', group: 'Schedules', label: 'Sch H Payment weightages', docs: [sch('h')]},
 ];
 
@@ -72,10 +75,16 @@ export function docsOf(c: Check): string[] {
   return [...new Set(c.values.map(v => v.source.doc).filter(Boolean))];
 }
 
+/** Rule-level families set by the owner; they win over the area mapping. */
+export const RULE_FAMILY: Record<string, FamilyId> = {'TCS-06': 'complete'};
+
 export function familyOf(c: Check): FamilyId | null {
+  const id = c.ruleId.trim().toUpperCase();
+  if (RULE_FAMILY[id]) return RULE_FAMILY[id];
   const f = AREA_FAMILY[c.area];
   if (f) return f;
-  return docsOf(c).length >= 2 ? 'cross-doc' : null;
+  if (docsOf(c).length >= 2) return 'cross-doc';
+  return id === 'XDOC-02' ? 'complete' : null;
 }
 
 /** Worst first. A cell shows its worst result. */

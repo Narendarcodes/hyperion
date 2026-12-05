@@ -18,6 +18,7 @@ const Corridor = lazy(() => import('./screens/Corridor').then(m => ({default: m.
 const KnowledgeBase = lazy(() => import('./screens/KnowledgeBase').then(m => ({default: m.KnowledgeBase})));
 const ModelHub = lazy(() => import('./screens/ModelHub').then(m => ({default: m.ModelHub})));
 const Settings = lazy(() => import('./screens/Settings').then(m => ({default: m.Settings})));
+const ProjectHome = lazy(() => import('./screens/ProjectHome').then(m => ({default: m.ProjectHome})));
 const EvaluationCentre = lazy(() => import('./screens/EvaluationCentre').then(m => ({default: m.EvaluationCentre})));
 
 export type ColorMode = 'light' | 'dark' | 'system';
@@ -35,6 +36,7 @@ function Screen({route}: {route: Route}) {
   if (route.kind === 'project' && route.screen === 'review-desk') return <ReviewDesk />;
   if (route.kind === 'project' && route.screen === 'corridor') return <Corridor projectId={route.projectId} />;
   if (route.kind === 'project' && route.screen === 'register') return <Register projectId={route.projectId} />;
+  if (route.kind === 'project' && route.screen === 'home') return <ProjectHome projectId={route.projectId} />;
   if (route.kind === 'project' && route.screen === 'evaluation-centre') return <EvaluationCentre projectId={route.projectId} />;
   return <StubScreen title={screenLabel(route)} step={STEP[route.screen] ?? 'a later step'} />;
 }
@@ -55,7 +57,7 @@ export function App({mode, onModeChange}: {mode: ColorMode; onModeChange: (m: Co
                 <BreadcrumbItem href={hrefFor({kind: 'workspace', screen: 'projects'})} isCurrent={route.kind === 'workspace' && route.screen === 'projects'}>
                   Projects
                 </BreadcrumbItem>
-                {route.kind === 'project' ? <BreadcrumbItem href={hrefFor({kind: 'project', projectId: route.projectId, screen: 'evaluation-centre'})}>{projectName}</BreadcrumbItem> : null}
+                {route.kind === 'project' ? <BreadcrumbItem href={hrefFor({kind: 'project', projectId: route.projectId, screen: 'home'})}>{projectName}</BreadcrumbItem> : null}
                 {!(route.kind === 'workspace' && route.screen === 'projects') ? <BreadcrumbItem isCurrent>{label}</BreadcrumbItem> : null}
               </Breadcrumbs>
               <SegmentedControl label="Colour theme" size="sm" value={mode} onChange={v => onModeChange(v as ColorMode)}>

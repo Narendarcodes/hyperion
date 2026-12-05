@@ -1,4 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
+import {HalftoneShader} from '../brand/HalftoneShader';
 import {ChatComposer} from '@astryxdesign/core/Chat';
 import {HStack} from '@astryxdesign/core/HStack';
 import {Text} from '@astryxdesign/core/Text';
@@ -102,9 +103,10 @@ export function AskSidebar({contextLabel, projectId = 'p1'}: {contextLabel: stri
     <div className="hy-ask">
       <div className="hy-ask__card">
         {/* Owner 5 Dec 2026: the Hyperion logo appears only here, in the assistant panel. */}
-        <div className="hy-ask__head">
+        <div className="hy-ask__head hy-halftone-host">
+          <HalftoneShader motif="jaali" intensity={0.6} />
           <img className="hy-ask__logo" src="/brand/hyperion.svg" alt="Hyperion" />
-          <div>
+          <div className="hy-halftone-scrim">
             <div className="hy-ask__name">{ASSISTANT_NAME}</div>
             <div className="hy-ask__role">Hyperion review assistant</div>
           </div>
@@ -114,7 +116,8 @@ export function AskSidebar({contextLabel, projectId = 'p1'}: {contextLabel: stri
         </div>
         <div className="hy-ask__body">
           {turns.length === 0 ? (
-            <div className="hy-ask__hello">
+            <div className="hy-ask__hello hy-halftone-host">
+              <HalftoneShader motif="rangoli" intensity={0.5} />
               <div className="hy-ask__mascot"><Saarthi state={mood} size={150} label={`${ASSISTANT_NAME}, the Hyperion assistant: a friendly kilometre-stone mascot`} /></div>
               <p className="hy-ask__greet">How can I help you?</p>
               <p className="hy-ask__intro">I answer only from the uploaded reports and IRC codes, with the page behind every number.</p>

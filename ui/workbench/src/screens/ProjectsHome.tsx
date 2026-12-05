@@ -13,6 +13,7 @@ import {useLocalData} from '../data/useLocalData';
 import type {ProjectSummary} from '../data/projects';
 import {hrefFor} from '../routes';
 import {HighwayScene} from '../welcome/HighwayScene';
+import {HalftoneShader} from '../brand/HalftoneShader';
 
 /**
  * Projects = welcome screen. Every number comes from the local engine outputs (useLocalData):
@@ -101,7 +102,8 @@ export function ProjectsHome() {
   return (
     <VStack gap={4}>
       <HighwayScene>
-        <div>
+        <HalftoneShader motif="rangoli" intensity={0.9} />
+        <div className="hy-halftone-scrim">
           <p className="hy-hw__title">{greeting()}. Every number, back to its page.</p>
           <p className="hy-hw__sub">
             {first ? `${first.name}: ${open ? `${open} check${open === 1 ? '' : 's'} to look at before approval.` : 'nothing open.'} Saarthi shows the page behind every claim.`

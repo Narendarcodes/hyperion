@@ -7,7 +7,9 @@ export type LiveSegment = {from: number; to: number; label: string; page: number
 export type LivePoint = {track: 'structures' | 'junctions'; km: number; label: string; page: number};
 export type LiveCheck = {id: string; state: 'FAIL' | 'REVIEW' | 'PASS'; severity: 'warning' | 'info' | 'error'; title: string; message: string;
   km_from: number; km_to: number; sources: {doc: string; page: number}[]};
-export type LiveCorridor = {schema: 'hyperion.corridor.v1'; project: string; doc: string; doc_sha256: string; start_km: number; end_km: number;
+export type LiveCorridor = {schema: 'hyperion.corridor.v1'; project: string; doc: string; doc_sha256: string;
+  /** Sidecar revision id of the Schedule B PDF (extract_corridor.py --doc-id); lets chips open the viewer. */
+  doc_id?: string | null; start_km: number; end_km: number;
   tracks: {id: string; label: string; doc: string; segments: LiveSegment[]}[]; points: LivePoint[]; checks: LiveCheck[];
   counts: Record<string, number>};
 

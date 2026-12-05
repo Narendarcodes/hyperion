@@ -29,7 +29,7 @@ export function CorridorLive({data}: {data: LiveCorridor}) {
   const tcs = data.tracks.find(t => t.id === 'tcs')!, pav = data.tracks.find(t => t.id === 'pavement');
   const problems = data.checks.filter(c => c.state !== 'PASS');
   const doc = data.doc;
-  const src = (page: number, cell?: string) => ({doc, page, cell});
+  const src = (page: number, cell?: string) => ({doc, page, cell, docId: data.doc_id ?? null});
 
   const scrub = (e: PointerEvent<HTMLDivElement>) => {
     if (e.type === 'pointermove' && e.buttons !== 1) return;

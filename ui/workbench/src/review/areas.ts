@@ -49,7 +49,7 @@ export function buildChecks(snapshot: Snapshot | null, corridor: LiveCorridor | 
   for (const c of corridor?.checks ?? []) {
     const span = c.km_to > c.km_from ? `${fmtKm(c.km_from)} to ${fmtKm(c.km_to)}` : fmtKm(c.km_from);
     out.push({key: `${c.id}@${c.km_from}`, ruleId: c.id, title: c.title, message: c.message, area: categoryOf(c.id), result: resultOf(c.state), proposed: true,
-      values: c.sources.map((s, i) => ({label: i === 0 ? `Stretch ${span}` : 'Also on', value: `p. ${s.page}`, source: {doc: s.doc, page: s.page}})),
+      values: c.sources.map((s, i) => ({label: i === 0 ? `Stretch ${span}` : 'Also on', value: `p. ${s.page}`, source: {doc: s.doc, page: s.page, docId: corridor?.doc_id ?? null}})),
       clause: null});
   }
   return out;

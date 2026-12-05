@@ -3,7 +3,9 @@
 
 Deterministic, text-layer only (pdfplumber). No model. Every segment/point/check carries the
 physical page it was read from, so the Corridor screen can show an evidence chip for it.
-Usage: python3 scripts/extract_corridor.py "<Schedule B.pdf>" public/data/corridor.json [--project NH753B]
+Usage: python3 scripts/extract_corridor.py "<Schedule B.pdf>" public/data/corridor.json [--project NH753B] [--doc-id <revision id>]
+--doc-id: the sidecar revision id of this PDF once it is registered (register ... --ingest); with it, Corridor
+chips open the evidence viewer through the dev bridge (GET /api/dpr/doc/<id>). Without it chips show doc + page only.
 Checks emitted here (TCS-C1..C4) are the PROPOSED TCS-schedule continuity checks, not approved rules.
 """
 import hashlib, json, re, sys
@@ -13,7 +15,7 @@ KM = r'(\d{1,3}\+\d{3})'
 def km(s): a, b = s.split('+'); return round(int(a) + int(b) / 1000, 3)
 def fkm(x): w = int(x + 1e-9); return f"{w}+{round((x - w) * 1000):03d}"
 
-def main(pdf, out, project='NH753B'):
+def main(pdf, out, project='NH753B', doc_id=None):
     doc = pdf.replace('\\', '/').split('/')[-1]
     sha = hashlib.sha256(open(pdf, 'rb').read()).hexdigest()
     tcs, pav, structs, junc = [], [], [], []
@@ -49,6 +51,8 @@ def main(pdf, out, project='NH753B'):
                                                         else 'New bridge' if re.search(r'(?i)new bridges', ctx) else 'Bridge' if re.search(r'(?i)bridges? to be', ctx) else None)
                     if kind: structs.append({'km': km(m.group(3)), 'label': kind, 'page': pg})
     tcs.sort(key=lambda r: r['from'])
+    # Junctions: Schedule B lists some junctions twice (summary table in 3.1 and again in 3.2); keep one per chainage + type.
+    jseen = set(); junc = [j for j in sorted(junc, key=lambda j: (j['km'], j['page'])) if not ((j['km'], j['label'][0]) in jseen or jseen.add((j['km'], j['label'][0])))]
     seen = set(); structs = [s for s in sorted(structs, key=lambda s: s['km']) if not ((s['km'], s['label']) in seen or seen.add((s['km'], s['label'])))]
     checks = []
     def chk(cid, sev, title, msg, a, b, pages):
@@ -77,7 +81,7 @@ def main(pdf, out, project='NH753B'):
             else: chk('TCS-C6', 'info', 'Rigid pavement stretch matches the TCS schedule', f"{want.group(0)} from {fkm(pv['from'])} to {fkm(pv['to'])} in both the pavement table and the TCS schedule.", pv['from'], pv['to'], [pv['page']] + [r['page'] for r in over])
         total = sum(r['len_m'] for r in tcs)
         chk('TCS-C5', 'info', 'TCS lengths vs project length', f"{len(tcs)} TCS rows total {total/1000:.3f} km; project length {end-start:.3f} km ({fkm(start)} to {fkm(end)}).", start, end, [2] + [tcs[0]['page']])
-    data = {'schema': 'hyperion.corridor.v1', 'project': project, 'doc': doc, 'doc_sha256': sha, 'start_km': start, 'end_km': end,
+    data = {'schema': 'hyperion.corridor.v1', 'project': project, 'doc': doc, 'doc_sha256': sha, **({'doc_id': doc_id} if doc_id else {}), 'start_km': start, 'end_km': end,
             'tracks': [
                 {'id': 'tcs', 'label': 'Typical cross-sections (TCS)', 'doc': doc, 'segments': [{k: r[k] for k in ('from', 'to', 'label', 'page')} for r in tcs]},
                 {'id': 'pavement', 'label': 'Pavement reconstruction', 'doc': doc, 'segments': pav},
@@ -90,4 +94,5 @@ def main(pdf, out, project='NH753B'):
 
 if __name__ == '__main__':
     a = sys.argv[1:]; proj = a[a.index('--project') + 1] if '--project' in a else 'NH753B'
-    main(a[0], a[1], proj)
+    did = a[a.index('--doc-id') + 1] if '--doc-id' in a else None
+    main(a[0], a[1], proj, did)

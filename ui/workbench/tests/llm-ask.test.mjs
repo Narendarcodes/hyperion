@@ -78,3 +78,11 @@ test('A25: askLlm emits RUN_STARTED, STEP, TOOL_CALL_START/RESULT, RUN_FINISHED 
   assert.deepEqual(out.actions.map(a => a.screen), ['evaluation-centre', 'corridor']);
   assert.deepEqual(nextSteps([]).actions, []);
 });
+
+test('statefix: sidecar states Failed/Inconclusive/Passed order fail first; no ValueCompare for Passed', () => {
+  const res = {findings: [synFinding('R-P', 'Passed', [['a', '1', 1], ['b', '1', 2]]), synFinding('R-I', 'Inconclusive', [['x', '2', 3]]),
+    synFinding('R-F', 'Failed', [['c', '20', 4], ['d', '21', 5]])]};
+  const parts = componentsFor('dpr_findings', res);
+  assert.deepEqual(parts[0].items.map(i => i.id), ['R-F', 'R-I', 'R-P']);
+  assert.deepEqual(parts.filter(p => p.kind === 'ValueCompare').map(p => p.label.split(' ')[0]), ['R-F']);
+});

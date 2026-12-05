@@ -79,7 +79,7 @@ export function mintSources(name, args, result, start) {
  * part (non-pass findings first, max 6) + a ValueCompare for each finding that compares exactly two values.
  * dpr_facts -> nothing extra (the model sentences cite them). Unsourced rows are dropped, never shown.
  */
-const STATE_ORDER = {FAIL: 0, MISMATCH: 0, REVIEW: 1, NEEDS_REVIEW: 1, NOT_EVALUATED: 2, PASS: 3, MATCHED: 3};
+const STATE_ORDER = {FAIL: 0, FAILED: 0, MISMATCH: 0, REVIEW: 1, NEEDS_REVIEW: 1, 'REVIEW REQUIRED': 1, INCONCLUSIVE: 1, NOT_EVALUATED: 2, 'NOT EVALUATED': 2, PASS: 3, PASSED: 3, MATCHED: 3};
 const srcOf = e => (e && e.pdf_page_index != null
   ? Object.fromEntries(Object.entries({doc: `${e.document}${e.revision ? ` (${e.revision})` : ''}`, page: e.pdf_page_index + 1, printed: e.printed_page ?? null,
     cell: e.label ?? null, docId: e.doc_id ?? null, bbox: e.bbox ?? null}).filter(([, v]) => v != null))
@@ -93,7 +93,7 @@ export function componentsFor(name, result) {
     const values = (f.evidence ?? []).map(e => ({label: String(e.label ?? ''), value: `${e.raw_value ?? ''}${e.unit ? ' ' + e.unit : ''}`.trim(), source: srcOf(e)})).filter(v => v.source);
     if (!values.length) continue;
     items.push({id: String(f.rule_id), state: String(f.state), title: String(f.title ?? f.rule_id), message: String(f.message ?? ''), severity: f.severity ?? null, values});
-    if (values.length === 2 && String(f.state).toUpperCase() !== 'PASS') {
+    if (values.length === 2 && !['PASS', 'PASSED', 'MATCHED'].includes(String(f.state).toUpperCase())) {
       compares.push({kind: 'ValueCompare', label: `${f.rule_id} · ${f.title ?? ''}`.trim(),
         a: {doc: values[0].source.doc, value: values[0].value}, b: {doc: values[1].source.doc, value: values[1].value},
         sources: values.map(v => v.source)});

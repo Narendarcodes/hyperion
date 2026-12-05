@@ -222,7 +222,7 @@ export function HighwayScene({children}: {children?: React.ReactNode}) {
       <svg className="hy-hw2__svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice" aria-hidden="true">
         <rect width={W} height={H} fill={SKY} />
         {/* big outlined type behind the scene, as in the reference */}
-        <text x={W / 2} y={ROAD_Y - 64} textAnchor="middle" className="hy-hw2__type">NH-753B</text>
+        <text x={W * 0.7} y={ROAD_Y - 96} textAnchor="middle" className="hy-hw2__type">NHAI</text>
         <g transform={`translate(0 ${ROAD_Y - 372})`}><Loop width={W} className="hy-hw2__l1"><Hills /></Loop></g>
         <Loop width={W} className="hy-hw2__l2"><Trees /></Loop>
         <Loop width={W} className="hy-hw2__l3"><Roadside /></Loop>

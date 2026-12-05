@@ -143,8 +143,8 @@ export function Saarthi({state = 'idle', size = 140, label = 'Saarthi, the Hyper
               <ellipse cx="85" cy="88" rx="4" ry="2.4" fill={CHEEK} />
               <path className="hy-saarthi__mouth" d="M60 89 q6 5.5 12 0" fill="none" stroke={INK} strokeWidth="2.4" strokeLinecap="round" />
             </g>
-            {/* milestone lettering */}
-            <text x="66" y="107" textAnchor="middle" fontFamily="'Geist Mono', ui-monospace, monospace" fontSize="9.5" fontWeight="600" fill={INK} letterSpacing=".04em">NH 753B</text>
+            {/* name on the milestone (owner 5 Dec 21:24: SAARTHI, not the highway number) */}
+            <text x="66" y="107" textAnchor="middle" fontFamily="'Geist Mono', ui-monospace, monospace" fontSize="8.6" fontWeight="600" fill={INK} letterSpacing=".06em">SAARTHI</text>
           </g>
         </g>
       </g>

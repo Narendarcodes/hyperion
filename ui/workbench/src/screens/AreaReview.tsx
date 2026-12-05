@@ -19,6 +19,7 @@ import {currentState, decisionLabel, type LogEntry} from '../review/decisions';
 import {useReviewLog} from '../review/useReviewLog';
 import {FindingDecision} from './FindingDecision';
 import {CoverageMap} from './CoverageMap';
+import {ChecklistW3} from './ChecklistW3';
 
 type Saved = Map<string, LogEntry[]>;
 
@@ -38,7 +39,7 @@ export function AreaReview({snapshot, corridorOverride}: {snapshot: Snapshot | n
   const fetched = useCorridor();
   const corridor = corridorOverride ?? fetched;
   const checks = useMemo(() => buildChecks(snapshot, corridor), [snapshot, corridor]);
-  const [area, setArea] = useState<Area | 'overview' | 'coverage'>('coverage');
+  const [area, setArea] = useState<Area | 'overview' | 'coverage' | 'checklist'>('coverage');
   const [filter, setFilter] = useState<Result | 'All'>('All');
   const [open, setOpen] = useState<string | null>(null);
   const review = useReviewLog(snapshot?.project ?? null);
@@ -47,7 +48,7 @@ export function AreaReview({snapshot, corridorOverride}: {snapshot: Snapshot | n
   const t = tally(checks);
   const areas = AREAS.filter(a => checks.some(c => c.area === a.id));
   const blockers = checks.filter(c => c.result === 'Failed' || c.result === 'Needs review');
-  const inArea = checks.filter(c => area !== 'overview' && area !== 'coverage' && c.area === area);
+  const inArea = checks.filter(c => area !== 'overview' && area !== 'coverage' && area !== 'checklist' && c.area === area);
   const decidable = useMemo(() => new Set((snapshot?.findings ?? []).map(f => f.id)), [snapshot]);
   const shown = inArea.filter(c => (filter === 'All' ? c.result !== 'Passed' : c.result === filter));
   const passedHidden = filter === 'All' ? inArea.filter(c => c.result === 'Passed').length : 0;
@@ -64,6 +65,7 @@ export function AreaReview({snapshot, corridorOverride}: {snapshot: Snapshot | n
     <div className="hy-area">
       <div className="hy-area__tabs" role="tablist" aria-label="Review areas">
         <button role="tab" aria-selected={area === 'coverage'} onClick={() => setArea('coverage')}>Coverage</button>
+        <button role="tab" aria-selected={area === 'checklist'} onClick={() => setArea('checklist')}>MoRTH checklist</button>
         <button role="tab" aria-selected={area === 'overview'} onClick={() => setArea('overview')}>Overview</button>
         {areas.map(a => {
           const n = checks.filter(c => c.area === a.id && (c.result === 'Failed' || c.result === 'Needs review')).length;
@@ -73,6 +75,8 @@ export function AreaReview({snapshot, corridorOverride}: {snapshot: Snapshot | n
 
       {area === 'coverage' ? (
         <CoverageMap checks={checks} saved={saved} decidable={decidable} onOpen={setOpen} onArea={a => { setArea(a); setFilter('All'); }} />
+      ) : area === 'checklist' ? (
+        <ChecklistW3 checks={checks} decidable={decidable} onOpen={setOpen} />
       ) : area === 'overview' ? (
         <div className="hy-area__overview">
           <div className="hy-area__head">

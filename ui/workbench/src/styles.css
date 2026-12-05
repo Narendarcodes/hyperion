@@ -301,3 +301,56 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .hy-next { display: flex; flex-wrap: wrap; gap: 6px; }
 .hy-next__act { font: inherit; font-size: 12px; font-weight: 500; border-radius: 999px; padding: 5px 11px; border: 1px solid var(--hy-ink); background: var(--hy-ink); color: #fff; text-decoration: none; }
 .hy-ask .hy-chip { white-space: normal; max-width: 100%; text-align: left; height: auto; }
+
+/* Overview + area drill-down (A26) */
+.hy-area { display: flex; flex-direction: column; gap: 14px; position: relative; }
+.hy-area__tabs, .hy-area__filters { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--color-border); }
+.hy-area__tabs button, .hy-area__filters button { font: inherit; font-size: 13px; padding: 7px 12px; border: 0; background: none; color: var(--color-text-secondary); cursor: pointer; border-bottom: 2px solid transparent; display: inline-flex; gap: 6px; align-items: center; }
+.hy-area__tabs button[aria-selected='true'] { color: var(--color-text-primary); border-bottom-color: var(--hy-ink); font-weight: 600; }
+.hy-area__tabs i { font-style: normal; font-size: 11px; background: #fdecec; color: #b91c1c; border-radius: 999px; padding: 0 6px; }
+.hy-area__filters { border: 0; }
+.hy-area__filters button { border: 1px solid var(--color-border); border-radius: 999px; padding: 4px 11px; font-size: 12px; }
+.hy-area__filters button[aria-pressed='true'] { background: var(--hy-ink); color: #fff; border-color: var(--hy-ink); }
+.hy-area__head { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.hy-area__ready { display: flex; flex-direction: column; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--color-border); }
+.hy-area__ready b { font-size: 30px; letter-spacing: -0.04em; }
+.hy-area__ready[data-blocked='true'] b, .hy-area__ready[data-blocked='true'] span { color: #b91c1c; }
+.hy-area__ready span { font-size: 12px; }
+.hy-area__tally { display: flex; gap: 16px; }
+.hy-area__tally span { display: flex; flex-direction: column; font-size: 12px; color: var(--color-text-secondary); }
+.hy-area__tally b { font-size: 20px; color: var(--color-text-primary); }
+.hy-area__src { font-size: 11.5px; color: var(--color-text-secondary); margin-left: auto; }
+.hy-area__tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.hy-area__tile { font: inherit; text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-background-surface, #fff); cursor: pointer; }
+.hy-area__tile:hover { border-color: var(--hy-ink); }
+.hy-area__tile-name { font-weight: 600; }
+.hy-area__tile-blurb { font-size: 12px; color: var(--color-text-secondary); }
+.hy-area__tile-n { font-size: 12px; margin-top: 4px; }
+.hy-area__h { font-size: 15px; margin: 4px 0 0; }
+.hy-area__list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--color-border); border-radius: 12px; overflow: hidden; }
+.hy-area__list li + li { border-top: 1px solid var(--color-border); }
+.hy-area__list button { font: inherit; width: 100%; display: grid; grid-template-columns: 120px 80px 1fr auto; gap: 10px; align-items: center; text-align: left; padding: 9px 12px; border: 0; background: var(--color-background-surface, #fff); cursor: pointer; font-size: 13px; }
+.hy-area__list button:hover { background: var(--color-background-body); }
+.hy-area__res { font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.hy-area__res::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #9ca3af; }
+[data-r='Failed'] .hy-area__res, .hy-area__res[data-r='Failed'] { color: #b91c1c; } [data-r='Failed'] .hy-area__res::before, .hy-area__res[data-r='Failed']::before { background: #b91c1c; }
+[data-r='Needs review'] .hy-area__res, .hy-area__res[data-r='Needs review'] { color: #b45309; } [data-r='Needs review'] .hy-area__res::before, .hy-area__res[data-r='Needs review']::before { background: #d97706; }
+[data-r='Passed'] .hy-area__res, .hy-area__res[data-r='Passed'] { color: #15803d; } [data-r='Passed'] .hy-area__res::before, .hy-area__res[data-r='Passed']::before { background: #15803d; }
+.hy-area__title em { color: var(--color-text-secondary); font-size: 12px; }
+.hy-area__dec { font-size: 11px; border: 1px solid var(--color-border); border-radius: 999px; padding: 1px 8px; }
+.hy-area__empty, .hy-area__more { font-size: 13px; color: var(--color-text-secondary); }
+.hy-area__more { font: inherit; font-size: 12px; border: 0; background: none; cursor: pointer; text-decoration: underline; padding: 6px 0; }
+.hy-drawer { position: fixed; top: 64px; right: 380px; bottom: 16px; width: 380px; background: var(--color-background-surface, #fff); border: 1px solid var(--color-border); border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,.12); padding: 16px; overflow-y: auto; z-index: 20; display: flex; flex-direction: column; gap: 10px; }
+.hy-drawer__head { display: flex; gap: 10px; align-items: center; }
+.hy-drawer__x { margin-left: auto; font: inherit; font-size: 20px; border: 0; background: none; cursor: pointer; line-height: 1; }
+.hy-drawer h3 { margin: 0; font-size: 16px; }
+.hy-drawer p { margin: 0; font-size: 13px; color: var(--color-text-secondary); }
+.hy-drawer__vals { display: grid; gap: 8px; }
+.hy-drawer__val { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; font-size: 13px; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 10px; }
+.hy-drawer__val .hy-chip { grid-column: 1 / -1; justify-self: start; white-space: normal; }
+.hy-drawer__note { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--color-text-secondary); }
+.hy-drawer__note textarea { font: inherit; font-size: 13px; border: 1px solid var(--color-border); border-radius: 8px; padding: 6px 8px; resize: vertical; }
+.hy-drawer__acts { display: flex; gap: 6px; }
+.hy-drawer__acts button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--color-border); background: #fff; cursor: pointer; }
+.hy-drawer__acts button[aria-pressed='true'] { background: var(--hy-ink); color: #fff; border-color: var(--hy-ink); }
+.hy-drawer__fine { font-size: 11.5px !important; }

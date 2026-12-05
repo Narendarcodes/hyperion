@@ -11,6 +11,8 @@ import {VStack} from '@astryxdesign/core/VStack';
 import {EvidenceChips, SampleLabel} from '../evidence/EvidenceChip';
 import {SEVERITY_VARIANT} from '../evidence/severity';
 import {hrefFor} from '../routes';
+import {useSnapshot} from '../data/useSnapshot';
+import {AreaReview, useCorridor} from './AreaReview';
 import {
   SAMPLE_CHECKS,
   SAMPLE_DOCS,
@@ -56,6 +58,14 @@ function cellState(findings: SampleFinding[], doc: string, check: string, i: num
 }
 
 export function EvaluationCentre({projectId}: {projectId: string}) {
+  // Real local data (findings snapshot and/or corridor checks) replaces the sample layout.
+  const {snapshot} = useSnapshot();
+  const corridor = useCorridor();
+  if (snapshot || corridor) return <AreaReview snapshot={snapshot} corridorOverride={corridor} />;
+  return <SampleEvaluationCentre projectId={projectId} />;
+}
+
+function SampleEvaluationCentre({projectId}: {projectId: string}) {
   const project = findSampleProject(projectId);
   const all = sampleFindingsFor(projectId);
   const counted = countable(all);

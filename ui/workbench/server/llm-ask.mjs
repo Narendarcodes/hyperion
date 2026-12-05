@@ -11,22 +11,31 @@ export function llmConfig(env = process.env) {
 }
 
 const str = d => ({type: 'string', description: d});
+export const ASK_SYSTEM_PROMPT = () => SYSTEM;
 export const LLM_TOOLS = [
   {name: 'dpr_evidence_search', description: 'Search the project DPR evidence corpus (reports, schedules). Returns passages with page numbers, or abstains.',
     parameters: {type: 'object', properties: {query: str('Search text')}, required: ['query']}},
   {name: 'dpr_standards_search', description: 'Search the standards corpus (IRC:37, one edition). Use "cl. 4.5" style text for an exact clause.',
     parameters: {type: 'object', properties: {query: str('Search text or clause id, e.g. "cl. 4.5"')}, required: ['query']}},
-  {name: 'dpr_findings', description: 'List validation findings for the project with lineage (rule, page, value).',
+  {name: 'dpr_findings', description: 'List the validation findings (checks) for the project: rule id, state (fail/review/pass), message, and the compared values with document and page. Call this FIRST for any question about checks, failures, mismatches or what to review.',
     parameters: {type: 'object', properties: {}}},
-  {name: 'dpr_facts', description: 'Read extracted engineering facts for the project with page lineage.',
+  {name: 'dpr_facts', description: 'Read extracted engineering values (facts) for the project, e.g. traffic.vdf.*, pavement.design_msa, with document, page and value. Use for questions about one value.',
     parameters: {type: 'object', properties: {prefix: str('parameter_code prefix, e.g. traffic.vdf')}}},
 ].map(f => ({type: 'function', function: f}));
 
 const SYSTEM = `You answer questions about one highway DPR project and IRC standards for a review officer.
 Use the tools to look things up; you may call several. Answer ONLY from tool results. Never use outside knowledge.
+Tool routing (A21, follow it):
+- Questions about checks, findings, failures, errors, mismatches, differences between documents, what to review or
+  decide first: call dpr_findings FIRST. Findings already carry the compared values and their pages.
+- Questions about one engineering value (VDF, msa, CBR, growth rate, design life, chainage, lengths): call dpr_facts
+  (use a parameter_code prefix such as "traffic." or "pavement." when you can), then dpr_findings if it is compared.
+- Clause or "as per IRC" questions: dpr_standards_search.
+- Use dpr_evidence_search only for free text that the tools above do not cover, or when they return nothing.
 Tool results label each source as S1, S2, ... Reply with JSON only:
 {"answer":[{"text":"one short sentence","sources":["S1"]}]}
-Every sentence must list the source ids it is based on. If the tools abstain or return nothing relevant, reply
+Every sentence must list the source ids it is based on. Copy numbers exactly as the tool results give them.
+If every tool abstains or returns nothing relevant, reply
 {"answer":[{"text":"No source found in the project or standards corpus.","sources":[]}]}`;
 
 /** Force scope from env, never from the model. */
@@ -42,23 +51,23 @@ export function scopedArgs(name, args, ctx) {
 export function mintSources(name, args, result, start) {
   const sources = {}, lines = [];
   let n = start;
-  const add = (src, text) => { const id = `S${++n}`; sources[id] = src; lines.push(`${id} [${src.doc} p.${src.page}${src.cell ? ' ' + src.cell : ''}] ${String(text).slice(0, 600)}`); };
+  const add = (raw, text) => { const src = Object.fromEntries(Object.entries(raw).filter(([, v]) => v != null)); const id = `S${++n}`; sources[id] = src; lines.push(`${id} [${src.doc} p.${src.page}${src.cell ? ' ' + src.cell : ''}] ${String(text).slice(0, 600)}`); };
   if (name === 'dpr_evidence_search' || name === 'dpr_standards_search') {
     if (!result || result.abstained || !result.results?.length) return {sources, digest: 'ABSTAINED: no source found.', next: n};
     for (const h of result.results.slice(0, 5)) {
       if (h.page == null) continue;
       if (name === 'dpr_standards_search') add({doc: args.edition, page: h.page, cell: `cl. ${h.clause_no ?? '?'}`}, h.text);
-      else add({doc: `${args.project} evidence`, page: h.page + 1, cell: h.chunk_type}, h.text);
+      else add({doc: h.document ?? `${args.project} evidence`, page: h.page + 1, printed: h.printed_page ?? null, cell: h.chunk_type, docId: h.doc_id ?? null}, h.text);
     }
   } else if (name === 'dpr_findings') {
     for (const f of (result?.findings ?? []).slice(0, 12)) {
       const e = (f.evidence ?? [])[0];
-      if (e && !f.lineage_problem && e.pdf_page_index != null) add({doc: `${e.document} (${e.revision})`, page: e.pdf_page_index + 1, cell: f.rule_id}, `${f.state} ${f.rule_id} ${f.title}: ${f.message}`);
+      if (e && !f.lineage_problem && e.pdf_page_index != null) add({doc: `${e.document} (${e.revision})`, page: e.pdf_page_index + 1, printed: e.printed_page ?? null, cell: f.rule_id, docId: e.doc_id ?? null, bbox: e.bbox ?? null}, `${f.state} ${f.rule_id} ${f.title}: ${f.message} | values: ${(f.evidence ?? []).map(x => `${x.label}=${x.raw_value ?? ''}${x.unit ? ' ' + x.unit : ''} (${x.document} p.${(x.pdf_page_index ?? 0) + 1})`).join('; ')}`);
     }
   } else if (name === 'dpr_facts') {
     for (const f of (result?.facts ?? []).slice(0, 20)) {
       if (f.pdf_page_index == null) continue;
-      add({doc: f.document ?? f.doc_type ?? 'DPR', page: f.pdf_page_index + 1, cell: f.parameter_code}, `${f.parameter_code} = ${f.value ?? f.value_text ?? ''} ${f.unit ?? ''}`);
+      add({doc: f.document ?? f.doc_type ?? 'DPR', page: f.pdf_page_index + 1, printed: f.printed_page ?? null, cell: f.parameter_code, docId: f.doc_id ?? null, bbox: f.bbox ?? null}, `${f.parameter_code} = ${f.value ?? f.value_text ?? ''} ${f.unit ?? ''}`);
     }
   }
   return {sources, digest: lines.join('\n') || 'No sourced rows.', next: n};
@@ -108,7 +117,7 @@ export async function askLlm(question, ctx, runTool, {cfg = llmConfig(), fetchIm
         const env = await runTool(name, args);
         const minted = env?.ok ? mintSources(name, args, env.result, n) : {sources: {}, digest: `ERROR: ${env?.error ?? 'tool failed'}`, next: n};
         sources = {...sources, ...minted.sources}; n = minted.next; digest = minted.digest;
-        calls.push({name, args, sourced: Object.keys(minted.sources).length});
+        calls.push({name, args, sourced: Object.keys(minted.sources).length, ok: !!env?.ok});
       }
       messages.push({role: 'tool', tool_call_id: tc.id, name, content: digest});
     }

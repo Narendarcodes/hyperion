@@ -9,10 +9,10 @@ export function AppNav({route, projectName}: {route: Route; projectName?: string
     <SideNav
       header={
         <SideNavHeading
-          heading="Hyperion"
-          subheading="NHAI DPR Evaluation Centre"
-          // Text-only brand tile: NHAI logo use is not yet permitted.
-          icon={<span className="hy-brand-tile" aria-hidden="true">NHAI</span>}
+          heading="DPR Review Desk"
+          subheading="NHAI · powered by Hyperion"
+          // Owner 5 Dec 2026: NHAI logo everywhere in the shell; the Hyperion logo appears only in the Ask panel.
+          icon={<img className="hy-nhai-logo" src="/brand/nhai.svg" alt="NHAI" />}
           headingHref="#/projects"
         />
       }

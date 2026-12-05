@@ -1,15 +1,9 @@
 import {useEffect, useState} from 'react';
 import {ChatComposer} from '@astryxdesign/core/Chat';
-import {Banner} from '@astryxdesign/core/Banner';
-import {Button} from '@astryxdesign/core/Button';
-import {Divider} from '@astryxdesign/core/Divider';
-import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {Heading} from '@astryxdesign/core/Heading';
 import {HStack} from '@astryxdesign/core/HStack';
 import {Text} from '@astryxdesign/core/Text';
-import {Token} from '@astryxdesign/core/Token';
 import {VStack} from '@astryxdesign/core/VStack';
-import {EvidenceChip, SampleLabel, UnverifiedChip} from '../evidence/EvidenceChip';
+import {SampleLabel, UnverifiedChip} from '../evidence/EvidenceChip';
 import {AnswerView, countableParts} from './answerRegistry';
 import {SAMPLE_ANSWER} from './sampleAnswer';
 import {planQuestion, toParts, type AskContext} from './toolAnswer';
@@ -27,7 +21,18 @@ import type {AnswerPart} from './answerRegistry';
 export const LOCAL_MODEL_ENDPOINT = 'http://127.0.0.1:11434';
 export const ASK_CONNECTED = false as const;
 
-type Turn = {id: number; question: string; sample?: boolean; tool?: string; model?: string; parts?: AnswerPart[]; error?: string; pending?: boolean};
+type Turn = {id: number; question: string; sample?: boolean; tool?: string; model?: string; parts?: AnswerPart[]; error?: string; pending?: boolean;
+  calls?: {name: string; sourced: number}[]; ms?: number; t0?: number};
+
+/** Assistant persona (owner 5 Dec 2026 asked for a named character; name proposed, pending owner confirmation). */
+export const ASSISTANT_NAME = 'Saarthi';
+const SUGGESTIONS = ['Why did the checks fail?', 'Which numbers differ between traffic and pavement?', 'What should I review first?'];
+const STEP_LABEL: Record<string, string> = {
+  dpr_findings: 'Read the check results (findings)',
+  dpr_facts: 'Read extracted values',
+  dpr_standards_search: 'Searched IRC codes',
+  dpr_evidence_search: 'Searched the DPR reports',
+};
 
 function useBridge(): (AskContext & {llm?: string | null}) | null {
   const [ctx, setCtx] = useState<(AskContext & {llm?: string | null}) | null>(null);
@@ -55,11 +60,11 @@ export function AskSidebar({contextLabel}: {contextLabel: string}) {
     const id = Date.now();
     if (bridge?.llm) {
       // A14: model picks the dpr_* tool calls server-side; parts carry sources minted from tool results.
-      setTurns(t => [...t, {id, question: q, tool: `${bridge.llm} (choosing tools)`, pending: true}]);
+      setTurns(t => [...t, {id, question: q, tool: `${bridge.llm} (choosing tools)`, model: bridge.llm ?? undefined, pending: true, t0: performance.now()}]);
       fetch('/api/dpr/ask', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({question: q})})
         .then(r => r.json())
         .then(env => (env?.ok
-          ? update(id, {pending: false, model: env.model, tool: (env.calls ?? []).map((c: {name: string}) => c.name).join(' + ') || 'no tool call', parts: env.parts})
+          ? setTurns(ts => ts.map(t => (t.id === id ? {...t, pending: false, model: env.model, calls: env.calls ?? [], ms: t.t0 != null ? performance.now() - t.t0 : undefined, tool: (env.calls ?? []).map((c: {name: string}) => c.name).join(' + ') || 'no tool call', parts: env.parts} : t)))
           : update(id, {pending: false, error: String(env?.error ?? 'model failed')})))
         .catch(e => update(id, {pending: false, error: String(e)}));
       return;
@@ -74,122 +79,108 @@ export function AskSidebar({contextLabel}: {contextLabel: string}) {
       .catch(e => update(id, {pending: false, error: String(e)}));
   };
 
+  const live = !!bridge;
+  const status = bridge ? (bridge.llm ? `${bridge.llm} · local tools` : 'Local tools') : 'Not connected';
   return (
-    <VStack gap={3} padding={4} height="100%">
-      <HStack gap={2} vAlign="center" hAlign="between">
-        <Heading level={2}>Ask Hyperion</Heading>
-        {bridge ? (
-          <Token label={bridge.llm ? `Model ${bridge.llm} · local tools` : 'Local tools · no model'} color="green" size="sm" description="Read-only dpr_* tools via the local sidecar" />
-        ) : (
-          <Token label="Not connected" color="gray" size="sm" />
-        )}
-      </HStack>
+    <div className="hy-ask">
+      <div className="hy-ask__card">
+        {/* Owner 5 Dec 2026: the Hyperion logo appears only here, in the assistant panel. */}
+        <div className="hy-ask__head">
+          <img className="hy-ask__logo" src="/brand/hyperion.svg" alt="Hyperion" />
+          <div>
+            <div className="hy-ask__name">{ASSISTANT_NAME}</div>
+            <div className="hy-ask__role">Hyperion review assistant</div>
+          </div>
+          <span className="hy-ask__status" title={bridge ? `Project ${bridge.project ?? 'not set'} · ${bridge.edition}` : 'No question is sent anywhere; nothing leaves this device.'}>
+            <i className="hy-ask__dot" data-on={live ? 'true' : 'false'} />{status}
+          </span>
+        </div>
+        <div className="hy-ask__body">
+          {turns.length === 0 ? (
+            <div className="hy-ask__hello">
+              <img src="/brand/saarthi.webp" alt={`${ASSISTANT_NAME}, the Hyperion assistant: an engineer in a safety helmet holding road plans`} />
+              <p className="hy-ask__greet">How can I help you?</p>
+              <p className="hy-ask__intro">I answer only from the uploaded reports and IRC codes, with the page behind every number.</p>
+              <div className="hy-ask__pills">
+                {SUGGESTIONS.map(q => (
+                  <button key={q} type="button" className="hy-ask__pill" onClick={() => onSubmit(q)}>{q}</button>
+                ))}
+              </div>
+              {!bridge ? (
+                <button type="button" className="hy-ask__pill" onClick={() => setTurns(t => [...t, {id: Date.now(), question: 'Sample question: what needs my decision first?', sample: true}])}>
+                  Show sample answer layout
+                </button>
+              ) : null}
+            </div>
+          ) : (
+            turns.map(t => (
+              <VStack key={t.id} gap={2}>
+                <div className="hy-ask__q">{t.question}</div>
+                <div className="hy-ask__who"><img src="/brand/saarthi-avatar.webp" alt="" />{ASSISTANT_NAME}</div>
+                {t.sample ? (
+                  <VStack gap={2}>
+                    <HStack gap={1} vAlign="center" wrap="wrap">
+                      <SampleLabel what="Static sample answer layout, not a model answer" />
+                      <Text type="supporting" color="secondary">Layout only · {countableParts(SAMPLE_ANSWER).length} of {SAMPLE_ANSWER.length} parts sourced</Text>
+                    </HStack>
+                    <AnswerView parts={SAMPLE_ANSWER} />
+                  </VStack>
+                ) : t.parts ? (
+                  <VStack gap={2}>
+                    <StepTrace turn={t} />
+                    <AnswerView parts={t.parts} />
+                  </VStack>
+                ) : t.pending ? (
+                  <StepTrace turn={t} />
+                ) : t.error ? (
+                  <div className="hy-unverified-block">
+                    <HStack gap={1} vAlign="center" wrap="wrap">
+                      <UnverifiedChip reason={t.error} />
+                      <Text type="supporting" color="secondary">Not answered: {t.error}</Text>
+                    </HStack>
+                  </div>
+                ) : (
+                  <div className="hy-unverified-block">
+                    <HStack gap={1} vAlign="center" wrap="wrap">
+                      <UnverifiedChip reason="No model connected, so no answer and no source" />
+                      <Text type="supporting" color="secondary">Not answered: the local engine is not connected.</Text>
+                    </HStack>
+                  </div>
+                )}
+              </VStack>
+            ))
+          )}
+        </div>
+        <div className="hy-ask__composer">
+          <span className="hy-ask__ctx" title="Answers stay within this screen unless you ask wider">◎ {contextLabel}</span>
+          <ChatComposer onSubmit={onSubmit} placeholder="Ask something…" density="compact" />
+        </div>
+      </div>
+      <div className="hy-ask__foot">No source, no claim · unsourced text is marked UNVERIFIED</div>
+    </div>
+  );
+}
 
-      <HStack gap={1} vAlign="center" wrap="wrap">
-        <Text type="supporting" color="secondary">Context</Text>
-        <Token label={contextLabel} size="sm" color="blue" description="Follows the current screen" />
-      </HStack>
-
-      {bridge ? (
-        <Banner
-          status="info"
-          title="Answers come from local tools, not a model"
-          description={`Questions go to the read-only dpr_* tools on this machine (project ${bridge.project ?? 'not set'}, ${bridge.edition}). Every claim cites its source; anything unsourced is UNVERIFIED.`}
-          collapsible={false}
-        />
-      ) : (
-        <Banner
-          status="warning"
-          title="Not connected"
-          description={`Local model at 127.0.0.1:11434 not wired yet. No question is sent anywhere; nothing leaves this device.`}
-          collapsible={false}
-        />
-      )}
-
-      <VStack gap={3} isScrollable minHeight={0} style={{flex: 1}}>
-        {turns.length === 0 ? (
-          <VStack gap={3}>
-            <EmptyState
-              isCompact
-              title="Ask about this screen"
-              description="Answers will cite their sources as evidence chips. A claim with no source is shown as UNVERIFIED and is never counted or exported."
-            />
-            <Button
-              label="Show sample answer layout"
-              size="sm"
-              variant="secondary"
-              onClick={() => setTurns(t => [...t, {id: Date.now(), question: 'Sample question: what needs my decision first?', sample: true}])}
-            />
-            <VStack gap={1}>
-              <Text type="supporting" color="secondary">How sources will look</Text>
-              <HStack gap={1} wrap="wrap">
-                <EvidenceChip source={{doc: 'Sample.pdf', page: 0, cell: 'T0 r0c0', isSample: true}} />
-                <UnverifiedChip />
-              </HStack>
-            </VStack>
-          </VStack>
-        ) : (
-          turns.map(t => (
-            <VStack key={t.id} gap={1}>
-              {/* The user question as plain text: never chat bubbles. */}
-              <Text weight="semibold">{t.question}</Text>
-              {t.sample ? (
-                <VStack gap={2}>
-                  <HStack gap={1} vAlign="center" wrap="wrap">
-                    <SampleLabel what="Static sample answer layout, not a model answer" />
-                    <Text type="supporting" color="secondary">
-                      Layout only, not a model answer · {countableParts(SAMPLE_ANSWER).length} of {SAMPLE_ANSWER.length} parts sourced
-                    </Text>
-                  </HStack>
-                  <AnswerView parts={SAMPLE_ANSWER} />
-                </VStack>
-              ) : t.parts ? (
-                <VStack gap={2}>
-                  <Text type="supporting" color="secondary">
-                    {t.tool} · {countableParts(t.parts).length} of {t.parts.length} parts sourced · {t.model ? `model ${t.model}` : 'no model'}
-                  </Text>
-                  <AnswerView parts={t.parts} />
-                </VStack>
-              ) : t.pending ? (
-                <Text type="supporting" color="secondary">Running {t.tool}…</Text>
-              ) : t.error ? (
-                <div className="hy-unverified-block">
-                  <HStack gap={1} vAlign="center" wrap="wrap">
-                    <UnverifiedChip reason={t.error} />
-                    <Text type="supporting" color="secondary">Not answered: {t.error}</Text>
-                  </HStack>
-                </div>
-              ) : (
-                <div className="hy-unverified-block">
-                  <HStack gap={1} vAlign="center" wrap="wrap">
-                    <UnverifiedChip reason="No model connected, so no answer and no source" />
-                    <Text type="supporting" color="secondary">
-                      Not answered: local model not wired yet.
-                    </Text>
-                  </HStack>
-                </div>
-              )}
-              <Divider />
-            </VStack>
-          ))
-        )}
-      </VStack>
-
-      <ChatComposer
-        onSubmit={onSubmit}
-        placeholder={`Ask about ${contextLabel}…`}
-        density="compact"
-        sendActions={
-          <Button
-            label="Voice input"
-            size="sm"
-            variant="ghost"
-            isDisabled
-            tooltip="Voice: local SraVaani ASR not wired yet"
-          />
-        }
-      />
-      <Text type="supporting" color="secondary" justify="center">No source, no claim</Text>
-    </VStack>
+/** Honest transparency: the real tool calls behind an answer (no invented "thinking"). */
+function StepTrace({turn}: {turn: Turn}) {
+  const calls = turn.calls ?? [];
+  const secs = turn.ms != null ? ` for ${(turn.ms / 1000).toFixed(1)} s` : '';
+  if (turn.pending) {
+    return (
+      <div className="hy-steps" aria-live="polite">
+        <span style={{display: 'inline-flex', alignItems: 'center', gap: 6}}><i className="hy-pulse" />{turn.model ? 'Choosing tools and reading the reports…' : `Running ${turn.tool}…`}</span>
+      </div>
+    );
+  }
+  const n = Math.max(calls.length, turn.tool ? 1 : 0);
+  return (
+    <details className="hy-steps">
+      <summary>Worked{secs} · {n} step{n === 1 ? '' : 's'} · {turn.parts ? countableParts(turn.parts).length : 0} of {turn.parts?.length ?? 0} parts sourced{turn.model ? ` · ${turn.model}` : ''}</summary>
+      <ol>
+        {calls.length
+          ? calls.map((c, i) => <li key={i}>{STEP_LABEL[c.name] ?? c.name} · {c.sourced} source{c.sourced === 1 ? '' : 's'}</li>)
+          : <li>{STEP_LABEL[turn.tool ?? ''] ?? turn.tool}</li>}
+      </ol>
+    </details>
   );
 }

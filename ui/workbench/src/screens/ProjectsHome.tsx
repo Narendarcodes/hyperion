@@ -14,6 +14,7 @@ import {VStack} from '@astryxdesign/core/VStack';
 import {SampleLabel} from '../evidence/EvidenceChip';
 import {hrefFor} from '../routes';
 import {SAMPLE_PROJECTS, type SampleProject} from '../sample';
+import {HighwayScene} from '../welcome/HighwayScene';
 
 const STATUS_VARIANT = {
   'In review': 'info',
@@ -68,6 +69,11 @@ const columns: TableColumn<SampleProject>[] = [
 const FILTERS = ['All', 'In review', 'Awaiting consultant', 'Approved'] as const;
 type Filter = (typeof FILTERS)[number];
 
+function greeting(d = new Date()): string {
+  const h = d.getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+}
+
 export function ProjectsHome() {
   const [filter, setFilter] = useState<Filter>('All');
   const all = SAMPLE_PROJECTS;
@@ -77,6 +83,16 @@ export function ProjectsHome() {
   const openCritical = all.reduce((n, r) => n + r.crit, 0);
   return (
     <VStack gap={4}>
+      <HighwayScene>
+        <div>
+          <p className="hy-hw__title">{greeting()}. Every number, back to its page.</p>
+          <p className="hy-hw__sub">Review DPRs check by check. Saarthi reads the reports with you and shows the page behind every claim.</p>
+        </div>
+        <div className="hy-hw__actions">
+          <a className="hy-hw__btn hy-hw__btn--primary" href={hrefFor({kind: 'project', projectId: all[0]?.id ?? 'p1', screen: 'evaluation-centre'})}>Continue review</a>
+          <a className="hy-hw__btn" href={hrefFor({kind: 'project', projectId: all[0]?.id ?? 'p1', screen: 'corridor'})}>Open corridor</a>
+        </div>
+      </HighwayScene>
       <HStack hAlign="between" vAlign="center">
         <Heading level={1}>Projects</Heading>
         <SampleLabel what="Every row and number on this page" />

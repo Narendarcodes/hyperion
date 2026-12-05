@@ -15,6 +15,7 @@ export const PROJECT_SCREENS = [
   {id: 'review-desk', label: 'Review Desk'},
   {id: 'cross-doc-diff', label: 'Cross-doc Diff'},
   {id: 'register', label: 'Register'},
+  {id: 'letter', label: 'Observation letter'},
   {id: 'audit-trail', label: 'Audit trail'},
 ] as const;
 

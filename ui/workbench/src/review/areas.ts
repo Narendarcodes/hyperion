@@ -28,10 +28,12 @@ export function categoryOf(ruleId: string): Area {
 export type Result = 'Failed' | 'Needs review' | "Couldn't confirm" | 'Passed';
 export const RESULTS: Result[] = ['Failed', 'Needs review', "Couldn't confirm", 'Passed'];
 export function resultOf(state: string): Result {
-  const s = state.toUpperCase();
-  if (s === 'FAIL' || s === 'MISMATCH' || s === 'VIOLATION') return 'Failed';
-  if (s === 'REVIEW' || s === 'NEEDS_REVIEW' || s === 'WARNING') return 'Needs review';
-  if (s === 'PASS' || s === 'MATCHED' || s === 'OK') return 'Passed';
+  // Engine snapshots say "Failed" / "Review required" / "Passed"; corridor checks say FAIL / REVIEW / PASS.
+  // A29 fix: before this, "Failed" and "Review required" fell through to "Couldn't confirm".
+  const s = state.trim().toUpperCase().replace(/[\s-]+/g, '_');
+  if (['FAIL', 'FAILED', 'MISMATCH', 'VIOLATION'].includes(s)) return 'Failed';
+  if (['REVIEW', 'NEEDS_REVIEW', 'REVIEW_REQUIRED', 'WARNING'].includes(s)) return 'Needs review';
+  if (['PASS', 'PASSED', 'MATCHED', 'OK'].includes(s)) return 'Passed';
   return "Couldn't confirm";
 }
 

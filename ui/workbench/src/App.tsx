@@ -9,7 +9,6 @@ import {lazy, Suspense} from 'react';
 import {Spinner} from '@astryxdesign/core/Spinner';
 import {StubScreen} from './screens/StubScreen';
 import {hrefFor, screenLabel, useHashRoute, type Route} from './routes';
-import {findSampleProject} from './sample';
 
 // Route-level code splitting: each screen is its own chunk.
 const ProjectsHome = lazy(() => import('./screens/ProjectsHome').then(m => ({default: m.ProjectsHome})));
@@ -42,8 +41,7 @@ function Screen({route}: {route: Route}) {
 
 export function App({mode, onModeChange}: {mode: ColorMode; onModeChange: (m: ColorMode) => void}) {
   const route = useHashRoute();
-  const project = route.kind === 'project' ? findSampleProject(route.projectId) : undefined;
-  const projectName = route.kind === 'project' ? (project?.name ?? route.projectId) : undefined;
+  const projectName = route.kind === 'project' ? route.projectId : undefined;
   const label = screenLabel(route);
   const contextLabel = route.kind === 'project' ? `${label} · ${projectName}` : label;
 
@@ -58,7 +56,6 @@ export function App({mode, onModeChange}: {mode: ColorMode; onModeChange: (m: Co
                   Projects
                 </BreadcrumbItem>
                 {route.kind === 'project' ? <BreadcrumbItem href={hrefFor({kind: 'project', projectId: route.projectId, screen: 'evaluation-centre'})}>{projectName}</BreadcrumbItem> : null}
-                {route.kind === 'project' && project ? <BreadcrumbItem>{project.dpr}</BreadcrumbItem> : null}
                 {!(route.kind === 'workspace' && route.screen === 'projects') ? <BreadcrumbItem isCurrent>{label}</BreadcrumbItem> : null}
               </Breadcrumbs>
               <SegmentedControl label="Colour theme" size="sm" value={mode} onChange={v => onModeChange(v as ColorMode)}>

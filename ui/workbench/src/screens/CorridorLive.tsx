@@ -39,7 +39,8 @@ export function CorridorLive({data}: {data: LiveCorridor}) {
     setKm(Math.round((lo + f * (hi - lo)) * 1000) / 1000);
   };
   const ticks = useMemo(() => {
-    const step = w > 30 ? 5 : w > 8 ? 1 : 0.5;
+    // At most ~8 labels so chainages never run into each other (A29 UI fix).
+    const step = [0.5, 1, 2, 5, 10, 20].find(st => w / st <= 8) ?? 20;
     const out: number[] = [];
     for (let k = Math.ceil(lo / step) * step; k <= hi; k += step) out.push(+k.toFixed(3));
     return out;
@@ -66,9 +67,9 @@ export function CorridorLive({data}: {data: LiveCorridor}) {
       </HStack>
 
       <div className="hy-cor__summary">
-        <span><b>{data.counts.tcs_rows}</b> cross-section rows</span>
-        <span><b>{data.counts.structures}</b> structures</span>
-        <span><b>{data.counts.junctions}</b> junction rows</span>
+        <span><b>{data.counts.tcs_rows ?? tcs.segments.length}</b> cross-section rows</span>
+        <span><b>{data.counts.structures ?? data.points.filter(p => p.track === 'structures').length}</b> structures</span>
+        <span><b>{data.counts.junctions ?? data.points.filter(p => p.track === 'junctions').length}</b> junction rows</span>
         <span className={problems.length ? 'hy-cor__warn' : 'hy-cor__ok'}><b>{problems.length}</b> {problems.length === 1 ? 'thing' : 'things'} to review</span>
         {problems.map(c => (
           <button key={c.id + c.km_from} type="button" className="hy-cor__jump" onClick={() => { setKm(c.km_from); setWin('3'); }}>

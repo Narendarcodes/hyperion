@@ -16,7 +16,7 @@ export function AppNav({route, projectName}: {route: Route; projectName?: string
           headingHref="#/projects"
         />
       }
-      footer={<Text type="supporting" color="secondary">Local-only · Sample data</Text>}>
+      footer={<Text type="supporting" color="secondary">Local-only · reads this machine's data</Text>}>
       <SideNavSection title="Workspace">
         {WORKSPACE_SCREENS.map(s => (
           <SideNavItem

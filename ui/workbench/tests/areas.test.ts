@@ -29,3 +29,11 @@ test('corridor checks join the list; repeated TCS-C ids get distinct keys; readi
   assert.deepEqual(tally(checks), {Failed: 0, 'Needs review': 1, "Couldn't confirm": 0, Passed: 2});
   assert.deepEqual(readiness(checks), {pct: 67, blocked: true});
 });
+
+test('A29: engine state words map to the right result', async () => {
+  const {resultOf} = await import('../src/review/areas.ts');
+  assert.equal(resultOf('Failed'), 'Failed');
+  assert.equal(resultOf('Review required'), 'Needs review');
+  assert.equal(resultOf('Passed'), 'Passed');
+  assert.equal(resultOf('Insufficient evidence'), "Couldn't confirm");
+});

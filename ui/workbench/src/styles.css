@@ -354,3 +354,11 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .hy-drawer__acts button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--color-border); background: #fff; cursor: pointer; }
 .hy-drawer__acts button[aria-pressed='true'] { background: var(--hy-ink); color: #fff; border-color: var(--hy-ink); }
 .hy-drawer__fine { font-size: 11.5px !important; }
+
+/* A29 Projects from local data: full-width corridor strip, empty-state steps */
+.hy-strip--wide { display: flex; gap: 2px; width: 100%; }
+.hy-strip--wide i { flex: 1; height: 10px; width: auto; border-radius: 2px; background: color-mix(in srgb, var(--color-success, #15803d) 55%, transparent); }
+.hy-strip--wide i[data-r='review'] { background: var(--color-warning, #d97706); }
+.hy-strip--wide i[data-r='fail'] { background: var(--color-error, #b91c1c); }
+.hy-howto { margin: 0; padding-left: 1.25rem; display: grid; gap: 6px; }
+.hy-howto code { font-family: 'Geist Mono', ui-monospace, monospace; font-size: .85em; }

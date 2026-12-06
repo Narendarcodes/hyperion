@@ -1,6 +1,6 @@
 # Code review: @yadsh/dsh-documents 0.9.3
 
-Reviewed 2026-12-04 by Hark (agent) for Hyperion. Scope: the published npm tarball, not the git repo.
+Reviewed 2026-12-04 by Hark (agent) for Saarthi. Scope: the published npm tarball, not the git repo.
 
 ## Verdict
 **Adopt as a limited dependency, not as the extractor.** Use it for artifact bundles (SHA-256 manifest),
@@ -19,7 +19,7 @@ Install only after the 3 blockers below are resolved. Owner approval is still ne
 | Size | 105 JS files, ~17.9k lines compiled TypeScript (readable, with source maps) |
 | Runtime deps | yaml, jszip 3.10.1, exceljs 4.4.0, csv-parse, csv-stringify, iconv-lite, `@yadsh/dsh-plugin-kit` 0.8.4, `@yadsh/dsh-plugin-log` 0.4.3 (pino) |
 | Install scripts | none in the package or the two `@yadsh` deps |
-| Node | >= 22 (Hyperion requires >= 24.9, OK) |
+| Node | >= 22 (Saarthi requires >= 24.9, OK) |
 
 ## Security findings
 | Area | Finding | Risk |
@@ -43,15 +43,15 @@ Install only after the 3 blockers below are resolved. Owner approval is still ne
 4. **Fails loudly.** Errors are typed (`BACKEND_UNAVAILABLE`, size limits) instead of degrading, which fits our "no silent fallback" rule.
 
 ## Blockers before install
-1. **Peer range does not accept Hyperion's host.** Range `>=0.1.7-rc.2 <0.3.0-0 || 0.2.1-rc.3 || 0.2.2-rc.3`.
-   Hyperion is `0.2.2-rc.5`: semver says **not satisfied** (true only with includePrerelease).
+1. **Peer range does not accept Saarthi's host.** Range `>=0.1.7-rc.2 <0.3.0-0 || 0.2.1-rc.3 || 0.2.2-rc.3`.
+   Saarthi is `0.2.2-rc.5`: semver says **not satisfied** (true only with includePrerelease).
    Fix: add `peerDependencyRules.allowedVersions` for the `@deepseek-ai/*` peers in `pnpm-workspace.yaml`,
    then run its vitest suite against rc.5 before relying on it.
 2. **Network surface.** Configure `docling.baseUrl` to `http://127.0.0.1:5001` (or disable Docling), keep MarkItDown off,
-   and do not register `document_from_url` in the Hyperion profile.
+   and do not register `document_from_url` in the Saarthi profile.
 3. **Input size.** Raise `limits.maxInputBytes` or, preferably, feed it page-split PDFs produced by the sidecar.
 
 ## What we did not review
 - The upstream git repo and its tests (we reviewed only the published build).
-- `skills/*.md` content (contract-review, grounded-documents, spreadsheets). These are not used by Hyperion.
+- `skills/*.md` content (contract-review, grounded-documents, spreadsheets). These are not used by Saarthi.
 - Runtime behaviour inside DSH 0.2.2-rc.5 (not installed or run).

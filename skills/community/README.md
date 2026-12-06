@@ -1,4 +1,4 @@
-# Hyperion internal skills (`community/`)
+# Saarthi internal skills (`community/`)
 
 Vendored, product-curated skill bundles shipped with the workbench. Every
 clone gets them through the `bundled` discovery source — no per-machine

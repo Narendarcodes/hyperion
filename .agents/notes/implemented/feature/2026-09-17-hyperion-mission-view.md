@@ -1,4 +1,4 @@
-# Agent Note: Hyperion Mission View living office simulation and reactive projection
+# Agent Note: Saarthi Mission View living office simulation and reactive projection
 
 Status: implemented
 
@@ -10,7 +10,7 @@ The previous Mission View was an unpopulated dark blueprint floor plan that fail
 
 ## Decision
 
-We designed and implemented `@deepseek-ai/dsh-client-ui-mission` as a first-class browser plugin in the `conversation.view` slot. Following the Hyperion Mission View Master Implementation Plan, the architecture refactors the mission model to strictly decouple Agent, Cabin, Task, Step, Activity, Location, and Visual State:
+We designed and implemented `@deepseek-ai/dsh-client-ui-mission` as a first-class browser plugin in the `conversation.view` slot. Following the Saarthi Mission View Master Implementation Plan, the architecture refactors the mission model to strictly decouple Agent, Cabin, Task, Step, Activity, Location, and Visual State:
 
 1. **Dynamic Agents & Dedicated Personal Cabins**: Agents are dynamic workers rather than fixed stations. Each spawned agent receives a unique, stable personal cabin (`cabin-1`, `cabin-2`, etc.) equipped with a private desk, monitor, office chair, and status indicator. Cabin task titles are dynamic, displaying the worker's current operational responsibility (e.g., "Pump Failure Analysis", "Inspection Report Review").
 2. **Shared Collaborative Work Areas**: Specialized rooms (Documents, Knowledge Base, Analysis, Tools/Code, Testing, Verification, Report/Delivery, Orchestrator) serve as shared destinations rather than permanent homes. Each shared area features multiple predefined seats (Seat A, Seat B, Seat C) with deterministic seat allocation to prevent worker collision and overlap.

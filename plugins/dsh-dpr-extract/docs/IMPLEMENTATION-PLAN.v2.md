@@ -1,4 +1,4 @@
-# Hyperion DPR Workbench: implementation plan (v2, for ARCHITECTURE revision 4)
+# Saarthi DPR Workbench: implementation plan (v2, for ARCHITECTURE revision 4)
 
 Status: **ready to code.** Written 2026-12-04 ~02:40 IST for an implementer who has not seen any earlier conversation.
 Design source: `docs/ARCHITECTURE.md` (revision 4). The Phase A plan this replaces is kept verbatim at `docs/IMPLEMENTATION-PLAN.phase-a.md` (its M1-M10 milestone table and facts.json contract still hold and are reused below).
@@ -36,7 +36,7 @@ Owner: Golla Narendar. **Freeze 2026-12-06 (end of day IST). Submit 2026-12-07 1
 
 ### 0.4 Environment setup
 ```bash
-git clone -b feat/dpr-extract https://github.com/Narendarcodes/hyperion.git && cd hyperion
+git clone -b feat/dpr-extract https://github.com/Narendarcodes/saarthi.git && cd saarthi
 cd plugins/dsh-dpr-extract/sidecar
 python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[test]"                              # add ,office,ocr,rag as tasks need them

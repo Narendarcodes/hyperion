@@ -28,7 +28,7 @@ export const te = {
   'collapse': 'కుదించండి',
   'expand': 'విస్తరించండి',
   'back': 'వెనుకకు',
-  'brand.localBuild': 'హైపీరియన్',
+  'brand.localBuild': 'సారథి',
   'unknown': 'తెలియదు',
   'none': 'ఏదీ లేదు',
   'truncated': 'కత్తిరించబడింది',

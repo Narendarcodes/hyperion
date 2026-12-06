@@ -1,4 +1,4 @@
-# dsh-dpr-extract (Hyperion DPR extraction, Phase A)
+# dsh-dpr-extract (Saarthi DPR extraction, Phase A)
 
 Local-only extraction pipeline for NHAI DPR review, following the approved plan
 `projects/hyperion/plans/hybrid-extraction-plan.md` in the owner's memory repo

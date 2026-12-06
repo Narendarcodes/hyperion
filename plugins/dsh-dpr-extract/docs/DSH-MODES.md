@@ -29,13 +29,13 @@ They're the composer's **access mode** control (the button labelled "Access mode
 - Workspace Write (default): writes outside the workspace and other policy-gated calls wait for approval.
 - Read Only: no writes. Whether reads still prompt depends on its approval policy [U].
 
-**Can't be measured here:** latency per option needs a running DSH build (blocked: the rc.5 build needs ≥ 16 GB RAM). **Provisional selection (not applied):** keep **Workspace Write** for Hyperion until the measurement runs. Hyperion's `dpr_*` tools read and write only the local Postgres through the sidecar, so they shouldn't trigger workspace-escape approvals; the measurement confirms that. Full access isn't recommended: it removes the sandbox for a time saving that only applies to approval prompts. Tool calling and structured responses are unaffected by this setting (it doesn't change the tool schemas [V permission-presets.md: the knobs' consumers are sandbox and approval]). No marketplace plugin is involved.
+**Can't be measured here:** latency per option needs a running DSH build (blocked: the rc.5 build needs ≥ 16 GB RAM). **Provisional selection (not applied):** keep **Workspace Write** for Saarthi until the measurement runs. Saarthi's `dpr_*` tools read and write only the local Postgres through the sidecar, so they shouldn't trigger workspace-escape approvals; the measurement confirms that. Full access isn't recommended: it removes the sandbox for a time saving that only applies to approval prompts. Tool calling and structured responses are unaffected by this setting (it doesn't change the tool schemas [V permission-presets.md: the knobs' consumers are sandbox and approval]). No marketplace plugin is involved.
 
 ## 3. PTC (programmatic tool calling)
 - Built into DSH core, not a marketplace plugin: `packages/core/tool-executor-ptc`, runtime `packages/ptc-runtime/ptc-runtime`, subsystem doc `docs/subsystems/ptc-runtime.md` [V]. There is no npm package `dsh-ptc` [V registry 404].
 - In PTC mode the model gets only `run_code` and calls tools through a generated SDK inside a sandboxed Node runtime; native mode exposes each tool's schema directly [V].
 - One agent uses one form only. Presets can differ within one app [V].
-- Relevance for Hyperion: PTC can batch several `dpr_*` calls in one program step (fewer model round trips). Whether a small local LLM writes valid `run_code` programs reliably is **unmeasured** [U]. This goes into the A12 LLM benchmark (native vs PTC tool-call success).
+- Relevance for Saarthi: PTC can batch several `dpr_*` calls in one program step (fewer model round trips). Whether a small local LLM writes valid `run_code` programs reliably is **unmeasured** [U]. This goes into the A12 LLM benchmark (native vs PTC tool-call success).
 
 ## 4. Fast Mode (`dsh-fast-mode`)
 - npm latest 1.7.48, MIT, `engines.dsh >=0.2.0-rc.1`, prompt-side only ("same model, half the output") [V registry].
@@ -49,7 +49,7 @@ They're the composer's **access mode** control (the button labelled "Access mode
 3. `dsh-fast-mode` source review for egress [U].
 
 ## 6. Recommendation (provisional, not applied)
-- Hyperion's agent preset: **native** tool presentation by default (small local LLMs are more reliable with direct schemas [G]). Switch to PTC only if A12 shows a higher success rate.
+- Saarthi's agent preset: **native** tool presentation by default (small local LLMs are more reliable with direct schemas [G]). Switch to PTC only if A12 shows a higher success rate.
 - Reasoning effort: the lowest level that passes the A12 tool-call eval for routine operations; higher only when the user asks for deep analysis.
-- Plan mode and Agent Teams: off for Hyperion routine work.
+- Plan mode and Agent Teams: off for Saarthi routine work.
 - Fast Mode: no install until §4 and §5 items 2-3 are verified.

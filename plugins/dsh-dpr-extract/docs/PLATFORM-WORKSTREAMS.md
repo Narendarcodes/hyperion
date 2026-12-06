@@ -1,9 +1,9 @@
-# Hyperion platform plan: workstreams for parallel agents
+# Saarthi platform plan: workstreams for parallel agents
 
 Status: **PLAN ONLY, nothing below is built** (written 2026-12-04 by Hark, desk research only, no prototype).
 Companion docs: `IMPLEMENTATION-PLAN.md` (DPR extraction, M1-M10), `EVALS.md`, `CODE-REVIEW-dsh-documents.md`,
 and in the memory repo `projects/hyperion/UI-PLAN.md` (approved UI v3).
-Reconciled 2026-12-04 with the owner's earlier technical handoff ("Hyperion Workbench Technical Handoff", written before the OCR work;
+Reconciled 2026-12-04 with the owner's earlier technical handoff ("Saarthi Workbench Technical Handoff", written before the OCR work;
 Drive `Agent Workspace/hyperion/2026-12-03-hyperion-workbench-technical-handoff-chatgpt.docx`). Where the two differ, **section 5 below wins**.
 
 ## 0. Design rules (apply to every workstream)
@@ -25,7 +25,7 @@ Drive `Agent Workspace/hyperion/2026-12-03-hyperion-workbench-technical-handoff-
 | W4 | Large-DPR index (search and Ask over thousands of pages) | page and chunk vectors + full-text index, all keyed to page and bbox | W1 text layer |
 | W5 | Rule packs and check engine | `findings.json` (rule id, clause, evidence, severity) | W1, W2, W3 |
 | W6 | Evidence-based evals | eval harness + gold sets + report per commit | W1-W5 outputs |
-| W7 | Generative, dynamic UI (Ask Hyperion sidebar + check cards) | component registry + `ui-spec` renderer | contracts only; mock data first |
+| W7 | Generative, dynamic UI (Ask Saarthi sidebar + check cards) | component registry + `ui-spec` renderer | contracts only; mock data first |
 | W8 | Packaging as DSH plugins + Model Hub wiring | plugins `dsh-dpr-extract`, `dsh-standards-kb`, `dsh-dpr-index`, `dsh-dpr-checks`, `dsh-evals` | all |
 
 ### W2 Schedules

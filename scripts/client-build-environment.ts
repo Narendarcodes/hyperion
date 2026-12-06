@@ -19,7 +19,7 @@ export const CLIENT_BUILD_PROFILE_SELECTOR = 'DSH_BUILD_CLIENT_PROFILE'
 /** Public client environment required by official HYPERION artifacts. */
 const OFFICIAL_CLIENT_BUILD_ENVIRONMENT = {
   DSH_CLIENT_BUILD_PROFILE: 'official',
-  DSH_CLIENT_TITLE: 'HYPERION',
+  DSH_CLIENT_TITLE: 'SAARTHI',
 } as const
 
 /** Public variable carrying the source commit embedded in client artifacts. */

@@ -1,5 +1,5 @@
 ---
-description: "Plain HTTP bridge projecting Hyperion demo state: sessions, models, skills, telemetry, and chat with a hyperion envelope."
+description: "Plain HTTP bridge projecting Saarthi demo state: sessions, models, skills, telemetry, and chat with a hyperion envelope."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English
 
 ## Summary
 
-`dsh-host-hyperion-bridge` is the host-side HTTP bridge for the Hyperion office demo. It mounts plain JSON routes on the composition's `webServer` so an external Studio or client can drive and observe agent work without joining the Typert RPC mesh:
+`dsh-host-hyperion-bridge` is the host-side HTTP bridge for the Saarthi office demo. It mounts plain JSON routes on the composition's `webServer` so an external Studio or client can drive and observe agent work without joining the Typert RPC mesh:
 
 - `GET /hyperion/health` — liveness probe.
 - `GET /hyperion/state` — live sessions (id, cwd, preset where known).

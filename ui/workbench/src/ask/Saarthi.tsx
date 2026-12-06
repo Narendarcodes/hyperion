@@ -67,7 +67,7 @@ function useGaze(ref: React.RefObject<SVGSVGElement | null>, enabled: boolean, r
   return gaze;
 }
 
-export function Saarthi({state = 'idle', size = 140, label = 'Saarthi, the Hyperion assistant', bubble = true}: {
+export function Saarthi({state = 'idle', size = 140, label = 'Saarthi assistant', bubble = true}: {
   state?: SaarthiState;
   size?: number;
   label?: string;

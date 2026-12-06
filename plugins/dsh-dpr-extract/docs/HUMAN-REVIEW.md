@@ -11,7 +11,7 @@ Two private files in Drive `Agent Workspace/hyperion/human_review/` (also `data-
    - `reviewer`, `date` (YYYY-MM-DD)
 2. **findings_review.csv**: the 41 findings. For each Failed one, open the cited pages and fill `human_verdict`:
    - `real_issue`: the DPR really disagrees (goes in the observation letter)
-   - `false_alarm`: Hyperion misread or missed rows
+   - `false_alarm`: Saarthi misread or missed rows
    - `needs_check`: needs a domain expert
 
 ## What happens next

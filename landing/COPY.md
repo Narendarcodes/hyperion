@@ -1,9 +1,9 @@
-# HYPERION Landing Copy
+# SAARTHI Landing Copy
 
 All claims below are sourced from `PRD.md` and `BRAND.md`.
 
 ## Navigation
-- HYPERION
+- SAARTHI
 - Capabilities
 - Operating model
 - Sovereignty
@@ -26,7 +26,7 @@ All claims below are sourced from `PRD.md` and `BRAND.md`.
 ## Positioning
 **Heading:** Sensitive work should not force a choice between control and progress.
 
-**Description:** HYPERION turns controlled sources into reviewable analysis and usable deliverables without handing consequential industrial decisions to an AI system.
+**Description:** SAARTHI turns controlled sources into reviewable analysis and usable deliverables without handing consequential industrial decisions to an AI system.
 
 **Two statements:**
 - Cloud AI creates a confidentiality barrier.
@@ -59,7 +59,7 @@ All claims below are sourced from `PRD.md` and `BRAND.md`.
 
 **Heading:** Security is a visible part of the work.
 
-**Description:** HYPERION exposes the local execution state, controlled tools, and the event trail needed to demonstrate that sensitive tasks have no uncontrolled external path.
+**Description:** SAARTHI exposes the local execution state, controlled tools, and the event trail needed to demonstrate that sensitive tasks have no uncontrolled external path.
 
 **Monitor rows:**
 - External Network — Blocked by policy
@@ -98,6 +98,6 @@ All claims below are sourced from `PRD.md` and `BRAND.md`.
 **Action:** Start a Task
 
 ## Footer
-HYPERION — Sovereign Intelligence for Industrial Work
+SAARTHI — Sovereign Intelligence for Industrial Work
 
 Built on DeepSeek Harness. Upstream attribution and license notices are retained.

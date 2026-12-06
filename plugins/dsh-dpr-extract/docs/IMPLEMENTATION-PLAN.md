@@ -1,4 +1,4 @@
-# Hyperion DPR Workbench: implementation plan (v3.1, for ARCHITECTURE revision 5.1)
+# Saarthi DPR Workbench: implementation plan (v3.1, for ARCHITECTURE revision 5.1)
 
 Status: **ready to code; nothing in this plan is implemented yet** except the Phase A sidecar (M1, M2, M6, M7; 14 pytest tests, commit `c3b6c49a`). Written 2026-12-04 ~13:30 IST.
 Design source: `docs/ARCHITECTURE.md` rev 5. Previous plan v2 (rev 4) kept verbatim at `docs/IMPLEMENTATION-PLAN.v2.md`; where a task below says "as v2 §Ax", the v2 spec (signatures, JSON shapes, tests) still holds with the deltas listed here. Phase A plan: `docs/IMPLEMENTATION-PLAN.phase-a.md`.
@@ -130,7 +130,7 @@ Task-ID mapping to rev 4 / v2 is unchanged for A0-A9; B0, A4g, A10, A11, A12 are
 
 ### B0. DSH discovery spike (new, 2 h, read-only)
 - On `upgrade/dsh-v0.2.2-rc.5` (fresh clone, read only): find the chat-mode enum/config (search `mode`, `chatMode`, `fast`, `deep`), the PTC / programmatic tool-calling implementation if any, and the plugin engine-range check.
-- Measure on the owner's machine (or GPU host) per mode: time-to-first-token and total latency for 5 fixed prompts that call one Hyperion stub tool; tool-call success count.
+- Measure on the owner's machine (or GPU host) per mode: time-to-first-token and total latency for 5 fixed prompts that call one Saarthi stub tool; tool-call success count.
 - Check `dsh-fast-mode@1.7.48` against rc.5 with semver (with and without prerelease) and read its source for network calls.
 - Output: `docs/DSH-MODES.md` (mode names, defaults, measurements, recommended default, fallback, deep mode). **No config change in B0.**
 - Done when: three modes named with file references; recommendation backed by measurements; marked unverified where not measured.

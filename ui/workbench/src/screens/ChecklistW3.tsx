@@ -30,7 +30,7 @@ export function ChecklistW3({checks, decidable, onOpen}: {checks: Check[]; decid
     <section className="hy-w4 hy-w3" aria-labelledby="hy-w3-title">
       <header>
         <h2 id="hy-w3-title">MoRTH checklist</h2>
-        <p className="hy-w3__lede">{c.items} MoRTH items: {c.automated} with a Hyperion check, {c.manual} manual, {c.open} to decide. J / K to move, Enter to decide.</p>
+        <p className="hy-w3__lede">{c.items} MoRTH items: {c.automated} with a check, {c.manual} manual, {c.open} to decide. J / K to move, Enter to decide.</p>
         <p className="hy-w3__src">Source: MoRTH circular {MORTH_SOURCE.circular}, DPR checklists (Pavements), {MORTH_SOURCE.pages}. {MAPPING_NOTE}</p>
       </header>
       <div className="hy-w3__body">
@@ -44,7 +44,7 @@ export function ChecklistW3({checks, decidable, onOpen}: {checks: Check[]; decid
         <div className="hy-w3__wrap">
           <table className="hy-w3__table">
             <thead>
-              <tr><th>S.No</th><th>Section of the report</th><th>Yes / No / NA</th><th>Hyperion check</th><th>Officer</th></tr>
+              <tr><th>S.No</th><th>Section of the report</th><th>Yes / No / NA</th><th>Check</th><th>Officer</th></tr>
             </thead>
             <tbody>
               {shown.map((r, i) => r.status === 'Section' ? (
@@ -53,7 +53,7 @@ export function ChecklistW3({checks, decidable, onOpen}: {checks: Check[]; decid
                 <tr key={r.item.id} ref={el => { refs.current[i] = el; }} tabIndex={0} onKeyDown={e => onKey(e, i, r)} data-s={r.status}>
                   <td className="hy-mono">{r.item.no}</td>
                   <td>{r.item.item}</td>
-                  <td>{r.proposed ? <span className="hy-w3__prop" title="Proposed by Hyperion: a mapped check cites pages for this section. Officer to confirm.">Y?</span> : <span className="hy-w3__blank">Officer</span>}</td>
+                  <td>{r.proposed ? <span className="hy-w3__prop" title="Suggested: a linked check cites pages for this section.">Y?</span> : <span className="hy-w3__blank">Officer</span>}</td>
                   <td>
                     {r.status === 'Manual' ? <span className="hy-w3__manual">Manual</span> : (
                       <>
@@ -72,7 +72,7 @@ export function ChecklistW3({checks, decidable, onOpen}: {checks: Check[]; decid
               ))}
             </tbody>
           </table>
-          <p className="hy-w3__note">Officer Yes / No / NA answers are not saved yet: the sidecar has no table for checklist answers. Decisions on Hyperion checks are saved from the Finding screen.</p>
+          <p className="hy-w3__note">Yes / No / NA answers aren't saved yet. Decisions on checks are saved from each finding.</p>
         </div>
       </div>
     </section>

@@ -19,9 +19,9 @@ export type Severity = 'Critical' | 'Major' | 'Minor' | 'Advisory';
 export type Lifecycle = 'Draft' | 'Issued' | 'Replied' | 'Closed';
 export const LIFECYCLE: {id: Lifecycle; backed: boolean; empty: string}[] = [
   {id: 'Draft', backed: true, empty: 'No draft observations: no check failed or needs review.'},
-  {id: 'Issued', backed: false, empty: 'Placeholder: nothing is issued until the observation letter (W6) is sent.'},
+  {id: 'Issued', backed: false, empty: 'Nothing issued yet. Observations are issued with the letter.'},
   {id: 'Replied', backed: false, empty: "Placeholder: filled when the consultant's compliance reply arrives."},
-  {id: 'Closed', backed: false, empty: 'Placeholder: filled when observations are closed after R1.'},
+  {id: 'Closed', backed: false, empty: 'Filled when observations close after R1.'},
 ];
 export const R1_PLACEHOLDER = 'Awaiting R1';
 export const EXPORT_NOTE = 'Machine-generated, pending officer review';

@@ -20,7 +20,7 @@ export const CHECK_MAP: Record<string, {rules: RegExp; why: string}> = {
   'S4-18.1': {rules: /^TCS-0\d$/, why: 'TCS schedule rows (chainage, length, order, coverage)'},
   'S5-1': {rules: /^(TCS-C7|XDOC-02)$/, why: 'Schedules A and B of the EPC agreement: TCS citations and summary counts'},
 };
-export const MAPPING_NOTE = 'Links from MoRTH items to Hyperion checks are proposed by Hyperion, not part of the MoRTH checklist.';
+export const MAPPING_NOTE = 'Links to checks are suggestions, not part of the MoRTH checklist.';
 
 export type RowStatus = Result | 'Manual' | 'Section';
 export type ChecklistRow = {

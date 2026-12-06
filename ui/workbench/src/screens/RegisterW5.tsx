@@ -42,7 +42,7 @@ export function RegisterW5({projectId}: {projectId: string}) {
   const pages = Math.max(1, Math.ceil(rows.length / 8));
 
   if (loaded && !snapshot) {
-    return <div className="hy-w4 hy-w1"><h2>Observation register</h2><p className="hy-w1__muted">No review data is loaded for this project yet.</p></div>;
+    return <div className="hy-w4 hy-w1"><h2>Observation register</h2><p className="hy-w1__muted">No review results for this project yet.</p></div>;
   }
 
   return (
@@ -75,7 +75,7 @@ export function RegisterW5({projectId}: {projectId: string}) {
           );
         })}
       </div>
-      {review.status === 'offline' ? <p className="hy-w1__muted" role="status">Decision log offline: officer decisions are not shown.</p> : null}
+      {review.status === 'offline' ? <p className="hy-w1__muted" role="status">Offline · officer decisions not shown.</p> : null}
 
       {rows.length ? (
         <div className="hy-w5-scroll">
@@ -106,7 +106,7 @@ export function RegisterW5({projectId}: {projectId: string}) {
       ) : (
         <div className="hy-w1-card hy-w5-empty"><p>{meta.empty}</p></div>
       )}
-      <p className="hy-w1__muted">Severity is proposed by Hyperion from the IRC code the value falls under; RFP penalty families are not cited. The officer confirms every row.</p>
+      <p className="hy-w1__muted">Severity is proposed from the governing IRC code. Confirm each row.</p>
 
       {createPortal(
         <div className="hy-print-only" aria-hidden="true">

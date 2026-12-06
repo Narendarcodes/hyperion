@@ -41,16 +41,16 @@ export function CorridorDock({findings, finding, onOpen}: {findings: SnapshotFin
   };
 
   return (
-    <aside className="hy-dock" data-open={open ? 'true' : 'false'} aria-label="Corridor drawer">
-      {open ? <div className="hy-dock__grip" {...grip} role="separator" aria-orientation="horizontal" aria-label="Resize the corridor drawer" title="Drag to resize" /> : null}
+    <aside className="hy-dock" data-open={open ? 'true' : 'false'} aria-label="Corridor">
+      {open ? <div className="hy-dock__grip" {...grip} role="separator" aria-orientation="horizontal" aria-label="Resize" title="Drag to resize" /> : null}
       <div className="hy-dock__head">
         <button type="button" className="hy-dock__toggle" aria-expanded={open} onClick={() => setOpen(o => !o)}>
           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d={open ? 'M2 4l4 4 4-4' : 'M2 8l4-4 4 4'} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
           Corridor
         </button>
         <span className="hy-dock__where">
-          {here ? <>This finding: Km {fmt(here.from)}{here.to > here.from ? ` to ${fmt(here.to)}` : ''}</> : <>This finding is project-wide: its source states no chainage</>}
-          {here && km !== null && Math.abs(km - here.from) > 1e-6 ? <button type="button" className="hy-w8__open" onClick={() => setKm(here.from)}>Back to this finding</button> : null}
+          {here ? <>Km {fmt(here.from)}{here.to > here.from ? ` to ${fmt(here.to)}` : ''}</> : <>Project-wide · no chainage</>}
+          {here && km !== null && Math.abs(km - here.from) > 1e-6 ? <button type="button" className="hy-w8__open" onClick={() => setKm(here.from)}>Recentre</button> : null}
         </span>
       </div>
       {open ? (
@@ -58,7 +58,7 @@ export function CorridorDock({findings, finding, onOpen}: {findings: SnapshotFin
           {ext ? (
             <CorridorTimeline key={finding.id} corridor={corridor} placed={placed} bounds={{a: ext.a, b: ext.b}} km={cur} onKm={setKm}
               onOpen={id => onOpen?.(id)} selectedId={finding.id} compact initialSpan={here ? Math.max(3, (here.to - here.from) * 3) : undefined} />
-          ) : <p className="hy-w8__placeholder">Placeholder: no corridor data on this machine.</p>}
+          ) : <p className="hy-w8__placeholder">No corridor data for this project.</p>}
         </div>
       ) : null}
     </aside>

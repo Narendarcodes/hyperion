@@ -112,13 +112,13 @@ export function EvidenceViewer({source, onClose}: {source: EvidenceSource; onClo
       <div className="hy-viewer__head">
         <h2 id="hy-viewer-title" className="hy-viewer__title">{title}</h2>
         {source.cell ? <span className="hy-viewer__cell">{source.cell}</span> : null}
-        {target && !box ? <span className="hy-viewer__note" role="note">page-level (no region stored)</span> : null}
+        {target && !box ? <span className="hy-viewer__note" role="note">whole page cited</span> : null}
         <button type="button" className="hy-viewer__close" aria-label="Close source viewer" onClick={() => dlg.current?.close()} autoFocus>
           ✕
         </button>
       </div>
       <div className="hy-viewer__body" aria-busy={!target && !error}>
-        {!source.docId ? <p>Source file not available: this evidence has no registered document.</p> : null}
+        {!source.docId ? <p>Source document not available.</p> : null}
         {error ? <p role="alert">Could not open the source PDF: {error}</p> : null}
         {source.docId && !error && !target ? <p>Loading p. {source.page}…</p> : null}
         {pages.map(p => (

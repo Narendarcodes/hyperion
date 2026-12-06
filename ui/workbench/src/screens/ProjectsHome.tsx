@@ -81,14 +81,9 @@ function EmptyProjects() {
   return (
     <Card padding={5}>
       <VStack gap={2}>
-        <Heading level={2}>No projects on this machine yet</Heading>
-        <Text color="secondary">Hyperion shows a project once the local engine has read its DPR. Nothing here is made up, so the list stays empty until then.</Text>
-        <ol className="hy-howto">
-          <li>Register the DPR volumes and Schedule B in the local engine, then run the review.</li>
-          <li>Export the workbench snapshot to <code>public/data/hyperion-workbench.json</code>.</li>
-          <li>Build the corridor with <code>scripts/extract_corridor.py</code> into <code>public/data/corridor.json</code>.</li>
-        </ol>
-        <Text type="supporting" color="secondary">Both files stay on this machine and are never committed.</Text>
+        <Heading level={2}>No projects yet</Heading>
+        <Text color="secondary">Projects appear here once their DPR has been reviewed.</Text>
+        <Link href="#/help#setup">How to add a project</Link>
       </VStack>
     </Card>
   );
@@ -104,10 +99,9 @@ export function ProjectsHome() {
       <HighwayScene>
         <HalftoneShader motif="rangoli" intensity={0.9} />
         <div className="hy-halftone-scrim">
-          <p className="hy-hw__title">{greeting()}. Every number, back to its page.</p>
+          <p className="hy-hw__title">{greeting()}</p>
           <p className="hy-hw__sub">
-            {first ? `${first.name}: ${open ? `${open} check${open === 1 ? '' : 's'} to look at before approval.` : 'nothing open.'} Saarthi shows the page behind every claim.`
-              : 'Review DPRs check by check. Saarthi reads the reports with you and shows the page behind every claim.'}
+            {first ? `${first.name} · ${open ? `${open} open check${open === 1 ? '' : 's'}` : 'nothing open'}` : 'No projects yet'}
           </p>
         </div>
         {first ? (
@@ -118,13 +112,13 @@ export function ProjectsHome() {
         ) : null}
       </HighwayScene>
       <Heading level={1}>Projects</Heading>
-      {!loaded ? <Spinner label="Reading local project data" /> : projects.length === 0 ? <EmptyProjects /> : (
+      {!loaded ? <Spinner label="Loading projects" /> : projects.length === 0 ? <EmptyProjects /> : (
         <>
           <Grid columns={4} gap={3}>
             <Stat label="Projects" value={String(projects.length)} />
             <Stat label="Open checks" value={String(open)} hint="Failed or need review" />
             <Stat label="Failed" value={String(projects.reduce((n, p) => n + p.tally.Failed, 0))} />
-            <Stat label="Corridor read" value={first?.extent ? `${(first.extent.to - first.extent.from).toFixed(1)} km` : '—'} hint={first?.extent ? 'From Schedule B' : 'No corridor file'} />
+            <Stat label="Corridor" value={first?.extent ? `${(first.extent.to - first.extent.from).toFixed(1)} km` : '—'} hint={first?.extent ? 'From Schedule B' : 'Not available'} />
           </Grid>
           {projects.map(p => <ProjectCard key={p.id} p={p} />)}
         </>

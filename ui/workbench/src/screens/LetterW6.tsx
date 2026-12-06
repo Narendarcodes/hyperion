@@ -39,7 +39,7 @@ export function LetterW6({projectId}: {projectId: string}) {
   const ready = online && letter.accepted > 0;
 
   if (loaded && !snapshot) {
-    return <div className="hy-w4 hy-w1"><h2>Observation letter</h2><p className="hy-w1__muted">No review data is loaded for this project yet.</p></div>;
+    return <div className="hy-w4 hy-w1"><h2>Observation letter</h2><p className="hy-w1__muted">No review results for this project yet.</p></div>;
   }
 
   return (
@@ -48,7 +48,7 @@ export function LetterW6({projectId}: {projectId: string}) {
         <div>
           <p className="hy-w1__eyebrow">{project} · DPR review</p>
           <h2>Observation letter</h2>
-          <p className="hy-w1__muted">Built only from observations the officer accepted. Grouped by area, every item with its page references.</p>
+          <p className="hy-w1__muted">Accepted observations, grouped by area, with page references.</p>
         </div>
         <div className="hy-w1__actions">
           <button type="button" className="hy-w1-btn" disabled={!ready}
@@ -59,9 +59,9 @@ export function LetterW6({projectId}: {projectId: string}) {
         </div>
       </header>
 
-      {review.status === 'checking' ? <p className="hy-w1__muted" role="status">Reading the decision log…</p> : null}
+      {review.status === 'checking' ? <p className="hy-w1__muted" role="status">Loading…</p> : null}
       {review.status === 'offline' ? (
-        <div className="hy-w1-card hy-w5-empty" role="status"><p>Decision log offline. The letter is built from accepted observations in the sidecar, so nothing is shown until it is reachable.</p></div>
+        <div className="hy-w1-card hy-w5-empty" role="status"><p>Offline. The letter fills once the review engine is running.</p></div>
       ) : null}
 
       {online ? (
@@ -72,7 +72,7 @@ export function LetterW6({projectId}: {projectId: string}) {
       ) : null}
 
       {online && !letter.accepted ? (
-        <div className="hy-w1-card hy-w5-empty"><p>No accepted observations yet. Accept findings on the Finding screen; they appear here.</p></div>
+        <div className="hy-w1-card hy-w5-empty"><p>No accepted observations yet. Accepted findings appear here.</p></div>
       ) : null}
 
       {ready ? (

@@ -53,15 +53,15 @@ export function SourcePane({source, caption}: {source: EvidenceSource; caption: 
       </figcaption>
       {!source.docId || error ? (
         <div className="hy-w4-pane__placeholder" role="note">
-          <b>Placeholder: source page not loaded</b>
-          <span>{!source.docId ? 'This evidence has no registered document.' : 'Sidecar offline or PDF unavailable. Values below come from the snapshot.'}</span>
+          <b>Source page not available</b>
+          <span>{!source.docId ? 'No source document is linked.' : 'The review engine is offline. Values below are from the last export.'}</span>
         </div>
       ) : (
         <div className="hy-w4-pane__page" style={size ? {width: size.width, height: size.height} : undefined} aria-busy={!size} aria-label={`${source.doc} page ${source.page}`}>
           {!size ? <span className="hy-w4-pane__loading">Loading p. {source.page}…</span> : null}
           <div ref={canvasHost} />
           {box ? <div className="hy-w4-pane__box" style={{left: box.left, top: box.top, width: box.width, height: box.height}} /> : null}
-          {size && !box ? <span className="hy-w4-pane__note">Page-level: no region stored</span> : null}
+          {size && !box ? <span className="hy-w4-pane__note">Whole page cited</span> : null}
         </div>
       )}
     </figure>

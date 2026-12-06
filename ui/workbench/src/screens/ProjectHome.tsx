@@ -52,7 +52,7 @@ export function ProjectHome({projectId}: {projectId: string}) {
   const coverageHref = hrefFor({kind: 'project', projectId, screen: 'evaluation-centre'});
 
   if (loaded && !snapshot && !corridor) {
-    return <div className="hy-w4 hy-w1"><h2>Project home</h2><p className="hy-w1__muted">No review data is loaded for this project yet.</p></div>;
+    return <div className="hy-w4 hy-w1"><h2>Overview</h2><p className="hy-w1__muted">No review results for this project yet.</p></div>;
   }
 
   const fix = h.fixBeforeApproval.slice(0, SHOWN);
@@ -62,14 +62,14 @@ export function ProjectHome({projectId}: {projectId: string}) {
     <div className="hy-w4 hy-w1">
       <header className="hy-w1__head">
         <div>
-          <p className="hy-w1__eyebrow">{snapshot?.project ?? projectId} · DPR review</p>
-          <h2>Project home</h2>
+          <p className="hy-w1__eyebrow">{snapshot?.project ?? projectId}</p>
+          <h2>Overview</h2>
         </div>
         <div className="hy-w1__actions">
           <a className="hy-w1-btn hy-w1-btn--primary" href={coverageHref}>Open coverage map</a>
           <button type="button" className="hy-w1-btn" disabled aria-describedby="hy-w1-later">Re-run review</button>
           <button type="button" className="hy-w1-btn" disabled aria-describedby="hy-w1-later">Draft observation letter</button>
-          <span id="hy-w1-later" className="hy-w1__muted">Re-run and letter are not built yet.</span>
+          <span id="hy-w1-later" className="hy-w1__muted">Coming soon</span>
         </div>
       </header>
 
@@ -77,7 +77,7 @@ export function ProjectHome({projectId}: {projectId: string}) {
         <div className="hy-w1-card">
           <h3>Review clock</h3>
           <p className="hy-w1-clock">{h.clock.label}: <strong>{h.clock.note}</strong></p>
-          <p className="hy-w1__muted">The 15-day comment window runs from the date the PIU sets. No date is shown until it is provided.</p>
+          <p className="hy-w1__muted">15-day comment window. Starts on the date set by the PIU.</p>
         </div>
         <div className="hy-w1-card">
           <h3>Results</h3>
@@ -115,7 +115,7 @@ export function ProjectHome({projectId}: {projectId: string}) {
 
       <section className="hy-w1-card" aria-labelledby="hy-w1-docs-h">
         <h3 id="hy-w1-docs-h">Documents received</h3>
-        <p className="hy-w1__muted">Documents cited by the checks' evidence.</p>
+        <p className="hy-w1__muted">Documents cited by checks.</p>
         <ul className="hy-w1-docs">
           {h.documents.map(d => <li key={`${d.name}|${d.revision}`}><span>{d.name}</span>{d.revision ? <span className="hy-w1-chip">{d.revision}</span> : null}</li>)}
         </ul>

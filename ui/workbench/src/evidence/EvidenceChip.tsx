@@ -41,7 +41,7 @@ export function EvidenceChip({source}: {source: EvidenceSource}) {
 
 export function UnverifiedChip({reason}: {reason?: string}) {
   return (
-    <span className="hy-chip hy-chip--unverified" title={reason ?? 'No source: not counted, not exported'}>
+    <span className="hy-chip hy-chip--unverified" title={reason ?? 'No source page'}>
       Unverified
     </span>
   );

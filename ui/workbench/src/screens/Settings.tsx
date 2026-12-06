@@ -44,24 +44,24 @@ export function Settings() {
         <Heading level={1}>Settings</Heading>
         <SampleLabel what="Settings are not saved yet" />
       </HStack>
-      <Banner status="warning" title="Not saved" description="These controls change only this page. Saving and audit-logging every change need the engine API (later slice)." collapsible={false} />
+      <Banner status="warning" title="Not saved" description="Changes here are not saved yet." collapsible={false} />
       {group('Review policy', POLICY)}
       <Card padding={3}>
         <VStack gap={1}>
           <Text weight="semibold">Cost-impact severity threshold</Text>
-          <Text type="supporting" color="secondary">Not set. The threshold value is the officer's decision.</Text>
+          <Text type="supporting" color="secondary">Not set.</Text>
         </VStack>
       </Card>
       {group('Data & privacy', PRIVACY)}
       <Card padding={3}>
         <VStack gap={1}>
           <Text weight="semibold">Retention and storage path</Text>
-          <Text type="supporting" color="secondary">Not read live: shown once the engine reports them.</Text>
+          <Text type="supporting" color="secondary">Not available.</Text>
         </VStack>
       </Card>
       <Card padding={3}>
         <VStack gap={1}>
-          <Text weight="semibold">Change log (this session, not saved)</Text>
+          <Text weight="semibold">Changes this session</Text>
           {changes.length ? changes.map((c, i) => <Text key={i} type="supporting">{c}</Text>) : <Text type="supporting" color="secondary">No changes.</Text>}
         </VStack>
       </Card>

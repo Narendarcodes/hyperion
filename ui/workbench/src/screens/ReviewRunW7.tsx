@@ -18,7 +18,7 @@ export function ReviewRunW7({projectId}: {projectId: string}) {
         <div>
           <p className="hy-w1__eyebrow">{run.project || projectId} · DPR review</p>
           <h2>Review run</h2>
-          <p className="hy-w1__muted">Recorded run from the last export. Live streaming and Stop are not built yet: the sidecar does not stream run events.</p>
+          <p className="hy-w1__muted">Last recorded run.</p>
         </div>
       </header>
       <ol className="hy-w7__line">

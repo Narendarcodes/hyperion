@@ -55,7 +55,7 @@ export function RegisterW5({projectId}: {projectId: string}) {
         </div>
         <div className="hy-w1__actions">
           <button type="button" className="hy-w1-btn" disabled={!rows.length}
-            onClick={() => save(`hyperion-register-${project}-${stage}-${stamp}.xlsx`, xlsx, XLSX_MIME)}>
+            onClick={() => save(`saarthi-register-${project}-${stage}-${stamp}.xlsx`, xlsx, XLSX_MIME)}>
             Export XLSX ({approxKB(xlsx.length)})
           </button>
           <button type="button" className="hy-w1-btn" disabled={!rows.length} onClick={() => window.print()}>

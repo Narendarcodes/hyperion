@@ -1,7 +1,7 @@
-# Hyperion whole-repo CI. Runs on GitHub-hosted runners (the inherited DSH
+# Saarthi whole-repo CI. Runs on GitHub-hosted runners (the inherited DSH
 # workflows target paid Blacksmith runners and only run on pull_request).
 # No secrets, no NHAI data, no IRC:37 PDF: tests use synthetic fixtures only.
-name: Hyperion CI
+name: Saarthi CI
 
 on:
   push:
@@ -36,7 +36,7 @@ jobs:
       # NARROWED GATE (4 Dec 2026, recorded in plugins/dsh-dpr-extract/docs/CI-GATES.md):
       # run 47296419449 on dfb51fa6 = 27 passed / 40 failed inherited DSH doc/catalog/i18n
       # gates (e.g. scripts/translation-pairing.ts is missing on master, the upgrade branch
-      # and feat/dpr-extract alike). They predate Hyperion's own code and fixing them is out
+      # and feat/dpr-extract alike). They predate Saarthi's own code and fixing them is out
       # of hackathon scope, so the full suite is informational; the steps below are blocking.
       - name: Static gates (inherited DSH, informational)
         continue-on-error: true
@@ -69,7 +69,7 @@ jobs:
         run: uv run --python 3.10 --group test --project python/sdk pytest
 
   hyperion-sidecar:
-    name: python / Hyperion sidecar (Postgres 17 + pgvector)
+    name: python / Saarthi sidecar (Postgres 17 + pgvector)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:

@@ -11,7 +11,7 @@ import type {AnswerPart} from './answerRegistry';
 import {Saarthi, ThinkingDots, type SaarthiState} from './Saarthi';
 
 /**
- * Persistent right "Ask Hyperion" sidebar (UI-PLAN owner requirement 1).
+ * Persistent right "Ask Saarthi" sidebar (UI-PLAN owner requirement 1).
  *
  * No model is connected. When the dev server runs with HYPERION_SIDECAR_DIR set, a loopback-only
  * bridge (server/dpr-bridge.mjs) exposes the read-only dpr_* tools; a question is routed
@@ -101,10 +101,10 @@ export function AskSidebar({contextLabel, projectId = 'p1'}: {contextLabel: stri
   return (
     <div className="hy-ask">
       <div className="hy-ask__card">
-        {/* Owner 5 Dec 2026: the Hyperion logo appears only here, in the assistant panel. */}
+        {/* Owner 5 Dec 2026: the Saarthi logo appears only here, in the assistant panel. */}
         <div className="hy-ask__head hy-halftone-host">
           <HalftoneShader motif="jaali" intensity={0.6} />
-          <img className="hy-ask__logo" src="/brand/hyperion.svg" alt="Saarthi" />
+          <img className="hy-ask__logo" src="/brand/saarthi.svg" alt="Saarthi" />
           <div className="hy-halftone-scrim">
             <div className="hy-ask__name">{ASSISTANT_NAME}</div>
             <div className="hy-ask__role">Review assistant</div>

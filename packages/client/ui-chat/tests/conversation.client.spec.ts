@@ -59,9 +59,9 @@ describe('toAssistantBlock', () => {
 })
 
 describe('contextProvenance', () => {
-  it('renders first-party plugin scopes under the Hyperion product name', () => {
+  it('renders first-party plugin scopes under the Saarthi product name', () => {
     expect(contextProvenance({ kind: 'plugin', plugin: '@deepseek-ai/dsh-system-prompt' }))
-      .toEqual({ role: 'inject', label: 'hyperion-system-prompt' })
+      .toEqual({ role: 'inject', label: 'saarthi-system-prompt' })
     expect(contextProvenance({ kind: 'plugin', plugin: 'tool-jobs' }))
       .toEqual({ role: 'inject', label: 'tool-jobs' })
   })

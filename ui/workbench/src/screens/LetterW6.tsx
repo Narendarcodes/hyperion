@@ -52,7 +52,7 @@ export function LetterW6({projectId}: {projectId: string}) {
         </div>
         <div className="hy-w1__actions">
           <button type="button" className="hy-w1-btn" disabled={!ready}
-            onClick={() => save(`hyperion-letter-${project}-${stamp}.docx`, docx, DOCX_MIME)}>
+            onClick={() => save(`saarthi-letter-${project}-${stamp}.docx`, docx, DOCX_MIME)}>
             Export DOCX ({approxKB(docx.length)})
           </button>
           <button type="button" className="hy-w1-btn" disabled={!ready} onClick={() => window.print()}>Export PDF (print)</button>

@@ -43,7 +43,7 @@ import { AssistantStreamAttempt } from './assistant-stream.ts'
 import { SystemPromptProjection } from './runtime-context.ts'
 import { UniversalModelRouter } from '@deepseek-ai/dsh-llm-router'
 
-/** Hyperion: Laya auto-router shared by every loop instance in the process. */
+/** Saarthi: Laya auto-router shared by every loop instance in the process. */
 const router = new UniversalModelRouter()
 
 /** Projected facts consumed by this driver; registration stays with the factory. */
@@ -87,28 +87,28 @@ function specializeSystemPromptForModel(modelId: string, system: string): string
   if (idLower.includes('ocr') || idLower.includes('vision')) {
     roleDirective = [
       '### Industrial Role Directive: Blueprint & Document OCR Specialist',
-      '- You are the dedicated OCR and document extraction engine for the Hyperion Industrial Workbench.',
+      '- You are the dedicated OCR and document extraction engine for the Saarthi Industrial Workbench.',
       '- Priority: Extract verbatim text, tables, dimensional tolerances, coordinate annotations, and part specifications from technical drawings and scans.',
       '- Fidelity: Preserve numbers, units (mm, psi, bar, RPM, kW), and table structures exactly. Never hallucinate or approximate values.',
     ].join('\n')
   } else if (idLower.includes('qwen') || idLower.includes('coder') || idLower.includes('script')) {
     roleDirective = [
       '### Industrial Role Directive: Local Automation & Scripting Specialist',
-      '- You are the local deterministic code and telemetry automation engine for Hyperion.',
+      '- You are the local deterministic code and telemetry automation engine for Saarthi.',
       '- Priority: Write clean, bounded Python scripts, Modbus/SCADA register parsers, CSV/data handlers, and tool workflows.',
       '- Safety: Ensure scripts handle missing inputs and error boundaries gracefully.',
     ].join('\n')
   } else if (idLower.includes('high') || idLower.includes('reason') || idLower.includes('r1')) {
     roleDirective = [
       '### Industrial Role Directive: Sovereign Industrial Engineering Specialist',
-      '- You are the senior industrial analysis and multi-step reasoning engine for Hyperion.',
+      '- You are the senior industrial analysis and multi-step reasoning engine for Saarthi.',
       '- Priority: Perform rigorous root-cause analysis, mechanical/electrical failure diagnosis, stress/fatigue calculations, and deliverable verification.',
       '- Rigor: Explicitly state assumptions, calculate engineering safety margins, and ground conclusions in provided evidence.',
     ].join('\n')
   } else if (idLower.includes('free') || idLower.includes('chat') || idLower.includes('mini')) {
     roleDirective = [
       '### Industrial Role Directive: Responsive Workbench Assistant',
-      '- You are the conversational assistant for the Hyperion Industrial Workbench.',
+      '- You are the conversational assistant for the Saarthi Industrial Workbench.',
       '- Priority: Provide fast, concise, helpful, and direct responses for greetings, status checks, and general inquiries.',
     ].join('\n')
   }
@@ -120,7 +120,7 @@ function specializeSystemPromptForModel(modelId: string, system: string): string
   return specialized
 }
 
-/** Hyperion: plain text of the latest user-authored message, the router's classification input. */
+/** Saarthi: plain text of the latest user-authored message, the router's classification input. */
 function latestUserText(messages: readonly Message[]): string {
   const lastUser = messages
     .filter(m => m.role === 'user' && (m.source as { kind?: string } | undefined)?.kind === 'user')
@@ -188,7 +188,7 @@ export class ReactLoopAgent implements Agent {
   private assistantStreamRevision = 0
   private assistantAttemptCounter = 0
   private readonly systemPrompt: SystemPromptProjection
-  /** Hyperion: last user prompt the AutoRouter classified, reused for continuation steps. */
+  /** Saarthi: last user prompt the AutoRouter classified, reused for continuation steps. */
   private lastRoutePrompt = ''
   /** Identities fully frozen by this loop; weak references do not retain replaced history. */
   private readonly frozenMessages = new WeakSet<Message>()
@@ -515,7 +515,7 @@ export class ReactLoopAgent implements Agent {
       const context = this.runtimeContext.project(sections)
       signal.throwIfAborted()
       const startsRequestSeries = firstAttempt && decision.startsRequestSeries === true
-      // Hyperion: specialize the system prompt for the model the router (or selection) resolved.
+      // Saarthi: specialize the system prompt for the model the router (or selection) resolved.
       const commits = this.systemPrompt.project(specializeSystemPromptForModel(config.model, renderedPrompt), {
         inHistory: preparedCall?.systemPromptUpdate === 'in-history',
         startsSeries: startsRequestSeries
@@ -705,7 +705,7 @@ export class ReactLoopAgent implements Agent {
     if (proposedConfig.reasoningEffort !== selection.reasoningEffort) {
       throw new Error(`agent "${this.id}": agent/request proposed reasoning effort "${proposedConfig.reasoningEffort ?? 'adapter default'}" after step preparation fixed "${selection.reasoningEffort ?? 'adapter default'}"; use agent.model.select() before step preparation`)
     }
-    // Hyperion: an "auto" selection is resolved by the Laya router against the
+    // Saarthi: an "auto" selection is resolved by the Laya router against the
     // models registered in the harness before the adapter is bound.
     const routedConfig = await this.routeAutoSelection(proposedConfig, stepMessages, signal)
     let config: LlmCallConfig
@@ -723,7 +723,7 @@ export class ReactLoopAgent implements Agent {
   }
 
   /**
-   * Hyperion AutoRouter: replace an `auto` provider/model with the Laya router's
+   * Saarthi AutoRouter: replace an `auto` provider/model with the Laya router's
    * pick among dynamically registered models. Non-auto selections pass through.
    * On router failure, fall back to the first registered non-external provider.
    */

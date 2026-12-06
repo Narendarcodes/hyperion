@@ -102,14 +102,14 @@ describe('official browser-brand plugin', () => {
     }
   })
 
-  it('renders the Hyperion name and mark at both requested sizes', () => {
-    const name = render(<OfficialBrandName name="HYPERION" />)
-    expect(name.container.textContent).toBe('HYPERION')
+  it('renders the Saarthi name and mark at both requested sizes', () => {
+    const name = render(<OfficialBrandName name="SAARTHI" />)
+    expect(name.container.textContent).toBe('SAARTHI')
     name.unmount()
 
     const mark = render(<OfficialBrandMark size={34} />)
-    expect(mark.container.querySelector('img')?.getAttribute('src')).toBe('/hyperion.svg')
+    expect(mark.container.querySelector('img')?.getAttribute('src')).toBe('/saarthi.svg')
     mark.rerender(<OfficialBrandMark size={24} />)
-    expect(mark.container.querySelector('img')?.getAttribute('src')).toBe('/hyperion.svg')
+    expect(mark.container.querySelector('img')?.getAttribute('src')).toBe('/saarthi.svg')
   })
 })

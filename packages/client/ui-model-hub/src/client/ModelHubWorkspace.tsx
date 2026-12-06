@@ -145,7 +145,7 @@ export const ModelHubWorkspace: React.FC = () => {
           </div>
           <div className={css.brandTitles}>
             <span className={css.brandTitle}>Model Hub</span>
-            <span className={css.brandTagline}>HYPERION Local Engine & System Compute</span>
+            <span className={css.brandTagline}>SAARTHI Local Engine & System Compute</span>
           </div>
         </div>
 

@@ -2,7 +2,7 @@ import { UniversalModelRouter } from '../src/router.ts'
 
 async function main() {
   const router = new UniversalModelRouter()
-  console.log('Starting HYPERION Industrial Routing Benchmark...')
+  console.log('Starting SAARTHI Industrial Routing Benchmark...')
 
   const tasks = [
     {

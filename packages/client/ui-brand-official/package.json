@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-client-ui-brand-official",
-  "description": "Hyperion product brand occupants for the sidebar and click-triggered home background",
+  "description": "Saarthi product brand occupants for the sidebar and click-triggered home background",
   "version": "0.2.2-rc.5",
   "publishConfig": {
     "access": "public"

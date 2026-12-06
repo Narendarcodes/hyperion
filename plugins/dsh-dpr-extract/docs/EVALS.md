@@ -161,13 +161,17 @@ Blocking: **lineage contract (ARCHITECTURE §12a): 100% of findings resolve to s
 Run: Kaggle 2x T4, Qwen2.5-VL-7B-Instruct fp16 (rev cc594898) + Docling 2.156.0 + PyMuPDF text layer; embeddings EmbeddingGemma-300m (768-d, unsloth mirror rev bfa3c846) on Colab T4. 592 pages, 254 facts, 139 drawings, 177 VLM calls, 7309 s. Imported with `import-live`, gate PASS, 0 lineage violations. Code: `feat/dpr-extract` a50e1203 and later.
 
 ### 7.1 Reference set and its standing
-- **Reference = AI first-pass review** (pkg/02_review_results): a frontier multimodal model (named by the owner as "Fable") read the page images directly, with no OCR/LLM output used as truth. 20 pages, 473 key facts, 1,253 full-table cells. TCS transcriptions were self-validated by arithmetic (Length = To - From on all 126 rows, chainage continuous 116+670 to 172+900, 56,230 m).
+- **Reference = AI first-pass review** (pkg/02_review_results): Fable (frontier multimodal model, used for evaluation only as LLM judge / reference reader) read the page images directly, with no OCR/LLM output used as truth. 20 pages, 473 key facts, 1,253 full-table cells. TCS transcriptions were self-validated by arithmetic (Length = To - From on all 126 rows, chainage continuous 116+670 to 172+900, 56,230 m).
 - Status: **exploratory, not gold.** The LLM is not the sole judge: every number below is also checked by deterministic rules (text-layer presence, arithmetic, cross-document rules). Human review (section 7.5) upgrades it to gold.
 
-### 7.2 Methodology (hybrid = three independent checks)
-1. **Field accuracy vs reference** (`sidecar/scripts/eval_live_accuracy.py`): each live value is normalised (case, spaces, commas, numeric form) and compared with the reference value for the same fact code or TCS cell. Verdicts: correct / wrong / missing.
-2. **Text-layer verification** (pipeline `verified` flag): the extracted value must appear in the PDF text layer of the cited page. Catches hallucinated values, not right-value-wrong-field errors.
-3. **Arithmetic self-consistency** (no reference needed): TCS Length = To - From, and each row starts where the previous one ends.
+### 7.2 How Hyperion works vs how we evaluated it
+**Hyperion at runtime (no Fable anywhere):** PyMuPDF text layer + Docling layout/tables + Qwen2.5-VL-7B on hard pages and drawings, reconciled into facts with page, bbox and source SHA-256; deterministic validation rules (T2P, TCS, XDOC) with clause lineage; EmbeddingGemma-300m search; Mistral for cited Ask answers. The runtime hybrid is text layer + layout + VLM.
+
+**Evaluation only:** Fable (frontier model, owner's naming) was used as the LLM judge / reference reader for the test set. It never runs inside Hyperion. Its verdicts are cross-checked by deterministic tests so it is not the sole judge:
+1. **Field accuracy vs the Fable reference** (`sidecar/scripts/eval_live_accuracy.py`): live value normalised (case, spaces, commas, numeric form) and compared per fact code / TCS cell. Verdicts correct / wrong / missing.
+2. **Text-layer verification** (pipeline `verified` flag): value must appear in the PDF text layer of the cited page. Catches hallucinations, not right-value-wrong-field.
+3. **Arithmetic self-consistency** (no reference): TCS Length = To - From; each row starts where the previous ends.
+4. **Human review** (7.5) upgrades the reference to gold.
 
 Metrics: precision = correct / extracted; recall = extracted / reference facts; accuracy = correct / reference facts.
 
@@ -182,7 +186,7 @@ Metrics: precision = correct / extracted; recall = extracted / reference facts; 
 
 Known extraction gaps (fix or flag before demo): `traffic.vdf.3axle` missing; `pavement.count_location.axle_load` missing; `pavement.count_location.msa` holds a numeric MSA value (wrong field, passes text-layer check because the number is on that page). Structure row lists (Schedule A, Main Report, Schedule B) were not extracted as rows, only summary counts.
 
-Context, Phase A OCR benchmark on the same reference (section 3): best non-generative baseline 95.6% key-fact accuracy; best single VLM (ovis) 84.4%; on TCS pages all engines 100%. The live hybrid keeps the baseline's coverage and adds VLM structure on tables.
+Context, Phase A OCR benchmark on the same reference (section 3): best non-generative baseline 95.6% key-fact accuracy; best single VLM (ovis) 84.4%; on TCS pages all engines 100%. At runtime Hyperion keeps the baseline's coverage and adds VLM structure on tables.
 
 ### 7.4 Findings quality (validate, 41 findings)
 Passed 9, Failed 28, Inconclusive 4 (Not evaluated 9 rule slots). Auto-triage of the 28 Failed (not human-verified): **12 likely real DPR issues** (VDF LCV/Bus swap between Traffic p134 and Pavement p15; 5 structure-count disagreements; 5 TCS-vs-Schedule B 6.1/5.4 mismatches) and **16 likely extraction gaps** (summary count with 0 rows listed, empty total, unparseable chainage, MSA wrong field). Proposed: show "0 rows listed" as Inconclusive when the VLM extracted no rows (owner decision pending).

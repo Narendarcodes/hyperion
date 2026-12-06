@@ -1,13 +1,13 @@
 import type { CSSProperties } from 'react'
 import type { IconProps } from './icons/props.ts'
 
-/** Saarthi navy chip backing the cream mark on any surface. */
-const HYPERION_NAVY = '#0B1220'
+/** Light chip backing the owner's dark-and-yellow PNG mark (6 Dec 2026) so it reads on dark surfaces too. */
+const HYPERION_NAVY = '#FFFFFF'
 
 /**
  * Render the Saarthi product mark.
  * The approved transparent artwork cannot sit directly on light surfaces,
- * so it rides a navy chip (presentation backing, not a logo redraw).
+ * so it rides a light chip (presentation backing, not a logo redraw).
  * Decorative — hidden from the accessibility tree; the adjacent brand
  * name or headline carries the accessible name.
  * @param props.size - square edge in px (default 24).

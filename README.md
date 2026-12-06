@@ -205,7 +205,7 @@ The workbench runs **local-first** by default. See [`.env.example`](.env.example
 ## Repository Structure
 
 ```
-hyperion/
+saarthi/
 ├── .env.example              # Environment template (local-first, no keys required)
 ├── landing/                  # Industrial interactive landing page (HTML/CSS/GSAP)
 │   ├── index.html            # Hero, workflow, capabilities, sovereignty, roles, run

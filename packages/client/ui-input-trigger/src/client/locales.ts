@@ -20,7 +20,7 @@ export const en = {
   'suggestions.aria': 'Trigger suggestions',
 } satisfies Record<MenuKey, string>
 
-/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+/** Hindi dictionary (Saarthi; partial keys fall back to English). */
 export const hi = {
   'command': 'आदेश',
   'skill': 'कौशल',
@@ -33,7 +33,7 @@ export const hi = {
   'suggestions.aria': 'ट्रिगर सुझाव',
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+/** Telugu dictionary (Saarthi; partial keys fall back to English). */
 export const te = {
   'command': 'ఆదేశాలు',
   'skill': 'నైపుణ్యాలు',

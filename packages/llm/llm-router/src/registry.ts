@@ -17,7 +17,7 @@ export interface ModelProfile {
 }
 
 /**
- * Catalog of calibrated capabilities for HYPERION Sovereign Industrial Workbench.
+ * Catalog of calibrated capabilities for SAARTHI Sovereign Industrial Workbench.
  * 1. Omniroute (Gemini models running on localhost:20128)
  * 2. Ollama / Local (GLM-OCR, Qwen 3.5, Gemma 4 running on localhost:11434)
  */

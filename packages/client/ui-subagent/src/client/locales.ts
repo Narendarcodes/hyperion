@@ -54,7 +54,7 @@ export const en: Record<SubagentKey, string> = {
   'readonly.oneShot.body': 'One-shot tasks do not accept follow-ups; review the full execution record here.',
 }
 
-/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+/** Hindi dictionary (Saarthi; partial keys fall back to English). */
 export const hi = {
   'duration.seconds': '{seconds}से.',
   'duration.minutes': '{minutes}मि. {seconds}से.',
@@ -90,7 +90,7 @@ export const hi = {
   'readonly.oneShot.body': 'एक-बार कार्य अनुवर्ती स्वीकार नहीं करते; पूर्ण निष्पादन रिकॉर्ड यहाँ देखें।',
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+/** Telugu dictionary (Saarthi; partial keys fall back to English). */
 export const te = {
   'duration.seconds': '{seconds}సె.',
   'duration.minutes': '{minutes}ని. {seconds}సె.',

@@ -1,4 +1,4 @@
-"""Hyperion DPR extraction sidecar (Phase A, CPU only).
+"""Saarthi DPR extraction sidecar (Phase A, CPU only).
 
 M1 textlayer  - text and coordinate layer + text-layer health checks
 M2 router     - rule-based page classifier and engine router

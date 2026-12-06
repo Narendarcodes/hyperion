@@ -168,7 +168,7 @@ export class SessionCommandController {
     return this.agents.serializeImageAdmission(agent, async () => {
       try {
         await this.requireModel(request)
-        // Hyperion: "auto" defers the concrete route to the AutoRouter at each step.
+        // Saarthi: "auto" defers the concrete route to the AutoRouter at each step.
         const auto = isAutoSelection(request)
         const selected: AgentModelSelection = auto
           ? { provider: 'auto', model: 'auto' }

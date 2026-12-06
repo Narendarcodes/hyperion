@@ -64,11 +64,11 @@ export const en: Record<DeliverablesKey, string> = {
   'diff.truncated': 'Showing the first {count} lines',
 }
 
-/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+/** Hindi dictionary (Saarthi; partial keys fall back to English). */
 export const hi = {
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+/** Telugu dictionary (Saarthi; partial keys fall back to English). */
 export const te = {
 } satisfies Partial<Record<keyof typeof en, string>>
 

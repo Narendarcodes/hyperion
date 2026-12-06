@@ -1,5 +1,5 @@
 /**
- * Route paths and wire payload types for the Hyperion bridge.
+ * Route paths and wire payload types for the Saarthi bridge.
  * @module @deepseek-ai/dsh-host-hyperion-bridge/shared
  */
 

@@ -1,5 +1,5 @@
 // Faithful port of OriginKit gallery-tunnel (variant-3), as used in yv. landing.
-// Engine constants 1:1; palette mapped to the HYPERION paper world.
+// Engine constants 1:1; palette mapped to the SAARTHI paper world.
 // Drives: pointerdown boost, infinite recycle, fog, gradient slabs.
 export function mountGalleryTunnel(host) {
   const THREE_ = import('three');
@@ -12,7 +12,7 @@ export function mountGalleryTunnel(host) {
     lineOpacity: 100,
     grid: 6, speed: 100, boost: 33, fade: 100, tunnelSize: 1,
   };
-  // HYPERION paper palette (yv. teal slots -> clay/ink/orange slots)
+  // SAARTHI paper palette (yv. teal slots -> clay/ink/orange slots)
   const COLORS = [
     '#C2410C', // burnt orange accent
     '#9A3412', // clay press

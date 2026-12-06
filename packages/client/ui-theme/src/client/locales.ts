@@ -3,7 +3,7 @@
 /** The settings.theme namespace key union. */
 export type ThemeKey = keyof typeof en
 
-/** English dictionary (the key-set source of truth; Hyperion is English-first). */
+/** English dictionary (the key-set source of truth; Saarthi is English-first). */
 export const en = {
   'appearance.title': 'Appearance',
   'appearance.light': 'Light',
@@ -206,7 +206,7 @@ export const pt = {
   'fontSize.more': 'Mais configurações de fonte',
 } satisfies Record<keyof typeof en, string>
 
-/** Hindi dictionary (Hyperion Indic catalog), checked against the English keys. */
+/** Hindi dictionary (Saarthi Indic catalog), checked against the English keys. */
 export const hi = {
   'appearance.title': 'रूप',
   'appearance.light': 'हल्का',
@@ -235,7 +235,7 @@ export const hi = {
   'fontSize.more': 'अधिक फ़ॉन्ट सेटिंग्स',
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion Indic catalog), checked against the English keys. */
+/** Telugu dictionary (Saarthi Indic catalog), checked against the English keys. */
 export const te = {
   'appearance.title': 'రూపం',
   'appearance.light': 'వెలుగు',

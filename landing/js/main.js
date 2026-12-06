@@ -1,4 +1,4 @@
-// Hyperion Workbench Sovereign Landing Page
+// Saarthi Workbench Sovereign Landing Page
 
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';

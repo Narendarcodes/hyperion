@@ -79,7 +79,7 @@ export const en: Record<AgentPresetSettingsKey, string> = {
 
 }
 
-/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+/** Hindi dictionary (Saarthi; partial keys fall back to English). */
 export const hi = {
   builtInGroup: 'अंतर्निर्मित',
   sectionIntro:
@@ -116,7 +116,7 @@ export const hi = {
   createPluginMissing: 'क्रिएटर मोड इस कॉन्फ़िगरेशन में शामिल नहीं है',
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+/** Telugu dictionary (Saarthi; partial keys fall back to English). */
 export const te = {
   builtInGroup: 'అంతర్నిర్మిత',
   sectionIntro:

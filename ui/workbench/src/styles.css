@@ -127,7 +127,7 @@ body { font-family: var(--font-family-body); background: var(--color-background-
 @keyframes hy-page-pulse { 0%, 60% { outline-color: rgb(234 88 12 / 0.7); } 100% { outline-color: rgb(234 88 12 / 0.2); } }
 @media (prefers-reduced-motion: reduce) { .hy-viewer__box, .hy-viewer__page { animation-duration: 0.01s; } }
 
-/* ---- v3 identity (owner 5 Dec 2026): Geist type (Latin subsets of the geist npm package 1.9.2, OFL-1.1, public/fonts/OFL-Geist.txt), NHAI logo in the shell, Hyperion logo only in Ask ---- */
+/* ---- v3 identity (owner 5 Dec 2026): Geist type (Latin subsets of the geist npm package 1.9.2, OFL-1.1, public/fonts/OFL-Geist.txt), NHAI logo in the shell, Saarthi logo only in Ask ---- */
 @font-face { font-family: 'Geist'; src: url('/fonts/Geist-Variable-latin.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: 'Geist Mono'; src: url('/fonts/GeistMono-Variable-latin.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: 'Geist Serif'; src: url('/fonts/GeistSerifVF-latin.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }

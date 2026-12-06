@@ -221,7 +221,7 @@ export const en = {
   'layout.compactionInterrupted': 'Compaction was interrupted before completion.',
 }
 
-/** Hindi dictionary (Hyperion Indic catalog), checked against the English keys. */
+/** Hindi dictionary (Saarthi Indic catalog), checked against the English keys. */
 export const hi = {
   'view.trajectory': 'प्रक्षेपवक्र',
   'toolbar.aria': 'प्रक्षेपवक्र टूलबार',
@@ -425,7 +425,7 @@ export const hi = {
   'layout.toolsRemovedCount': '{count} हटाए गए',
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion Indic catalog), checked against the English keys. */
+/** Telugu dictionary (Saarthi Indic catalog), checked against the English keys. */
 export const te = {
   'view.trajectory': 'పథం',
   'toolbar.aria': 'పథం టూల్‌బార్',

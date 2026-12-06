@@ -18,7 +18,7 @@ export const en = {
   'menu.userOnly': 'user-only',
 } satisfies Record<SkillKey, string>
 
-/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+/** Hindi dictionary (Saarthi; partial keys fall back to English). */
 export const hi = {
   'row.title': 'कौशल',
   'row.running': 'कौशल लोड हो रहा है',
@@ -30,7 +30,7 @@ export const hi = {
   'menu.userOnly': 'केवल-उपयोगकर्ता',
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+/** Telugu dictionary (Saarthi; partial keys fall back to English). */
 export const te = {
   'row.title': 'నైపుణ్యం',
   'row.running': 'నైపుణ్యం లోడ్ అవుతోంది',

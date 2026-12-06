@@ -1,5 +1,5 @@
 /**
- * Saarthi, the Hyperion review assistant (name confirmed by the owner 5 Dec 2026 20:45 IST).
+ * Saarthi, the review assistant (name confirmed by the owner 5 Dec 2026 20:45 IST).
  *
  * An animated cartoon mascot, not a human figure: a living NH kilometre stone (white body, yellow
  * cap, like the milestones along every national highway) with eyes, small arms and feet.

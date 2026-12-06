@@ -310,7 +310,7 @@ export type PixelAgentInput = {
     | null
   /** True when a standup meeting is gathering everyone. */
   standup: boolean
-  /** Hyperion workflow plan for the thinking bubble (null when no plan). */
+  /** Saarthi workflow plan for the thinking bubble (null when no plan). */
   plan: { lines: string[]; current: number } | null
   /** Skill currently being read at the Skill Catalogue (null when none). */
   skill: string | null

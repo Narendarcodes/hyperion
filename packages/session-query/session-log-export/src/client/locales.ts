@@ -148,7 +148,7 @@ export const pt = {
   'dialog.commandFailed': 'Não foi possível iniciar a exportação da sessão.',
 } satisfies Record<keyof typeof en, string>
 
-/** Hindi dictionary (Hyperion Indic catalog), checked against the English keys. */
+/** Hindi dictionary (Saarthi Indic catalog), checked against the English keys. */
 export const hi = {
   'menu.copyMarkdown': 'सत्र को Markdown के रूप में कॉपी करें',
   'menu.download': 'सत्र लॉग डाउनलोड करें',
@@ -166,7 +166,7 @@ export const hi = {
   'dialog.commandFailed': 'सत्र निर्यात आरंभ नहीं हो सका।',
 } satisfies Record<keyof typeof en, string>
 
-/** Telugu dictionary (Hyperion Indic catalog), checked against the English keys. */
+/** Telugu dictionary (Saarthi Indic catalog), checked against the English keys. */
 export const te = {
   'menu.copyMarkdown': 'సెషన్‌ను Markdown గా కాపీ చేయండి',
   'menu.download': 'సెషన్ లాగ్ డౌన్‌లోడ్ చేయండి',

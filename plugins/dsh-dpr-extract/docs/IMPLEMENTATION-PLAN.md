@@ -92,7 +92,7 @@ Legend: **I** = implemented, **M** = uses a mock, **T** = covered by tests (25/2
 ---
 
 ## 0. Ground rules (binding, unchanged from v2 §0 unless stated)
-- Repo `Narendarcodes/hyperion`, branch `feat/dpr-extract`. **Never commit to master.** Never push from `repos/hyperion`. Commit prefix `A<n>:` / `B<n>:`. No force-push.
+- Repo `Narendarcodes/saarthi`, branch `feat/dpr-extract`. **Never commit to master.** Never push from `repos/hyperion`. Commit prefix `A<n>:` / `B<n>:`. No force-push.
 - NHAI data never in git or any remote service; tests on synthetic documents only; models local-only; standards PDFs private (`data/standards/`, gitignored); no secrets.
 - **Libraries (delta):** PyMuPDF primary; **pdfplumber allowed only for table geometry on `table_schedule` pages** (open decision O7, confirm MIT licence on PyPI before adding); `pynvml` for VRAM checks on the GPU host. No RapidOCR, no OvisOCR in MVP code paths.
 - **Do not hardcode an LLM checkpoint.** Read `llm.profile` from config.

@@ -780,7 +780,7 @@ function renderFootnoteReference(
   if (seen === undefined) context.footnoteOrder.push(id)
   context.footnoteCounts.set(id, (seen ?? 0) + 1)
   // The in-page anchor is not an absolute URL, so only the numbered
-  // superscript renders; Hyperion styles it as an inline citation badge
+  // superscript renders; Saarthi styles it as an inline citation badge
   // (NN/g Explainable AI: distinct inline citation tags).
   const index = context.footnoteOrder.indexOf(id) + 1
   return (

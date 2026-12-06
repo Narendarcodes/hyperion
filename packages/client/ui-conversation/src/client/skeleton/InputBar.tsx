@@ -117,7 +117,7 @@ export const InputBar = memo(function InputBar({
   // The deployment's image-intake limits (absent while no attachment service
   // is composed — the pre-check below then defers entirely to the host).
   const imageLimits = useProjection('imageLimits')
-  // Hyperion voice dictation: the mic records a webm clip, the local ASR server
+  // Saarthi voice dictation: the mic records a webm clip, the local ASR server
   // (Indic Conformer) transcribes it, and the text pastes into the draft.
   const [recording, setRecording] = useState(false)
   const [transcribing, setTranscribing] = useState(false)

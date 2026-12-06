@@ -11,7 +11,7 @@ Owner: Golla Narendar. **Freeze 2026-12-06 (end of day IST). Submit 2026-12-07 1
 ## 0. Ground rules (binding)
 
 ### 0.1 Repo and branch
-- Repo `Narendarcodes/hyperion`, branch **`feat/dpr-extract`** (off `feat/workbench-ui`). Never commit to `master`; `master` stays the fallback demo until the branch passes the A9 gate.
+- Repo `Narendarcodes/saarthi`, branch **`feat/dpr-extract`** (off `feat/workbench-ui`). Never commit to `master`; `master` stays the fallback demo until the branch passes the A9 gate.
 - **Never push from `repos/hyperion`** (old clone). Use a fresh clone of `feat/dpr-extract`.
 - Small commits, one task (or sub-step) per commit, message prefix `A<n>:`. Pull/rebase before each push; never force-push.
 - pnpm: adding the plugin package changes the lockfile. Commit `pnpm-lock.yaml` in the same commit; `pnpm install --frozen-lockfile` must stay green.

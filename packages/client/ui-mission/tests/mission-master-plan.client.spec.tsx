@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Verification of the 9 required test cases from the Hyperion Mission View Master Implementation Plan.
+ * Verification of the 9 required test cases from the Saarthi Mission View Master Implementation Plan.
  * Tests domain refactoring, dynamic cabins, dynamic task labels, multi-seat allocation,
  * multi-step workflows, knowledge retrieval, blocked states, human verification, and replay determinism.
  */
@@ -19,7 +19,7 @@ function loadFixtureEvents(): SessionEvent[] {
     .map(line => JSON.parse(line) as SessionEvent)
 }
 
-describe('Hyperion Mission View — 9 Master Plan Required Test Cases', () => {
+describe('Saarthi Mission View — 9 Master Plan Required Test Cases', () => {
   // TEST 1 — ONE AGENT
   it('TEST 1: spawns one worker, assigns unique cabin, dynamic task label, and visits work areas', () => {
     const events: SessionEvent[] = [

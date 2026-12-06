@@ -68,7 +68,7 @@ function assertPositiveInteger(name: string, value: number): void {
   }
 }
 
-/** Register the selected filesystem tools (`read` also brings the Hyperion `read_pdf` tool); `read_image` additionally requires a mounted attachment store. */
+/** Register the selected filesystem tools (`read` also brings the Saarthi `read_pdf` tool); `read_image` additionally requires a mounted attachment store. */
 export function apply(ctx: Context, config: Config): void {
   // schemastery (Config) has already filled every defaulted field.
   const resolved = config as ResolvedConfig
@@ -83,7 +83,7 @@ export function apply(ctx: Context, config: Config): void {
       maxBytes: resolved.readMaxBytes,
       streamMinSize: resolved.readStreamMinSize,
     })
-    // Hyperion: deterministic PDF text extraction rides with `read`.
+    // Saarthi: deterministic PDF text extraction rides with `read`.
     applyReadPdfTool(ctx)
   }
   // read_image is composition-conditional: without a mounted attachment store

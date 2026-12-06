@@ -1,5 +1,5 @@
 /**
- * Host half of the Hyperion bridge: plain HTTP routes projecting sessions,
+ * Host half of the Saarthi bridge: plain HTTP routes projecting sessions,
  * models, skills, telemetry, and chat for the external Studio office.
  *
  * Security has one home, here. Every route asks the composition's
@@ -42,7 +42,7 @@ export const name = 'hyperion-bridge'
 /** The route carrier, the trust fence, live agents, and cold session reads. */
 export const inject = ['webServer', 'connection', 'agents', 'sessionQuery']
 
-/** Hyperion bridge host configuration. */
+/** Saarthi bridge host configuration. */
 export interface Config {
   /** Per-request body ceiling in bytes for mutating routes. */
   readonly maxBodyBytes: number
@@ -246,7 +246,7 @@ function normalizeEvent(seq: number, type: string, data: unknown): HyperionSourc
 /** Bounded per-session ring of normalized durable events (turn polling + telemetry). */
 const RING_CAP = 500
 
-/** Register the Hyperion bridge routes behind the connection trust fence. */
+/** Register the Saarthi bridge routes behind the connection trust fence. */
 export function apply(ctx: Context, config: Config): void {
   const buffers = new Map<string, { events: HyperionSourceEvent[]; nextSeq: number }>()
 

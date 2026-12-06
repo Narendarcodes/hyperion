@@ -12,7 +12,7 @@ export const en: Record<PluginsSettingsLocaleKey, string> = {
   empty: 'This deployment exposes no plugin views.',
 }
 
-/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+/** Hindi dictionary (Saarthi; partial keys fall back to English). */
 export const hi = {
   nav: 'प्लगिन',
   title: 'प्लगिन',
@@ -21,7 +21,7 @@ export const hi = {
   empty: 'यह परिनियोजन कोई प्लगिन सेटिंग्स उजागर नहीं करता।',
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+/** Telugu dictionary (Saarthi; partial keys fall back to English). */
 export const te = {
   nav: 'ప్లగిన్లు',
   title: 'ప్లగిన్లు',

@@ -1,5 +1,5 @@
 /**
- * Hyperion bridge routes over a real WebServer booted through the vendored
+ * Saarthi bridge routes over a real WebServer booted through the vendored
  * Loader (the REAL-composition requirement): the connection trust fence on
  * every route, cold reads with stubbed agents/sessionQuery/skills, prompt
  * admission wire validation, and turn polling over observed session events.

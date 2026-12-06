@@ -43,7 +43,7 @@ export type {
 } from './files.ts'
 export { renderAgentInstructions } from './render.ts'
 export type { RenderedAgentInstructions, TruncatedInstruction } from './render.ts'
-// Hyperion: OCR specialist system prompt (GLM-OCR pipeline).
+// Saarthi: OCR specialist system prompt (GLM-OCR pipeline).
 export { buildOcrSystemPrompt, DEFAULT_OCR_SYSTEM_PROMPT } from './ocr-system-prompt.ts'
 export type { OcrSystemPromptOptions } from './ocr-system-prompt.ts'
 

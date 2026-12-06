@@ -292,7 +292,7 @@ export function AppFrame({
       style={{
         ...(windowsTitlebar
           ? { '--dsh-windows-sidebar-width': `${cols.sidebar}px` } : {}),
-        // Hyperion: the Model Hub overlay tracks the resizable sidebar's width.
+        // Saarthi: the Model Hub overlay tracks the resizable sidebar's width.
         ['--sidebar-width' as string]: `${cols.sidebar}px`,
         gridTemplateColumns:
           `${cols.sidebar}px minmax(${cols.rightbar === 0 ? 0 : CENTER_MIN}px, 1fr) minmax(0px, ${rightbarMax}px)`,

@@ -122,7 +122,7 @@ export const buildHermesHqMap = (): PixelOfficeMap => {
   fillRect(ground, 'floor_wood', 40, 2, 14, 11) // Reading nook.
   // Center + south.
   fillRect(ground, 'carpet_purple', 18, 30, 16, 10) // Lounge (shrunk).
-  // Former game corner (removed for the Hyperion demo): neutral floor.
+  // Former game corner (removed for the Saarthi demo): neutral floor.
   fillRect(ground, 'floor_cream', 34, 25, 11, 9)
   fillRect(ground, 'server_floor', 45, 25, 9, 15) // Server room.
 
@@ -286,7 +286,7 @@ export const buildHermesHqMap = (): PixelOfficeMap => {
     obj('plant', 18, 38),
     obj('flower', 33, 38),
 
-    // Former game corner: stripped for the Hyperion demo (arcade, jukebox,
+    // Former game corner: stripped for the Saarthi demo (arcade, jukebox,
     // and vending machine removed); one plant stays as decor.
     obj('plant', 34, 25),
 

@@ -34,7 +34,7 @@ export const en = {
   'error.noteTooLarge': 'The description is too long; shorten it and submit again',
 } satisfies Record<MessageFeedbackKey, string>
 
-/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+/** Hindi dictionary (Saarthi; partial keys fall back to English). */
 export const hi = {
   'action.like': 'अच्छा उत्तर',
   'action.likeActive': 'रेटिंग हटाएँ',
@@ -45,7 +45,7 @@ export const hi = {
   'error.generic': 'प्रतिपुष्टि सहेजी नहीं जा सकी',
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+/** Telugu dictionary (Saarthi; partial keys fall back to English). */
 export const te = {
   'action.like': 'మంచి సమాధానం',
   'action.likeActive': 'రేటింగ్‌ను తొలగించండి',

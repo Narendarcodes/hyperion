@@ -37,7 +37,7 @@ export function observations(checks: Check[]): Observation[] {
   const inSwap = new Set(swap ? swap.map(c => c.key) : []);
   const out: Observation[] = [];
   if (swap) out.push({id: 'vdf-swap', title: 'VDF for LCV and Bus are swapped between the Traffic report and the Pavement report',
-    checks: swap, result: 'Failed', reason: 'LCV and Bus are one observation (doc.md W5)'});
+    checks: swap, result: 'Failed', reason: 'LCV and Bus form one observation'});
   const rest = checks.filter(c => (c.result === 'Failed' || c.result === 'Needs review') && !inSwap.has(c.key));
   const rank = (c: Check) => (c.result === 'Failed' ? 0 : 1);
   rest.map((c, i) => ({c, i})).sort((x, y) => rank(x.c) - rank(y.c) || x.i - y.i)

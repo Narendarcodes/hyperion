@@ -7,7 +7,7 @@ import {Text} from '@astryxdesign/core/Text';
 import {VStack} from '@astryxdesign/core/VStack';
 import {EvidenceChip, EvidenceChips, UnverifiedChip, isSourced, type EvidenceSource} from '../evidence/EvidenceChip';
 import {SEVERITY_VARIANT} from '../evidence/severity';
-import type {FindingSeverity} from '../sample';
+import type {FindingSeverity} from '../evidence/severity';
 
 /**
  * Ask Hyperion answer registry (UI-PLAN owner requirement 1, build-order step 7).
@@ -15,7 +15,6 @@ import type {FindingSeverity} from '../sample';
  * Guardrails, enforced here rather than by the model:
  *  - an unknown part kind is never rendered as free text; it shows an UNVERIFIED block;
  *  - a part with no sources renders inside an UNVERIFIED block and is not countable/exportable.
- * No model is connected: answers only come from local sample data (see sampleAnswer.ts).
  */
 type Sourced = {sources?: EvidenceSource[]};
 export type AnswerPart =

@@ -4,9 +4,8 @@ import {ChatComposer} from '@astryxdesign/core/Chat';
 import {HStack} from '@astryxdesign/core/HStack';
 import {Text} from '@astryxdesign/core/Text';
 import {VStack} from '@astryxdesign/core/VStack';
-import {SampleLabel, UnverifiedChip} from '../evidence/EvidenceChip';
+import {UnverifiedChip} from '../evidence/EvidenceChip';
 import {AnswerView, countableParts} from './answerRegistry';
-import {SAMPLE_ANSWER} from './sampleAnswer';
 import {planQuestion, toParts, type AskContext} from './toolAnswer';
 import type {AnswerPart} from './answerRegistry';
 import {Saarthi, ThinkingDots, type SaarthiState} from './Saarthi';
@@ -18,12 +17,12 @@ import {Saarthi, ThinkingDots, type SaarthiState} from './Saarthi';
  * bridge (server/dpr-bridge.mjs) exposes the read-only dpr_* tools; a question is routed
  * deterministically (toolAnswer.ts) to dpr_findings / dpr_standards_search / dpr_evidence_search
  * and the result renders only through registered answer parts, each with its sources. Without the
- * bridge, the sidebar stays "Not connected" and only the labelled SAMPLE layout exists.
+ * bridge, the sidebar stays "Not connected" and answers nothing.
  */
 export const LOCAL_MODEL_ENDPOINT = 'http://127.0.0.1:11434';
 export const ASK_CONNECTED = false as const;
 
-type Turn = {id: number; question: string; sample?: boolean; tool?: string; model?: string; parts?: AnswerPart[]; error?: string; pending?: boolean;
+type Turn = {id: number; question: string; tool?: string; model?: string; parts?: AnswerPart[]; error?: string; pending?: boolean;
   calls?: {name: string; sourced: number}[]; ms?: number; t0?: number;
   /** Phase 2: live steps from streamed AG-UI-named events (real tool calls only). */
   steps?: {key: string; label: string; done: boolean}[]; followUps?: string[]; actions?: {label: string; screen: string}[]};
@@ -132,15 +131,7 @@ export function AskSidebar({contextLabel, projectId = 'p1'}: {contextLabel: stri
               <VStack key={t.id} gap={2}>
                 <div className="hy-ask__q">{t.question}</div>
                 <div className="hy-ask__who"><Saarthi state={t.pending ? 'thinking' : t.id === lastId ? (mood === 'replying' ? 'replying' : 'idle') : 'idle'} size={30} bubble={false} label={ASSISTANT_NAME} />{ASSISTANT_NAME}{t.pending ? <ThinkingDots label={`${ASSISTANT_NAME} is working`} /> : null}</div>
-                {t.sample ? (
-                  <VStack gap={2}>
-                    <HStack gap={1} vAlign="center" wrap="wrap">
-                      <SampleLabel what="Static sample answer layout, not a model answer" />
-                      <Text type="supporting" color="secondary">Layout only · {countableParts(SAMPLE_ANSWER).length} of {SAMPLE_ANSWER.length} parts sourced</Text>
-                    </HStack>
-                    <AnswerView parts={SAMPLE_ANSWER} />
-                  </VStack>
-                ) : t.parts ? (
+                {t.parts ? (
                   <VStack gap={2}>
                     <StepTrace turn={t} />
                     <AnswerView parts={t.parts} />

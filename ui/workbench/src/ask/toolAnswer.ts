@@ -6,7 +6,7 @@
 import type {AnswerPart} from './answerRegistry';
 import type {EvidenceSource} from '../evidence/EvidenceChip';
 import {toSource, type SnapshotFinding} from '../data/lineage.ts';
-import type {FindingSeverity} from '../sample';
+import type {FindingSeverity} from '../evidence/severity';
 
 export type AskContext = {project: string | null; edition: string};
 export type ToolCall = {name: 'dpr_findings' | 'dpr_standards_search' | 'dpr_evidence_search'; args: Record<string, unknown>};

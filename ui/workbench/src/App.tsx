@@ -12,7 +12,6 @@ import {hrefFor, screenLabel, useHashRoute, type Route} from './routes';
 
 // Route-level code splitting: each screen is its own chunk.
 const ProjectsHome = lazy(() => import('./screens/ProjectsHome').then(m => ({default: m.ProjectsHome})));
-const ReviewDesk = lazy(() => import('./screens/ReviewDesk').then(m => ({default: m.ReviewDesk})));
 const RegisterW5 = lazy(() => import('./screens/RegisterW5').then(m => ({default: m.RegisterW5})));
 const LetterW6 = lazy(() => import('./screens/LetterW6').then(m => ({default: m.LetterW6})));
 const ReviewRunW7 = lazy(() => import('./screens/ReviewRunW7').then(m => ({default: m.ReviewRunW7})));
@@ -37,7 +36,7 @@ function Screen({route}: {route: Route}) {
   if (route.kind === 'workspace' && route.screen === 'model-hub') return <ModelHub />;
   if (route.kind === 'workspace' && route.screen === 'settings') return <Settings />;
   if (route.kind === 'workspace' && route.screen === 'help') return <Help />;
-  if (route.kind === 'project' && route.screen === 'review-desk') return <ReviewDesk />;
+  if (route.kind === 'project' && route.screen === 'review-desk') return <EvaluationCentre projectId={route.projectId} />;
   if (route.kind === 'project' && route.screen === 'corridor') return <Corridor projectId={route.projectId} />;
   if (route.kind === 'project' && route.screen === 'register') return <RegisterW5 projectId={route.projectId} />;
   if (route.kind === 'project' && route.screen === 'letter') return <LetterW6 projectId={route.projectId} />;

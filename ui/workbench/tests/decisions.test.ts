@@ -14,7 +14,7 @@ const log = (id: string, decision: string, at: string, reason: string | null = n
   corrected_value: {decision: decision as never, observation: `obs ${id}`, rule_version: '3', revision_sha256: ['a'.repeat(64)]}, reviewer: 'officer.s', reason, created_at: at});
 
 test('four decisions, notes required for N/A and Disagree', () => {
-  assert.deepEqual(DECISION_OPTIONS.map(o => o.label), ['Accept as observation', 'Not applicable', 'Disagree (AI wrong)', 'Needs site verification']);
+  assert.deepEqual(DECISION_OPTIONS.map(o => o.label), ['Accept as observation', 'Not applicable', 'Disagree', 'Needs site verification']);
   assert.ok(validateDecision('not_applicable', ' '));
   assert.ok(validateDecision('disagree', ''));
   assert.ok(validateDecision('unlock', ''));

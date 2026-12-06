@@ -65,7 +65,7 @@ test('officer decision from the log; merged rows agree or show Mixed; offline sa
   const log = new Map([[checks[0].key, [e(checks[0].key, 'accept_observation')]], [checks[2].key, [e(checks[2].key, 'disagree')]]]);
   const rows = buildRegister(checks, log);
   assert.equal(rows[0].decision, 'Mixed');
-  assert.equal(rows[1].decision, 'Disagree (AI wrong)');
+  assert.equal(rows[1].decision, 'Disagree');
   assert.equal(rows[2].decision, 'No decision');
   assert.equal(buildRegister(checks, null)[0].decision, 'Log offline');
 });

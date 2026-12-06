@@ -1,23 +1,28 @@
 import {useEffect, useState} from 'react';
 
-/** Screen ids and labels exactly as named in UI-PLAN.md (owner requirement 3). */
+/**
+ * Screen ids and labels. Based on UI-PLAN.md (owner requirement 3); owner 6 Dec 10:39 IST asked for
+ * product naming, so "Project home" reads "Overview", "Review run" reads "Run history", and Help is added.
+ * `nav: false` keeps a route reachable by link but out of the side navigation (sample-only or not built).
+ */
 export const WORKSPACE_SCREENS = [
-  {id: 'projects', label: 'Projects'},
-  {id: 'knowledge-base', label: 'Knowledge Base'},
-  {id: 'model-hub', label: 'Model Hub'},
-  {id: 'settings', label: 'Settings'},
+  {id: 'projects', label: 'Projects', nav: true},
+  {id: 'knowledge-base', label: 'Knowledge Base', nav: false},
+  {id: 'model-hub', label: 'Model Hub', nav: false},
+  {id: 'settings', label: 'Settings', nav: true},
+  {id: 'help', label: 'Help', nav: true},
 ] as const;
 
 export const PROJECT_SCREENS = [
-  {id: 'home', label: 'Project home'},
-  {id: 'evaluation-centre', label: 'Evaluation Centre'},
-  {id: 'corridor', label: 'Corridor'},
-  {id: 'review-desk', label: 'Review Desk'},
-  {id: 'cross-doc-diff', label: 'Cross-doc Diff'},
-  {id: 'register', label: 'Register'},
-  {id: 'letter', label: 'Observation letter'},
-  {id: 'review-run', label: 'Review run'},
-  {id: 'audit-trail', label: 'Audit trail'},
+  {id: 'home', label: 'Overview', nav: true},
+  {id: 'evaluation-centre', label: 'Evaluation Centre', nav: true},
+  {id: 'corridor', label: 'Corridor', nav: true},
+  {id: 'review-desk', label: 'Review Desk', nav: false},
+  {id: 'cross-doc-diff', label: 'Cross-doc Diff', nav: false},
+  {id: 'register', label: 'Register', nav: true},
+  {id: 'letter', label: 'Observation letter', nav: true},
+  {id: 'review-run', label: 'Run history', nav: true},
+  {id: 'audit-trail', label: 'Audit trail', nav: false},
 ] as const;
 
 export type WorkspaceScreenId = (typeof WORKSPACE_SCREENS)[number]['id'];
@@ -31,7 +36,7 @@ const DEFAULT_ROUTE: Route = {kind: 'workspace', screen: 'projects'};
 
 /** Hash routes: #/projects, #/model-hub, #/p/<projectId>/review-desk ... */
 export function parseHash(hash: string): Route {
-  const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  const parts = hash.replace(/^#\/?/, '').split('#')[0].split('/').filter(Boolean);
   if (parts[0] === 'p' && parts[1]) {
     const screen = PROJECT_SCREENS.find(s => s.id === parts[2])?.id ?? 'home';
     return {kind: 'project', projectId: decodeURIComponent(parts[1]), screen};

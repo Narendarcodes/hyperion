@@ -9,16 +9,16 @@ export function AppNav({route, projectName}: {route: Route; projectName?: string
     <SideNav
       header={
         <SideNavHeading
-          heading="DPR Review Desk"
-          subheading="NHAI · powered by Hyperion"
+          heading="DPR Review"
+          subheading="NHAI"
           // Owner 5 Dec 2026: NHAI logo everywhere in the shell; the Hyperion logo appears only in the Ask panel.
           icon={<img className="hy-nhai-logo" src="/brand/nhai.svg" alt="NHAI" />}
           headingHref="#/projects"
         />
       }
-      footer={<Text type="supporting" color="secondary">Local-only · reads this machine's data</Text>}>
+      footer={<Text type="supporting" color="secondary">Data stays on this device</Text>}>
       <SideNavSection title="Workspace">
-        {WORKSPACE_SCREENS.map(s => (
+        {WORKSPACE_SCREENS.filter(s => s.nav).map(s => (
           <SideNavItem
             key={s.id}
             label={s.label}
@@ -29,7 +29,7 @@ export function AppNav({route, projectName}: {route: Route; projectName?: string
       </SideNavSection>
       {route.kind === 'project' ? (
         <SideNavSection title="Project" subtitle={projectName}>
-          {PROJECT_SCREENS.map(s => (
+          {PROJECT_SCREENS.filter(s => s.nav).map(s => (
             <SideNavItem
               key={s.id}
               label={s.label}

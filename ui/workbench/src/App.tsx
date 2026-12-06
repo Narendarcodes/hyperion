@@ -21,6 +21,7 @@ const KnowledgeBase = lazy(() => import('./screens/KnowledgeBase').then(m => ({d
 const ModelHub = lazy(() => import('./screens/ModelHub').then(m => ({default: m.ModelHub})));
 const Settings = lazy(() => import('./screens/Settings').then(m => ({default: m.Settings})));
 const ProjectHome = lazy(() => import('./screens/ProjectHome').then(m => ({default: m.ProjectHome})));
+const Help = lazy(() => import('./screens/Help').then(m => ({default: m.Help})));
 const EvaluationCentre = lazy(() => import('./screens/EvaluationCentre').then(m => ({default: m.EvaluationCentre})));
 
 export type ColorMode = 'light' | 'dark' | 'system';
@@ -35,6 +36,7 @@ function Screen({route}: {route: Route}) {
   if (route.kind === 'workspace' && route.screen === 'knowledge-base') return <KnowledgeBase />;
   if (route.kind === 'workspace' && route.screen === 'model-hub') return <ModelHub />;
   if (route.kind === 'workspace' && route.screen === 'settings') return <Settings />;
+  if (route.kind === 'workspace' && route.screen === 'help') return <Help />;
   if (route.kind === 'project' && route.screen === 'review-desk') return <ReviewDesk />;
   if (route.kind === 'project' && route.screen === 'corridor') return <Corridor projectId={route.projectId} />;
   if (route.kind === 'project' && route.screen === 'register') return <RegisterW5 projectId={route.projectId} />;
@@ -80,7 +82,7 @@ export function App({mode, onModeChange}: {mode: ColorMode; onModeChange: (m: Co
           </LayoutContent>
         }
         end={
-          <LayoutPanel width={380} hasDivider isScrollable={false} label="Ask Hyperion" role="complementary">
+          <LayoutPanel width={380} hasDivider isScrollable={false} label="Assistant" role="complementary">
             <AskSidebar contextLabel={contextLabel} projectId={route.kind === 'project' ? route.projectId : undefined} />
           </LayoutPanel>
         }

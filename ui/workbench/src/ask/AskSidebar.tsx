@@ -74,7 +74,7 @@ export function AskSidebar({contextLabel, projectId = 'p1'}: {contextLabel: stri
     const call = bridge ? planQuestion(q, bridge) : null;
     setTurns(t => [...t, {id, question: q, ...(call ? {tool: call.name, pending: true} : {})}]);
     if (!bridge) return;
-    if (!call) return update(id, {error: 'No project configured (HYPERION_PROJECT), so project tools cannot run.'});
+    if (!call) return update(id, {error: 'No project selected.'});
     fetch('/api/dpr/tool', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(call)})
       .then(r => r.json())
       .then(env => (env?.ok ? update(id, {pending: false, parts: toParts(call, env.result)}) : update(id, {pending: false, error: String(env?.error ?? 'tool failed')})))
@@ -98,7 +98,7 @@ export function AskSidebar({contextLabel, projectId = 'p1'}: {contextLabel: stri
   const lastId = turns.length ? turns[turns.length - 1].id : null;
 
   const live = !!bridge;
-  const status = bridge ? (bridge.llm ? `${bridge.llm} · local tools` : 'Local tools') : 'Not connected';
+  const status = bridge ? ('Connected') : 'Not connected';
   return (
     <div className="hy-ask">
       <div className="hy-ask__card">
@@ -108,9 +108,9 @@ export function AskSidebar({contextLabel, projectId = 'p1'}: {contextLabel: stri
           <img className="hy-ask__logo" src="/brand/hyperion.svg" alt="Hyperion" />
           <div className="hy-halftone-scrim">
             <div className="hy-ask__name">{ASSISTANT_NAME}</div>
-            <div className="hy-ask__role">Hyperion review assistant</div>
+            <div className="hy-ask__role">Review assistant</div>
           </div>
-          <span className="hy-ask__status" title={bridge ? `Project ${bridge.project ?? 'not set'} · ${bridge.edition}` : 'No question is sent anywhere; nothing leaves this device.'}>
+          <span className="hy-ask__status" title={bridge ? `Project ${bridge.project ?? 'not set'} · ${bridge.edition}` : 'Not connected'}>
             <i className="hy-ask__dot" data-on={live ? 'true' : 'false'} />{status}
           </span>
         </div>
@@ -118,19 +118,14 @@ export function AskSidebar({contextLabel, projectId = 'p1'}: {contextLabel: stri
           {turns.length === 0 ? (
             <div className="hy-ask__hello hy-halftone-host">
               <HalftoneShader motif="rangoli" intensity={0.5} />
-              <div className="hy-ask__mascot"><Saarthi state={mood} size={150} label={`${ASSISTANT_NAME}, the Hyperion assistant: a friendly kilometre-stone mascot`} /></div>
+              <div className="hy-ask__mascot"><Saarthi state={mood} size={150} label={ASSISTANT_NAME} /></div>
               <p className="hy-ask__greet">How can I help you?</p>
-              <p className="hy-ask__intro">I answer only from the uploaded reports and IRC codes, with the page behind every number.</p>
+              <p className="hy-ask__intro">Every answer cites the report page or IRC clause it comes from.</p>
               <div className="hy-ask__pills">
                 {SUGGESTIONS.map(q => (
                   <button key={q} type="button" className="hy-ask__pill" onClick={() => onSubmit(q)}>{q}</button>
                 ))}
               </div>
-              {!bridge ? (
-                <button type="button" className="hy-ask__pill" onClick={() => setTurns(t => [...t, {id: Date.now(), question: 'Sample question: what needs my decision first?', sample: true}])}>
-                  Show sample answer layout
-                </button>
-              ) : null}
             </div>
           ) : (
             turns.map(t => (
@@ -173,7 +168,7 @@ export function AskSidebar({contextLabel, projectId = 'p1'}: {contextLabel: stri
                   <div className="hy-unverified-block">
                     <HStack gap={1} vAlign="center" wrap="wrap">
                       <UnverifiedChip reason="No model connected, so no answer and no source" />
-                      <Text type="supporting" color="secondary">Not answered: the local engine is not connected.</Text>
+                      <Text type="supporting" color="secondary">Assistant is offline. Start the review engine and try again.</Text>
                     </HStack>
                   </div>
                 )}
@@ -182,11 +177,11 @@ export function AskSidebar({contextLabel, projectId = 'p1'}: {contextLabel: stri
           )}
         </div>
         <div className="hy-ask__composer">
-          <span className="hy-ask__ctx" title="Answers stay within this screen unless you ask wider">◎ {contextLabel}</span>
+          <span className="hy-ask__ctx" title="Answers are scoped to this screen">◎ {contextLabel}</span>
           <ChatComposer onSubmit={onSubmit} placeholder="Ask something…" density="compact" />
         </div>
       </div>
-      <div className="hy-ask__foot">No source, no claim · unsourced text is marked UNVERIFIED</div>
+      <div className="hy-ask__foot">Statements without a source are marked Unverified</div>
     </div>
   );
 }
@@ -207,7 +202,7 @@ function StepTrace({turn}: {turn: Turn}) {
   if (turn.pending) {
     return (
       <div className="hy-steps" aria-live="polite">
-        <span style={{display: 'inline-flex', alignItems: 'center', gap: 6}}><ThinkingDots />{turn.model ? 'Choosing tools and reading the reports…' : `Running ${turn.tool}…`}</span>
+        <span style={{display: 'inline-flex', alignItems: 'center', gap: 6}}><ThinkingDots />{turn.model ? 'Reading the reports…' : `Running ${turn.tool}…`}</span>
       </div>
     );
   }

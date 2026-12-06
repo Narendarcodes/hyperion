@@ -6,6 +6,7 @@
  */
 import type {EvidenceSource} from '../evidence/source.ts';
 import {toSource, type SnapshotEvidence, type SnapshotFinding} from '../data/lineage.ts';
+import {readable} from '../corridor/brief.ts';
 
 export type DecisionId = 'accept_observation' | 'not_applicable' | 'disagree' | 'needs_site_verification';
 export type LogDecision = DecisionId | 'unlock';
@@ -13,7 +14,7 @@ export type LogDecision = DecisionId | 'unlock';
 export const DECISION_OPTIONS: {id: DecisionId; label: string; noteRequired: boolean; hint: string}[] = [
   {id: 'accept_observation', label: 'Accept as observation', noteRequired: false, hint: 'Locks the item. The wording below goes into the letter.'},
   {id: 'not_applicable', label: 'Not applicable', noteRequired: true, hint: 'Note required: why the check does not apply here.'},
-  {id: 'disagree', label: 'Disagree (AI wrong)', noteRequired: true, hint: 'Note required: what the machine got wrong. Feeds rule tuning.'},
+  {id: 'disagree', label: 'Disagree', noteRequired: true, hint: 'Note required: why the result is wrong.'},
   {id: 'needs_site_verification', label: 'Needs site verification', noteRequired: false, hint: 'Keeps the item open until it is checked on site.'},
 ];
 
@@ -91,7 +92,7 @@ export function paneSources(f: SnapshotFinding): EvidenceSource[] {
   for (const e of f.evidence) {
     if (seen.has(e.document)) continue;
     seen.add(e.document);
-    out.push(toSource(e));
+    out.push({...toSource(e), cell: readable(e)});
     if (out.length === 2) break;
   }
   return out;
@@ -100,7 +101,8 @@ export function paneSources(f: SnapshotFinding): EvidenceSource[] {
 export type ValueTable = {columns: {doc: string; page: number; printed: string | null}[]; rows: {label: string; cells: (string | null)[]; current: boolean; state: string; findingId: string}[]};
 
 const cite = (e: SnapshotEvidence) => `${e.document}#${e.pdf_page_index}`;
-const val = (e: SnapshotEvidence) => [e.raw_value, e.unit].filter(Boolean).join(' ') || null;
+/** A cell value in words: structured (JSON) evidence reads like "TCS row 6: 120+200 to 120+620, TCS-11B", never raw JSON. */
+const val = (e: SnapshotEvidence) => (/^\s*[{[]/.test(e.raw_value ?? '') ? readable(e) : [e.raw_value, e.unit].filter(Boolean).join(' ') || null);
 
 /**
  * Value table for the finding. When the finding compares one value per document (T2P), sibling findings of the

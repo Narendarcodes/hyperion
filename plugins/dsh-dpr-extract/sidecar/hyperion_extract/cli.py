@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -27,6 +28,8 @@ def main(argv=None):
     sp.add_parser("embed-backfill", help="embed active chunks lacking a vector for the configured model (HYPERION_EMBED_MODEL; mock if unset)")
     a = sp.add_parser("replay", help="load reviewed facts from a benchmark package (zip or dir) through a replay map; package data stays out of git")
     a.add_argument("project"); a.add_argument("package"); a.add_argument("--map", required=True, dest="map_path")
+    a = sp.add_parser("import-live", help="import a GPU pipeline run folder (facts, page classes, drawings, embeddings) as live extraction runs")
+    a.add_argument("project"); a.add_argument("run_dir")
     a = sp.add_parser("relabel", help="fill missing printed page labels from page footers"); a.add_argument("project")
     a = sp.add_parser("gate", help="A9 release gate: writes metrics.json + report.md; exit 1 on FAIL"); a.add_argument("project"); a.add_argument("outdir"); a.add_argument("--repo-root")
     args = ap.parse_args(argv)
@@ -52,6 +55,8 @@ def main(argv=None):
     ensure_local_dsn()
     conn = db.connect()
     emb = get_embedder() if args.cmd in ("register", "ingest-standard", "search", "embed-backfill") else None
+    if args.cmd in ("register", "ingest-standard") and os.environ.get("HYPERION_EMBED_AT_INGEST") == "0":
+        emb = None  # vectors come later from import-live (GPU) and embed-backfill
     if args.cmd == "gate":
         from .gate import report_md, run_gate
         res = run_gate(conn, args.project, Path(args.repo_root) if args.repo_root else None)
@@ -77,6 +82,9 @@ def main(argv=None):
     elif args.cmd == "replay":
         from .replay import import_package
         out = import_package(conn, args.project, args.package, args.map_path)
+    elif args.cmd == "import-live":
+        from .live_import import import_run
+        out = import_run(conn, args.project, args.run_dir)
     elif args.cmd == "relabel":
         out = registry.relabel_pages(conn, args.project)
     elif args.cmd == "load-rules":

@@ -104,7 +104,7 @@ export function AskSidebar({contextLabel, projectId = 'p1'}: {contextLabel: stri
         {/* Owner 5 Dec 2026: the Saarthi logo appears only here, in the assistant panel. */}
         <div className="hy-ask__head hy-halftone-host">
           <HalftoneShader motif="jaali" intensity={0.6} />
-          <img className="hy-ask__logo" src="/brand/saarthi.svg" alt="Saarthi" />
+          <img className="hy-ask__logo" src="/brand/saarthi-mark-192.png" alt="Saarthi" />
           <div className="hy-halftone-scrim">
             <div className="hy-ask__name">{ASSISTANT_NAME}</div>
             <div className="hy-ask__role">Review assistant</div>

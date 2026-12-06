@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/brand/saarthi-logo.png" alt="SAARTHI" width="480"></p>
+
 # SAARTHI
 
 <div align="center">

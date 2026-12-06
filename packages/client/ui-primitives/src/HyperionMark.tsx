@@ -30,7 +30,7 @@ export function HyperionMark({ size = 24, className }: IconProps) {
   return (
     <span className={className} style={chip} aria-hidden="true">
       <img
-        src="/saarthi.svg"
+        src="/saarthi-mark-192.png"
         alt=""
         width={edge}
         height={edge}

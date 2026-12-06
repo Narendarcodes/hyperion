@@ -108,8 +108,8 @@ describe('official browser-brand plugin', () => {
     name.unmount()
 
     const mark = render(<OfficialBrandMark size={34} />)
-    expect(mark.container.querySelector('img')?.getAttribute('src')).toBe('/saarthi.svg')
+    expect(mark.container.querySelector('img')?.getAttribute('src')).toBe('/saarthi-mark-192.png')
     mark.rerender(<OfficialBrandMark size={24} />)
-    expect(mark.container.querySelector('img')?.getAttribute('src')).toBe('/saarthi.svg')
+    expect(mark.container.querySelector('img')?.getAttribute('src')).toBe('/saarthi-mark-192.png')
   })
 })

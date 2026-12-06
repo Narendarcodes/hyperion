@@ -307,7 +307,7 @@ describe('HyperionMark', () => {
   it('renders the approved artwork on a navy chip at the requested size', () => {
     const { container } = render(<primitives.HyperionMark size={34} />)
     const img = container.querySelector('img')!
-    expect(img.getAttribute('src')).toBe('/saarthi.svg')
+    expect(img.getAttribute('src')).toBe('/saarthi-mark-192.png')
     expect(img.getAttribute('width')).toBe('27')
     expect(container.innerHTML).toContain('rgb(11, 18, 32)')
   })

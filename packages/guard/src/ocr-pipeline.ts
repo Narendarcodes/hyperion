@@ -1,5 +1,5 @@
 /**
- * Robust OCR Pipeline & Spatial Deduplication Harness for HYPERION Workbench.
+ * Robust OCR Pipeline & Spatial Deduplication Harness for SAARTHI Workbench.
  *
  * Prevents model-generated repetition loops and autoregressive sequence completion
  * hallucinations (e.g. c1 Creation, c2 Creation... c100 Creation) from local llama-server

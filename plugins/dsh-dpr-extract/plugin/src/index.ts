@@ -1,5 +1,5 @@
 /**
- * Hyperion DSH plugin: registers the `dpr_*` tools (ARCHITECTURE rev 5 §9.4). Every tool calls
+ * Saarthi DSH plugin: registers the `dpr_*` tools (ARCHITECTURE rev 5 §9.4). Every tool calls
  * the local Python sidecar; deterministic Python is authoritative and the model never approves
  * a rule. Answers must cite the evidence each result carries (document, revision SHA-256, page,
  * value, rule, clause); anything uncited is UNVERIFIED.

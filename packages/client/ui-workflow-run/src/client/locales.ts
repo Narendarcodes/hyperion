@@ -25,7 +25,7 @@ export const en: Record<WorkflowRunKey, string> = {
   'status.interrupted': 'Interrupted',
 }
 
-/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+/** Hindi dictionary (Saarthi; partial keys fall back to English). */
 export const hi = {
   'run.title': '{name}',
   'run.members.one': '{count} सदस्य',
@@ -47,7 +47,7 @@ export const hi = {
   'status.interrupted': 'बाधित',
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+/** Telugu dictionary (Saarthi; partial keys fall back to English). */
 export const te = {
   'run.title': '{name}',
   'run.members.one': '{count} సభ్యుడు',

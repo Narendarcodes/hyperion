@@ -1,4 +1,4 @@
-# Hyperion end-to-end GPU extraction pipeline (Kaggle or Colab).
+# Saarthi end-to-end GPU extraction pipeline (Kaggle or Colab).
 #
 # PDF -> page classification -> OCR / layout / tables (Docling) -> drawing understanding and
 # targeted fact extraction (Qwen2.5-VL) -> facts with page, bbox and lineage -> embeddings

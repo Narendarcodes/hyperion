@@ -45,7 +45,7 @@ export const en: Record<JobKey, string> = {
   'terminal.expandAria': 'Expand {n} collapsed output lines',
 }
 
-/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+/** Hindi dictionary (Saarthi; partial keys fall back to English). */
 export const hi = {
   'count.idle.one': '{count} पृष्ठभूमि कार्य',
   'count.idle.other': '{count} पृष्ठभूमि कार्य',
@@ -62,7 +62,7 @@ export const hi = {
   'duration.title.done': '{duration} लगा',
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+/** Telugu dictionary (Saarthi; partial keys fall back to English). */
 export const te = {
   'count.idle.one': '{count} నేపథ్య పని',
   'count.idle.other': '{count} నేపథ్య పనులు',

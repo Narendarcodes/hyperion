@@ -13,7 +13,7 @@ export const LOCALE_ID_PATTERN = /^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/u
 
 /**
  * Baseline locale required by typed namespace dictionary registration.
- * Hyperion is English-first: English is the only locale every namespace must
+ * Saarthi is English-first: English is the only locale every namespace must
  * ship complete; Hindi, Telugu, the Indic catalog and the upstream language
  * packs register as selectable languages that fall back to English per key.
  */

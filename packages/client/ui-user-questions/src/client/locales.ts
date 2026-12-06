@@ -38,7 +38,7 @@ export const en = {
   'plan.discuss': 'Request changes',
 } satisfies Record<QuestionKey, string>
 
-/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+/** Hindi dictionary (Saarthi; partial keys fall back to English). */
 export const hi = {
   'error.incomplete': 'पहले यह प्रश्न पूर्ण करें।',
   'error.unanswered': 'विकल्प चुनें या कस्टम उत्तर लिखें।',
@@ -57,7 +57,7 @@ export const hi = {
   'plan.discuss': 'इस पर चर्चा करें',
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+/** Telugu dictionary (Saarthi; partial keys fall back to English). */
 export const te = {
   'error.incomplete': 'ముందు ఈ ప్రశ్నను పూర్తి చేయండి.',
   'error.unanswered': 'ఎంపికను ఎంచుకోండి లేదా కస్టమ్ సమాధానం వ్రాయండి.',

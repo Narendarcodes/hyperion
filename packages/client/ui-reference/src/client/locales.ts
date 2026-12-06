@@ -34,7 +34,7 @@ export const en = {
   'time.years': '{n}y',
 } satisfies Record<ReferenceKey, string>
 
-/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+/** Hindi dictionary (Saarthi; partial keys fall back to English). */
 export const hi = {
   'section.files': 'फ़ाइलें व फ़ोल्डर',
   'section.subagents': 'सब-एजेंट',
@@ -53,7 +53,7 @@ export const hi = {
   'time.years': '{n}व.',
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+/** Telugu dictionary (Saarthi; partial keys fall back to English). */
 export const te = {
   'section.files': 'ఫైళ్లు & ఫోల్డర్లు',
   'section.subagents': 'సబ్-ఏజెంట్లు',

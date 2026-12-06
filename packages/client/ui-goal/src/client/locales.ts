@@ -19,7 +19,7 @@ export const en = {
   'action.clear': 'Clear goal',
 } satisfies Record<GoalKey, string>
 
-/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+/** Hindi dictionary (Saarthi; partial keys fall back to English). */
 export const hi = {
   'phase.active': 'जारी लक्ष्य',
   'phase.active.disarmed': 'निष्क्रिय लक्ष्य',
@@ -35,7 +35,7 @@ export const hi = {
   'action.clear': 'लक्ष्य साफ़ करें',
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+/** Telugu dictionary (Saarthi; partial keys fall back to English). */
 export const te = {
   'phase.active': 'కొనసాగుతున్న లక్ష్యం',
   'phase.active.disarmed': 'నిష్క్రియ లక్ష్యం',

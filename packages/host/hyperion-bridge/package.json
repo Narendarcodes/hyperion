@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-host-hyperion-bridge",
-  "description": "Host half of the Hyperion bridge: plain HTTP routes projecting sessions, models, skills, telemetry, and chat over the composition's webServer",
+  "description": "Host half of the Saarthi bridge: plain HTTP routes projecting sessions, models, skills, telemetry, and chat over the composition's webServer",
   "version": "0.1.3-alpha.2",
   "publishConfig": {
     "access": "public"

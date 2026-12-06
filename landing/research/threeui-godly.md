@@ -12,4 +12,4 @@
 - Catalog evidence: curated gallery of web/app/UI work; useful for layout and composition references, not reusable source.
 - **Steal:** large unbroken type, strong negative space, a visible product object instead of generic feature-card stacks, and one strong signature interaction per page.
 - **Skip:** visual novelty for its own sake. Do not turn industrial controls into a creative portfolio or copy generic startup composition.
-- **Verdict:** HYPERION carries one visual focal point (hero hex field) and one narrative focal point (pinned evidence path); the rest is quiet and highly legible.
+- **Verdict:** SAARTHI carries one visual focal point (hero hex field) and one narrative focal point (pinned evidence path); the rest is quiet and highly legible.

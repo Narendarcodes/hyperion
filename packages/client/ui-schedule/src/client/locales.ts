@@ -28,7 +28,7 @@ export const en: Record<ScheduleCatalogKey, string> = {
   'hover.more': '{count} more',
 }
 
-/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+/** Hindi dictionary (Saarthi; partial keys fall back to English). */
 export const hi = {
   'trigger.one': '{count} अनुस्मारक',
   'trigger.other': '{count} अनुस्मारक',
@@ -37,7 +37,7 @@ export const hi = {
   'frequency.every': 'प्रत्येक {value} {unit}',
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+/** Telugu dictionary (Saarthi; partial keys fall back to English). */
 export const te = {
   'trigger.one': '{count} రిమైండర్',
   'trigger.other': '{count} రిమైండర్లు',

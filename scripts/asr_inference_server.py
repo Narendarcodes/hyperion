@@ -27,7 +27,7 @@ INDIC_LANGUAGES = [
 ]
 
 app = FastAPI(
-    title="Hyperion ASR Inference Server",
+    title="Saarthi ASR Inference Server",
     description="Speech-to-Text inference server for 22 Indian languages.",
     version="1.0.0",
 )
@@ -165,7 +165,7 @@ class TranscribeRequest(BaseModel):
 def health():
     return {
         "status": "ok",
-        "service": "Hyperion ASR Inference Server",
+        "service": "Saarthi ASR Inference Server",
         "engine": state["engine_type"],
         "model": state["model_name"],
         "device": state["device"],
@@ -241,7 +241,7 @@ async def openai_compatible_transcribe(
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Start the Hyperion ASR Inference Server")
+    parser = argparse.ArgumentParser(description="Start the Saarthi ASR Inference Server")
     parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8008, help="Listen port (default: 8008)")
     parser.add_argument("--model", default=None, help="Local SraVaani-1.0 snapshot dir (default engine) or a .nemo IndicConformer checkpoint")

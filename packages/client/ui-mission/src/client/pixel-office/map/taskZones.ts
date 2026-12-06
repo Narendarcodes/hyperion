@@ -1,4 +1,4 @@
-// Task-driven office zone labels for the Hyperion demo.
+// Task-driven office zone labels for the Saarthi demo.
 
 export const HYPERION_TASK_TYPES = [
   'inspection',

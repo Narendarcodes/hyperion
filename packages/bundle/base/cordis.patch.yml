@@ -584,7 +584,7 @@
       name: '@deepseek-ai/dsh-llm-deepseek-api-key'
       disabled: true
 
-    # Hyperion sovereign default: the DeepSeek-account route stays dormant too;
+    # Saarthi sovereign default: the DeepSeek-account route stays dormant too;
     # remove `disabled` in a profile patch to re-enable it.
     - id: llm-deepseek-account
       name: '@deepseek-ai/dsh-llm-deepseek-account'

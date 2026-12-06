@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Hyperion workbench UI (standalone, React 19 + Astryx). Not part of the pnpm workspace.",
+  "description": "Saarthi workbench UI (standalone, React 19 + Astryx). Not part of the pnpm workspace.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

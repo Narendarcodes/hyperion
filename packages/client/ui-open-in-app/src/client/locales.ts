@@ -72,7 +72,7 @@ export const en: Record<OpenInAppKey, string> = {
   'app.terminal': 'Terminal',
 }
 
-/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+/** Hindi dictionary (Saarthi; partial keys fall back to English). */
 export const hi = {
   'open.title': '{app} में कार्यक्षेत्र खोलें',
   'open.tooltip': 'स्थानीय खोलें',
@@ -82,7 +82,7 @@ export const hi = {
   'app.terminal': 'टरमिनल',
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+/** Telugu dictionary (Saarthi; partial keys fall back to English). */
 export const te = {
   'open.title': '{app} లో వర్క్‌స్పేస్‌ను తెరవండి',
   'open.tooltip': 'స్థానికంగా తెరవండి',

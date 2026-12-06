@@ -2,7 +2,7 @@
   "name": "dsh-dpr-extract",
   "private": true,
   "version": "0.1.0",
-  "description": "Hyperion DSH plugin: dpr_* tools over the local Python sidecar.",
+  "description": "Saarthi DSH plugin: dpr_* tools over the local Python sidecar.",
   "type": "module",
   "main": "src/index.ts",
   "license": "MIT",

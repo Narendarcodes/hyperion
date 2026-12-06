@@ -1,4 +1,4 @@
-# Hyperion rev 5 brief (owner, verbatim)
+# Saarthi rev 5 brief (owner, verbatim)
 
 Status: RECORDED ONLY, NOT YET APPLIED. Received 2026-12-04 12:32 IST from Narendar. The Hark agent stored it without review or analysis because of the daily usage limit (79% against the 85% stop).
 Next agent: read this, review it against ARCHITECTURE.md rev 4 (feat/dpr-extract c9eb3442), then produce rev 5 of ARCHITECTURE.md, IMPLEMENTATION-PLAN.md and EVALS.md, the frozen and open decisions, a Mermaid diagram and a handoff. Docs only, no product code.
@@ -17,11 +17,11 @@ Owner also asked: find anything missing in the RAG design. Candidate gaps the Ha
 
 ---
 
-# HYPERION — ARCHITECTURE REVISION & RAG DESIGN UPDATE
+# SAARTHI — ARCHITECTURE REVISION & RAG DESIGN UPDATE
 
 ## ROLE
 
-Act as the Principal Software Architect for Hyperion, an AI-assisted NHAI DPR evaluation platform.
+Act as the Principal Software Architect for Saarthi, an AI-assisted NHAI DPR evaluation platform.
 
 Owner: Narendar  
 Project: NHAI Hackathon 8.0  
@@ -42,7 +42,7 @@ Inspect the latest versions of:
    - `projects/hyperion/UI-PLAN.md`
    - Latest architecture and extraction plans.
 
-2. Hyperion repository:
+2. Saarthi repository:
    - Current branch and commit.
    - `plugins/dsh-dpr-extract/docs/ARCHITECTURE.md`
    - `IMPLEMENTATION-PLAN.md`
@@ -306,7 +306,7 @@ Do not assume `torch.cuda.empty_cache()` alone guarantees memory release.
 
 Inspect the exact three chat modes available in the installed DSH version.
 
-Determine which is the fastest and use it as the default interaction mode for routine Hyperion operations.
+Determine which is the fastest and use it as the default interaction mode for routine Saarthi operations.
 
 Do not confuse chat modes with agent presets or marketplace plugins.
 
@@ -330,11 +330,11 @@ For each candidate, verify:
 - DSH peer compatibility.
 - Licence.
 - Local versus external data processing.
-- Whether it duplicates existing Hyperion capabilities.
+- Whether it duplicates existing Saarthi capabilities.
 
 Do not introduce marketplace dependencies unless they provide a clear advantage.
 
-Hyperion's domain-specific extraction, standards applicability and validation remain its own plugins.
+Saarthi's domain-specific extraction, standards applicability and validation remain its own plugins.
 
 ## 9. POSTGRESQL DATA MODEL
 

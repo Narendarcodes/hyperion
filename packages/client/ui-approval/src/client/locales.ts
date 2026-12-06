@@ -14,7 +14,7 @@ export const en = {
   allowAlways: 'Always allow',
 } satisfies Record<ApprovalKey, string>
 
-/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+/** Hindi dictionary (Saarthi; partial keys fall back to English). */
 export const hi = {
   waiting: 'अनुमोदन प्रतीक्षारत',
   'detail.aria': 'अनुमोदन विवरण',
@@ -25,7 +25,7 @@ export const hi = {
   allowAlways: 'हमेशा अनुमति दें',
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+/** Telugu dictionary (Saarthi; partial keys fall back to English). */
 export const te = {
   waiting: 'ఆమోదం కోసం వేచి ఉంది',
   'detail.aria': 'ఆమోద వివరాలు',

@@ -22,7 +22,7 @@ export const en = {
   'confirm.enable': 'Enable Full access',
 } satisfies Record<PermissionSettingsKey, string>
 
-/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+/** Hindi dictionary (Saarthi; partial keys fall back to English). */
 export const hi = {
   'title': 'अनुमति',
   'description': 'नए सत्रों हेतु डिफ़ॉल्ट अनुमति मोड चुनें',
@@ -38,7 +38,7 @@ export const hi = {
   'confirm.enable': 'पूर्ण एक्सेस सक्षम करें',
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+/** Telugu dictionary (Saarthi; partial keys fall back to English). */
 export const te = {
   'title': 'అనుమతి',
   'description': 'కొత్త సెషన్ల కోసం డిఫాల్ట్ అనుమతి మోడ్‌ను ఎంచుకోండి',
@@ -78,7 +78,7 @@ export const accessEn = {
   'auto.confirm.enable': 'Enable Auto review',
 } satisfies Record<PermissionAccessKey, string>
 
-/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+/** Hindi dictionary (Saarthi; partial keys fall back to English). */
 export const accessHi = {
   'preset.readOnly': 'केवल पठन',
   'preset.workspaceWrite': 'कार्यक्षेत्र लेखन',
@@ -90,7 +90,7 @@ export const accessHi = {
   'confirm.enable': 'पूर्ण एक्सेस सक्षम करें',
 } satisfies Partial<Record<keyof typeof accessEn, string>>
 
-/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+/** Telugu dictionary (Saarthi; partial keys fall back to English). */
 export const accessTe = {
   'preset.readOnly': 'చదవడం మాత్రమే',
   'preset.workspaceWrite': 'వర్క్‌స్పేస్ రాత',

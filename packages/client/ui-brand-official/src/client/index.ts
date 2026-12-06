@@ -1,4 +1,4 @@
-/** Hyperion product occupants: the profile-gated sidebar brand slots and the home whale frame layer. */
+/** Saarthi product occupants: the profile-gated sidebar brand slots and the home whale frame layer. */
 import type { ReactNode } from 'react'
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
@@ -12,9 +12,9 @@ import { OfficialBrandMark, OfficialBrandName } from './Brand.tsx'
 export const inject = ['slots', 'locale']
 
 /**
- * Fill the Hyperion sidebar brand slots and frame the blank home with the
+ * Fill the Saarthi sidebar brand slots and frame the blank home with the
  * whale decoration. The conversation hero stays on its declaring package's
- * Hyperion fallback, so nothing registers there.
+ * Saarthi fallback, so nothing registers there.
  * @param ctx - Client root context.
  */
 export function apply(ctx: ClientContext): void {

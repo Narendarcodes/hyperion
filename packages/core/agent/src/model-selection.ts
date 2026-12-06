@@ -162,7 +162,7 @@ export function installModelSelection(agentCtx: Context): () => void {
       if (decision.kind === 'reject' || signal.aborted) return decision
       // The loop skips an empty first step and an emptied offered continuation.
       if (decision.messages.length === 0 && (step === 1 || messages.length > 0)) return decision
-      // Hyperion: in auto (Smart Router) mode the router picks a model per step; no switch notice.
+      // Saarthi: in auto (Smart Router) mode the router picks a model per step; no switch notice.
       if (modelSelection.provider === 'auto' || modelSelection.model === 'auto') return decision
       const previous = agent.session.requestHeader()?.config
       if (

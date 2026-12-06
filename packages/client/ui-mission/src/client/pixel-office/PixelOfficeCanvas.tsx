@@ -1,5 +1,5 @@
 /**
- * Native Gather-style 2D pixel office canvas component for Hyperion Mission View.
+ * Native Gather-style 2D pixel office canvas component for Saarthi Mission View.
  * Renders the full Hermes HQ pixel map, animated agents, speech bubbles,
  * furniture, and zones directly on an HTML5 2D canvas with 60fps performance
  * and an Auto-Director Camera Engine (DeepMind racing / broadcast cinematic tracking).

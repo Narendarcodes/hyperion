@@ -34,7 +34,7 @@ def ensure_local_dsn(dsn: str | None = None) -> None:
     host = urlparse(dsn).hostname if "://" in dsn else conninfo_to_dict(dsn).get("host")
     hosts = {h.strip() for h in (host or "").split(",")}
     if not all(h in LOCAL_HOSTS or h.startswith("/") for h in hosts):
-        raise ToolError(f"refusing non-local database host {host!r}: Hyperion is local only (set HYPERION_ALLOW_REMOTE_DB=1 to override)")
+        raise ToolError(f"refusing non-local database host {host!r}: Saarthi is local only (set HYPERION_ALLOW_REMOTE_DB=1 to override)")
 
 
 def _req(args: dict, *keys: str) -> list:

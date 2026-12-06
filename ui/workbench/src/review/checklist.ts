@@ -3,7 +3,7 @@
  *
  *  - The spine is the official MoRTH DPR checklist (morthChecklist.ts, transcribed from circular 130.247). No item
  *    is invented: every row is a MoRTH row.
- *  - CHECK_MAP links a MoRTH item to Hyperion rule ids. The mapping is Hyperion's own proposal (not MoRTH's) and is
+ *  - CHECK_MAP links a MoRTH item to Saarthi rule ids. The mapping is Saarthi's own proposal (not MoRTH's) and is
  *    labelled so on screen. Items with no mapping say "Manual": never a blank that looks like a pass.
  *  - Proposed answer "Y?" only when a mapped engine check cites evidence pages (the section exists in the DPR).
  *    It stays a proposal; the officer's Y/N/NA is not stored yet (no sidecar table for checklist answers).
@@ -11,7 +11,7 @@
 import type {Check, Result} from './areas.ts';
 import {MORTH_ITEMS, type MorthItem} from './morthChecklist.ts';
 
-/** MoRTH item id -> Hyperion rule-id patterns. Proposal by the Hyperion UI agent, 6 Dec 2026. */
+/** MoRTH item id -> Saarthi rule-id patterns. Proposal by the Saarthi UI agent, 6 Dec 2026. */
 export const CHECK_MAP: Record<string, {rules: RegExp; why: string}> = {
   'S4-5.2': {rules: /^T2P-0[23]$/, why: 'LDF and the adopted count location feed the IRC:108 projection'},
   'S4-5.10': {rules: /^T2P-01$/, why: 'VDF comes from the axle load survey'},

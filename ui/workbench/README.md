@@ -1,4 +1,4 @@
-# Hyperion workbench UI (slices 1-2)
+# Saarthi workbench UI (slices 1-2)
 
 Standalone React 19 + [Astryx](https://astryx.atmeta.com) (`@astryxdesign/core` + `@astryxdesign/theme-neutral`) app built with Vite + TypeScript.
 Spec: `projects/hyperion/UI-PLAN.md` in the `Narendarcodes/memory` repo (approved 3 Dec 2026). This is build-order step 1 only.
@@ -29,7 +29,7 @@ Astryx component docs: `npx @astryxdesign/cli component <Name>` (always the scop
 - App shell (`AppShell` + `SideNav`) with the two-level nav from UI-PLAN: WORKSPACE (Projects, Knowledge Base, Model Hub,
   Settings) and PROJECT (Evaluation Centre, Corridor, Review Desk, Cross-doc Diff, Register, Audit trail), shown only when a
   project is open. Breadcrumb: Projects / project / DPR / screen. Hash routes (`#/projects`, `#/p/<id>/review-desk`).
-- Persistent right **Ask Hyperion** sidebar (380 px) on every screen: context chip that follows the screen, empty state,
+- Persistent right **Ask Saarthi** sidebar (380 px) on every screen: context chip that follows the screen, empty state,
   `ChatComposer`, disabled voice button, footer "No source, no claim".
   **It is not connected and never calls a model or any network endpoint.** The local model (Ollama at 127.0.0.1:11434)
   is wired in build-order step 7. A submitted question is kept in memory and shown with an UNVERIFIED chip.

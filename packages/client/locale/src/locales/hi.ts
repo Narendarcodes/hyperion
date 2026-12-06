@@ -28,7 +28,7 @@ export const hi = {
   'collapse': 'समेटें',
   'expand': 'फैलाएं',
   'back': 'वापस',
-  'brand.localBuild': 'हाइपीरियन',
+  'brand.localBuild': 'सारथी',
   'unknown': 'अज्ञात',
   'none': 'कोई नहीं',
   'truncated': 'काटा गया',

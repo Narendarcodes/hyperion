@@ -105,10 +105,10 @@ function mount(
 }
 
 describe('WelcomeNotice', () => {
-  it('uses the exact Hyperion owner copy', () => {
+  it('uses the exact Saarthi owner copy', () => {
     expect(WELCOME_NOTICE_COPY.en).toEqual({
       title: 'Developer Preview Notice',
-      body: 'HYPERION is an On-Premise Agentic AI Workbench for confidential industrial work, built on the open-source DeepSeek Harness agent runtime. This preview is still in testing: many areas need continued improvement, developer-related advanced features can be enabled in Settings, and core plugins and foundational APIs will continue to evolve rapidly over the coming months.\n\nAnalyze confidential information locally with controlled models, evidence-backed knowledge, bounded tools, and human verification. Upstream attribution, license, and safety notices remain with the DeepSeek Harness project.',
+      body: 'SAARTHI is an On-Premise Agentic AI Workbench for confidential industrial work, built on the open-source DeepSeek Harness agent runtime. This preview is still in testing: many areas need continued improvement, developer-related advanced features can be enabled in Settings, and core plugins and foundational APIs will continue to evolve rapidly over the coming months.\n\nAnalyze confidential information locally with controlled models, evidence-backed knowledge, bounded tools, and human verification. Upstream attribution, license, and safety notices remain with the DeepSeek Harness project.',
       continueLabel: 'Continue',
     })
     expect(en.welcomeBody).toBe(WELCOME_NOTICE_COPY.en.body)

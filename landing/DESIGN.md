@@ -1,14 +1,14 @@
-# Design System: HYPERION Landing
+# Design System: SAARTHI Landing
 
 ## 1. Visual Theme & Atmosphere
 A controlled industrial instrument, not a consumer-AI marketing page. Dark navy surfaces create quiet depth; the cream emblem and signal color are used only for identity, decisions, progress, and focus. Density is balanced: expansive first view, then evidence-dense product panels. Motion is precise and causal: a state progresses because the visitor scrolls or points, never as decoration.
 
 ## 2. Color Palette & Roles
-- **Hyperion Navy** (`#0B1220`) — primary canvas.
+- **Saarthi Navy** (`#0B1220`) — primary canvas.
 - **Deep Navy** (`#070C16`) — hero depth and page field.
 - **Surface Navy** (`#111827`) — contained product surfaces.
 - **Raised Surface** (`#172033`) — selected/elevated states.
-- **Hyperion Cream** (`#FDDA98`) — the single brand accent: CTA, active path, focus, critical emphasis.
+- **Saarthi Cream** (`#FDDA98`) — the single brand accent: CTA, active path, focus, critical emphasis.
 - **Primary Text** (`#F5F7FA`) — headings and critical facts.
 - **Secondary Text** (`#AAB4C3`) — explanatory copy.
 - **Muted Text** (`#748196`) — metadata.

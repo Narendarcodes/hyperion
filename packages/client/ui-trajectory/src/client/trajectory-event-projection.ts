@@ -30,7 +30,7 @@ function collect(source: Record<string, unknown>, member: string, field: string)
   return seen
 }
 
-/** First-party harness scope, rendered under the Hyperion product name. Durable sources keep exact ids. */
+/** First-party harness scope, rendered under the Saarthi product name. Durable sources keep exact ids. */
 const HARNESS_SCOPE = '@deepseek-ai/dsh-'
 
 function joined(names: string[]): string | null {
@@ -71,7 +71,7 @@ export function contextProducer(source: unknown): ContextProducerView {
       return { role: 'inject', label: joined(collect(record, 'changes', 'path')) ?? kind }
     case 'plugin': {
       const plugin = readString(record, 'plugin') ?? kind
-      const label = plugin.startsWith(HARNESS_SCOPE) ? `hyperion-${plugin.slice(HARNESS_SCOPE.length)}` : plugin
+      const label = plugin.startsWith(HARNESS_SCOPE) ? `saarthi-${plugin.slice(HARNESS_SCOPE.length)}` : plugin
       return { role: 'inject', label }
     }
     case 'skill-invocation':

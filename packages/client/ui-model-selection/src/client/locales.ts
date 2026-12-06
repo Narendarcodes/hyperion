@@ -38,7 +38,7 @@ export const en = {
   'empty.efforts': 'This model provides no reasoning effort levels.',
 } satisfies Record<ModelKey, string>
 
-/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+/** Hindi dictionary (Saarthi; partial keys fall back to English). */
 export const hi = {
   'provider.account': 'DeepSeek खाता',
   'command.label': 'मॉडल',
@@ -65,7 +65,7 @@ export const hi = {
   'empty.efforts': 'यह मॉडल कोई तर्क प्रयास स्तर प्रदान नहीं करता।',
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+/** Telugu dictionary (Saarthi; partial keys fall back to English). */
 export const te = {
   'provider.account': 'DeepSeek ఖాతా',
   'command.label': 'మోడల్',

@@ -66,7 +66,7 @@ export async function buildModelCatalog(
     .filter(group => group.models.length > 0)
   return {
     default: { ...defaultSelection },
-    // Hyperion: the Laya AutoRouter is always routable alongside concrete providers.
+    // Saarthi: the Laya AutoRouter is always routable alongside concrete providers.
     routableProviders: ['auto', ...groups.map(group => group.id)],
     groups,
     failures: catalog.flatMap(item => item.kind === 'failure' ? [item.failure] : []),
@@ -74,7 +74,7 @@ export async function buildModelCatalog(
 }
 
 /**
- * Whether a selection asks the Hyperion AutoRouter (Laya) to pick the model per step.
+ * Whether a selection asks the Saarthi AutoRouter (Laya) to pick the model per step.
  * @param selection - stored or requested selection.
  * @returns true for the `auto` provider or model.
  */
@@ -89,7 +89,7 @@ export function isAutoSelection(selection: Pick<ModelSelection, 'provider' | 'mo
  * @returns whether the exact model is currently advertised as available.
  */
 export async function modelAvailable(ctx: Context, selection: ModelSelection): Promise<boolean> {
-  // Hyperion: "auto" is resolved per step by the AutoRouter, so it is always available.
+  // Saarthi: "auto" is resolved per step by the AutoRouter, so it is always available.
   if (isAutoSelection(selection)) return true
   if (!ctx.llm.listProviders().some(provider => provider.id === selection.provider)) return false
   let models: readonly LlmModelInfo[]

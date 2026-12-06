@@ -1,4 +1,4 @@
-# Hyperion DPR Workbench: Architecture (revision 5.1)
+# Saarthi DPR Workbench: Architecture (revision 5.1)
 
 Status: **PLAN ONLY. No product code exists for anything new in this revision.** Branch `feat/dpr-extract`, written on top of `33f36d36` (rev 4 = `c9eb3442`). Revision 5, 2026-12-04 ~13:30 IST.
 Design input: owner brief `docs/REV5-BRIEF.md` (received 2026-12-04 12:32 IST). Implementation work order: `docs/IMPLEMENTATION-PLAN.md` (v3). Evaluation plan: `docs/EVALS.md` (rev 5).
@@ -20,7 +20,7 @@ Owner: Golla Narendar. Freeze 2026-12-06 end of day IST. Submit 2026-12-07 11:00
 | R5-6 | New **standards applicability resolver**; tools split into `dpr_standards_search`, `dpr_applicability`, `dpr_validate`. Outcomes MATCHED / NEEDS_REVIEW / NOT_EVALUATED. | brief §5 | T2P-08 RAG-assisted, `dpr_module_run` |
 | R5-7 | **Local LLM not frozen.** Qwen3.5-4B is a benchmark candidate. Model is a config profile, never a hardcoded checkpoint. | brief §6 | local route qwen3.5:4b as default [R STATUS] |
 | R5-8 | **GPU lifecycle manager**: one worker *process* per model; kill + NVML-verified VRAM release; `empty_cache()` not trusted. LLM is a managed GPU model too. | brief §7 | in-process unload with `empty_cache()` |
-| R5-9 | **DSH chat modes and plugin layer** made explicit; discovery spike required before any config change. Ask Hyperion sidebar (approved UI, `projects/hyperion/UI-PLAN.md`) is back in scope as the LLM interaction surface. | brief §6, §8 | "No chat sidebar" |
+| R5-9 | **DSH chat modes and plugin layer** made explicit; discovery spike required before any config change. Ask Saarthi sidebar (approved UI, `projects/hyperion/UI-PLAN.md`) is back in scope as the LLM interaction surface. | brief §6, §8 | "No chat sidebar" |
 | R5-10 | Postgres schema extended: standards tables, applicability, ingestion runs, page classifications, lineage events, embedding-model registry. | brief §9 | 11 lineage + 3 RAG tables |
 | R5-11 | RAG gap list closed or made explicit (§7.7). | brief header | - |
 
@@ -155,11 +155,11 @@ flowchart TB
 
   subgraph DSH["13 DSH chat modes and plugin layer"]
     CM[Chat mode: fastest mode default; standard fallback; deep mode on request]:::cpu
-    PL[Hyperion plugin dsh-dpr-extract: dpr_register, dpr_ingest, dpr_facts, dpr_evidence_search, dpr_standards_search, dpr_applicability, dpr_validate, dpr_review, dpr_snapshot]:::cpu
+    PL[Saarthi plugin dsh-dpr-extract: dpr_register, dpr_ingest, dpr_facts, dpr_evidence_search, dpr_standards_search, dpr_applicability, dpr_validate, dpr_review, dpr_snapshot]:::cpu
   end
 
   subgraph UI["14 Human review dashboard (ui/workbench)"]
-    RD[Evaluation Centre, Review Desk, Register, Corridor, Ask Hyperion sidebar]:::human
+    RD[Evaluation Centre, Review Desk, Register, Corridor, Ask Saarthi sidebar]:::human
   end
 
   REP[15 Evidence lineage + evaluation report: snapshots, metrics.json]:::store
@@ -455,7 +455,7 @@ Module rule tables T2P-01..08 and TCS-01..09: unchanged from rev 4 §4 (in git a
 Default = the fastest chat mode that passes the tool-calling eval; standard mode as fallback; deep mode only when the user explicitly asks for deeper analysis. No configuration change before B0 confirms the installed version and mode names.
 
 ### 10.3 Marketplace candidates (verified 2026-12-04 from registry.npmjs.org)
-| Package | Latest | Licence | DSH compatibility | Data locality | Duplicates Hyperion? | Verdict |
+| Package | Latest | Licence | DSH compatibility | Data locality | Duplicates Saarthi? | Verdict |
 |---|---|---|---|---|---|---|
 | `dsh-knowledge` | 0.5.4 | **AGPL-3.0** | no `engines.dsh` declared; node ^22.19 or >=24 | embeddings via OpenAI-compatible / Ollama / local / lexical (per description) | yes: bases, chunking, embeddings | **Do not use** (duplicates two-corpus RAG; no lineage/edition model; AGPL) |
 | `@yadsh/dsh-documents` | 0.9.3 | MIT | peers list `0.2.2-rc.3`, not rc.5 [V]; earlier review: passes only with includePrerelease [R] | Docling HTTP + from_url network paths [R] | partly (Markdown, manifest) | **Do not use in MVP**. *Correction to rev 4:* 0.9.3 **is** on npm under the `@yadsh` scope; the unscoped `dsh-documents` is a different package |
@@ -464,12 +464,12 @@ Default = the fastest chat mode that passes the tool-calling eval; standard mode
 | `dsh-document-reader` | 2.0.0 | MIT | no engines declared | reader/editor UI | no | not needed |
 | `dsh-fast-mode` | 1.7.48 | MIT | `engines.dsh >=0.2.0-rc.1` | prompt-side only | no | **candidate**, evaluate in B0 |
 
-Hyperion keeps its own plugin `dsh-dpr-extract` (TS) + Python sidecar for extraction, applicability and validation (rev 4 §9).
+Saarthi keeps its own plugin `dsh-dpr-extract` (TS) + Python sidecar for extraction, applicability and validation (rev 4 §9).
 
 ---
 
 ## 11. Human review dashboard
-Approved UI v3 (`projects/hyperion/UI-PLAN.md`, `ui/workbench` slices 1-8 on `feat/workbench-ui`) is the dashboard: Evaluation Centre, Review Desk (Accept/Modify/Reject), Register + export, Corridor, KB, Model Hub, Settings, Ask Hyperion sidebar. Rev 5 wiring: Review Desk and Register read `validation.findings` + evidence links; KB screen lists `standards.editions` with verification status; Model Hub reads `llm.profile`, embedding model and the GPU manager's last runs; Ask sidebar talks to the LLM through DSH tools only, and every answer part must carry citations (ui-spec registry; uncited = UNVERIFIED). Sample/UNVERIFIED labels stay until real data replaces them.
+Approved UI v3 (`projects/hyperion/UI-PLAN.md`, `ui/workbench` slices 1-8 on `feat/workbench-ui`) is the dashboard: Evaluation Centre, Review Desk (Accept/Modify/Reject), Register + export, Corridor, KB, Model Hub, Settings, Ask Saarthi sidebar. Rev 5 wiring: Review Desk and Register read `validation.findings` + evidence links; KB screen lists `standards.editions` with verification status; Model Hub reads `llm.profile`, embedding model and the GPU manager's last runs; Ask sidebar talks to the LLM through DSH tools only, and every answer part must carry citations (ui-spec registry; uncited = UNVERIFIED). Sample/UNVERIFIED labels stay until real data replaces them.
 
 ---
 
@@ -506,7 +506,7 @@ Lineage chain from rev 4 §5.1 kept and extended: `... -> page classification ->
 | C9 | Applicability resolver with MATCHED / NEEDS_REVIEW / NOT_EVALUATED; tools `dpr_standards_search`, `dpr_applicability`, `dpr_validate`; deterministic Python authoritative; LLM never approves rules | brief §5 |
 | C10 | LLM configurable, not hardcoded; Qwen3.5-4B is a candidate only | brief §6 |
 | C11 | Sequential GPU lifecycle manager, one worker at a time, verified VRAM release; EmbeddingGemma 2 on CPU | brief §7 |
-| C12 | No marketplace dependency without clear advantage; Hyperion's own plugins for extraction/applicability/validation | brief §8 |
+| C12 | No marketplace dependency without clear advantage; Saarthi's own plugins for extraction/applicability/validation | brief §8 |
 | C13 | No reranker in MVP (architect decision; reversible on eval evidence) | this revision |
 
 ### 14.2 Open

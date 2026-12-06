@@ -121,7 +121,7 @@ const BUILT_IN_LOCALES: readonly LocaleDefinition[] = Object.freeze(
 )
 
 /**
- * Hyperion languages offered in the Language row after English, in display
+ * Saarthi languages offered in the Language row after English, in display
  * order: Hindi and Telugu ship full UI dictionaries; the remaining Indic
  * entries have no dictionaries yet, so per-key lookup falls back to English
  * until their translations land. The upstream language packs follow. Every

@@ -254,7 +254,7 @@ export function TrajectoryView({
         if (turn === undefined || step === undefined) continue
         const provider = request?.providerMetadata?.provider ?? node?.providerMetadata?.provider
         const model = request?.providerMetadata?.model ?? node?.providerMetadata?.model
-        // Hyperion: exact network endpoint the request went to (summary + request details).
+        // Saarthi: exact network endpoint the request went to (summary + request details).
         const baseURL = request?.providerMetadata?.baseURL ?? node?.providerMetadata?.baseURL
           ?? request?.requestConfig?.baseURL ?? node?.requestConfig?.baseURL
         const requestConfig = request?.requestConfig ?? node?.requestConfig

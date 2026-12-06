@@ -9,7 +9,7 @@ The live gallery lists 442 components and exposes component routes. Downloaded a
 - **Route:** `https://www.originkit.dev/components/hex-comb`
 - **Source retrieved:** `research/hex-comb.mjs`
 - **Original palette:** `#080A10` background, `#FFCA00` base, `#FFFFFF` accent.
-- **Why it fits:** the poster's dominant amber/near-black palette is already close to Hyperion Cream on Deep Navy; the pointer-reactive hexagonal extrusion reads as industrial structure rather than generic AI vapor.
+- **Why it fits:** the poster's dominant amber/near-black palette is already close to Saarthi Cream on Deep Navy; the pointer-reactive hexagonal extrusion reads as industrial structure rather than generic AI vapor.
 - **Port approach:** preserve the component's shader geometry, pointer lift, hex support math, grain and vignette behavior. Retheme exactly and only at the color uniforms: `#070C16` background, `#263247` base, `#FDDA98` accent. Port as a standalone canvas module, not React/Framer scaffolding.
 
 ## Secondary: Scroll Wave Field

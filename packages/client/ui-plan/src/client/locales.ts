@@ -23,7 +23,7 @@ export const en = {
   'chip.exitFailed': 'Failed to exit plan mode',
 } satisfies Record<PlanKey, string>
 
-/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+/** Hindi dictionary (Saarthi; partial keys fall back to English). */
 export const hi = {
   'chip.label': 'योजना',
   'chip.on.aria': 'योजना मोड चालू, बंद हेतु दबाएँ',
@@ -31,7 +31,7 @@ export const hi = {
   'chip.exitFailed': 'योजना मोड से निकलना विफल रहा',
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+/** Telugu dictionary (Saarthi; partial keys fall back to English). */
 export const te = {
   'chip.label': 'ప్రణాళిక',
   'chip.on.aria': 'ప్రణాళిక మోడ్ ఆన్‌లో ఉంది, ఆఫ్ చేయడానికి నొక్కండి',

@@ -6,7 +6,7 @@ import {MORTH_SOURCE} from '../review/morthChecklist';
 import '../review/w3.css';
 
 /**
- * W3 Checklist by volume / schedule. MoRTH rows are the spine; Hyperion checks hang off them.
+ * W3 Checklist by volume / schedule. MoRTH rows are the spine; Saarthi checks hang off them.
  * J/K move between rows, Enter runs the row's action (opens W4). The officer Y/N/NA is not stored yet.
  */
 export function ChecklistW3({checks, decidable, onOpen}: {checks: Check[]; decidable: Set<string>; onOpen: (key: string) => void}) {

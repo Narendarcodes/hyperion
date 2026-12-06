@@ -10,7 +10,7 @@
 - Narrative order: hero → instant product interaction → model family → proof/scale → outcomes → product platform → data/privacy → FAQ → CTA.
 
 ## Steal
-| Pattern | HYPERION application |
+| Pattern | SAARTHI application |
 |---|---|
 | One strong editorial display face against an understated UI face | Use Archivo display + IBM Plex Sans UI; preserves an engineered rather than lifestyle tone. |
 | Clear capability taxonomy early in the story | Give local intake, RAG, router, bounded tools, sandbox, and deliverables named capability surfaces. |
@@ -18,8 +18,8 @@
 | ScrollTrigger section choreography | Use one pinned operating-model sequence; keep all other reveals restrained. |
 
 ## Skip
-- Their white editorial canvas conflicts with the approved dark-navy Hyperion brand.
-- Scale metrics and enterprise proof are not transferable: HYPERION has no public deployment figures to claim.
+- Their white editorial canvas conflicts with the approved dark-navy Saarthi brand.
+- Scale metrics and enterprise proof are not transferable: SAARTHI has no public deployment figures to claim.
 - Inter is disallowed by this project's design direction.
 - Voice-AI demo interaction does not map to an industrial evidence workbench.
 

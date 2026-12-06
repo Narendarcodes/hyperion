@@ -10,7 +10,7 @@ import {SEVERITY_VARIANT} from '../evidence/severity';
 import type {FindingSeverity} from '../evidence/severity';
 
 /**
- * Ask Hyperion answer registry (UI-PLAN owner requirement 1, build-order step 7).
+ * Ask Saarthi answer registry (UI-PLAN owner requirement 1, build-order step 7).
  * An answer is a list of parts; each part must be one of the REGISTERED components below.
  * Guardrails, enforced here rather than by the model:
  *  - an unknown part kind is never rendered as free text; it shows an UNVERIFIED block;

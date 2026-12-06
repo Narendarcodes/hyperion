@@ -84,7 +84,7 @@ export const reviewerName = () => (process.env.HYPERION_REVIEWER || '').trim() |
 /** Vite plugin. Health: GET /api/dpr/health. Live data: GET /api/dpr/snapshot (findings), GET /api/dpr/catalog (standards, rules, documents, runs, models). Decisions (W4): GET|POST /api/dpr/review. Call: POST /api/dpr/tool {name, args}. Source PDF: GET /api/dpr/doc/<revision id>. */
 export function dprBridge() {
   return {
-    name: 'hyperion-dpr-bridge',
+    name: 'saarthi-dpr-bridge',
     configureServer(server) {
       const cwd = process.env.HYPERION_SIDECAR_DIR;
       server.middlewares.use('/api/dpr', (req, res) => {

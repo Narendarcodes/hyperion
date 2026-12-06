@@ -14,7 +14,7 @@ export function AppNav({route, projectName}: {route: Route; projectName?: string
         <SideNavHeading
           heading="DPR Review"
           subheading="NHAI"
-          // Owner 5 Dec 2026: NHAI logo everywhere in the shell; the Hyperion logo appears only in the Ask panel.
+          // Owner 5 Dec 2026: NHAI logo everywhere in the shell; the Saarthi logo appears only in the Ask panel.
           icon={<img className="hy-nhai-logo" src="/brand/nhai.svg" alt="NHAI" />}
           headingHref="#/projects"
         />

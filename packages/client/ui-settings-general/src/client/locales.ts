@@ -72,7 +72,7 @@ export const en = {
   'hostRelease.later': 'Not now',
 } satisfies Record<SettingsKey, string>
 
-/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+/** Hindi dictionary (Saarthi; partial keys fall back to English). */
 export const hi = {
   'trigger': 'सेटिंग्स',
   'title': 'सेटिंग्स',
@@ -87,7 +87,7 @@ export const hi = {
   'connection.restart': 'स्वतः पुनः संयोजन हो रहा है, अभी पुनः संयोजित करें',
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+/** Telugu dictionary (Saarthi; partial keys fall back to English). */
 export const te = {
   'trigger': 'సెట్టింగ్‌లు',
   'title': 'సెట్టింగ్‌లు',

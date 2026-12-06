@@ -94,7 +94,7 @@ export function CustomModelsTab({ storeState }: CustomModelsTabProps) {
             <input
               type="text"
               className={css.input}
-              placeholder="e.g. HYPERION-Engineering"
+              placeholder="e.g. SAARTHI-Engineering"
               value={name}
               onChange={e => setName(e.target.value)}
             />

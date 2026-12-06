@@ -244,7 +244,7 @@ export const ResourcesTab: React.FC = () => {
       <div className={css.infoBanner}>
         <span className={css.infoIcon}>ℹ</span>
         <div>
-          <strong>Real-Time Local Introspection:</strong> HYPERION queries hardware state directly
+          <strong>Real-Time Local Introspection:</strong> SAARTHI queries hardware state directly
           through local system APIs (NVIDIA System Management Interface `nvidia-smi` and local Node OS diagnostics).
           No external analytical telemetry or third-party connections are ever initiated.
         </div>

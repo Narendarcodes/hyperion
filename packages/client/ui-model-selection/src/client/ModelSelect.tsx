@@ -44,7 +44,7 @@ import type { ModelLabelOwner, ModelSelectInjected } from './slots.ts'
 import css from './ModelSelect.module.css'
 import { orderModelProviders } from './provider-order.ts'
 
-/** Hyperion Smart Router pseudo provider group (auto-routing mode). */
+/** Saarthi Smart Router pseudo provider group (auto-routing mode). */
 const AUTO_ROUTER_GROUP: ModelProviderGroup = {
   id: 'auto',
   name: 'Smart Router',
@@ -99,7 +99,7 @@ export function ModelSelect(
     '--dsh-model-anchor': `--dsh-model-${id.replaceAll(':', '')}`,
   }
 
-  // Hyperion: the Laya Smart Router is offered as a pseudo provider ahead of
+  // Saarthi: the Laya Smart Router is offered as a pseudo provider ahead of
   // the catalog; selecting it sends provider/model 'auto' to the Host router.
   const isAuto = state.current?.provider === 'auto' || state.current?.model === 'auto'
 

@@ -52,3 +52,6 @@ native/system/test/bin/
 
 # Generated company-signed CUA release record.
 /packages/experimental/cua-macos/cua-helper.json
+
+# NHAI source data and build artifacts (embeddings, extraction runs) live in Drive; never commit.
+data-private/

@@ -55,7 +55,7 @@ export const en = {
   'activity.seq': 'seq {seq}',
   'verification.banner': 'Verification Required: {tool}',
   'verification.action': 'Open Verification',
-  'simulation.aria': 'Live Hyperion office',
+  'simulation.aria': 'Live Saarthi office',
   'office.openStudio': 'Open the live office',
   'station.documents': 'Document Agent',
   'station.knowledge': 'Knowledge Agent',

@@ -42,7 +42,7 @@ export const en = {
   'notice.attachmentsUnsupported': '/{command} does not accept attachments; remove them first',
 } satisfies Record<CommandKey, string>
 
-/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+/** Hindi dictionary (Saarthi; partial keys fall back to English). */
 export const hi = {
   'search.placeholder': 'खोजें…',
   'search.aria': 'विकल्प छाँटें',
@@ -54,7 +54,7 @@ export const hi = {
   'notice.attachmentsUnsupported': '/{command} अनुलग्नक स्वीकार नहीं करता; पहले उन्हें हटाएँ',
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+/** Telugu dictionary (Saarthi; partial keys fall back to English). */
 export const te = {
   'search.placeholder': 'వెతకండి…',
   'search.aria': 'ఎంపికలను వడపోయండి',

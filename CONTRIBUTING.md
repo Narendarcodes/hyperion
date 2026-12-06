@@ -1,6 +1,6 @@
-# Contributing to Hyperion Workbench
+# Contributing to Saarthi Workbench
 
-Thank you for your interest in contributing to **Hyperion Workbench** — the sovereign industrial AI workbench for confidential knowledge work.
+Thank you for your interest in contributing to **Saarthi Workbench** — the sovereign industrial AI workbench for confidential knowledge work.
 
 We welcome contributions across all areas: core plugin architecture, local model integrations, Indic language ASR models, explainable AI trajectory visualizers, and tool runtime safety.
 
@@ -16,8 +16,8 @@ We are committed to providing a welcoming, inclusive, and harassment-free experi
 
 1. **Fork and clone the repository**:
    ```sh
-   git clone https://github.com/Narendarcodes/hyperion.git
-   cd hyperion
+   git clone https://github.com/Narendarcodes/saarthi.git
+   cd saarthi
    ```
 
 2. **Install dependencies**:

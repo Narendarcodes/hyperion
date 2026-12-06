@@ -130,7 +130,7 @@ export const en = {
   'time.ago': '{t} ago',
 } satisfies Record<WorkspaceKey, string>
 
-/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+/** Hindi dictionary (Saarthi; partial keys fall back to English). */
 export const hi = {
   'group.ungrouped': 'असमूहित',
   'session.new': 'नया सत्र',
@@ -195,7 +195,7 @@ export const hi = {
   'time.ago': '{t} पूर्व',
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+/** Telugu dictionary (Saarthi; partial keys fall back to English). */
 export const te = {
   'group.ungrouped': 'వర్గీకరించనివి',
   'session.new': 'కొత్త సెషన్',

@@ -18,7 +18,7 @@ describe('Trajectory event projection', () => {
     expect(contextProducer({ kind: 'p' }).label).toBe('p')
     expect(contextProducer({ kind: 'plugin', plugin: 'p' }).label).toBe('p')
     expect(contextProducer({ kind: 'plugin', plugin: '@deepseek-ai/dsh-system-prompt' }).label)
-      .toBe('hyperion-system-prompt')
+      .toBe('saarthi-system-prompt')
     expect(contextProducer({ kind: 'plugin', plugin: 1 }).label).toBe('plugin')
     expect(contextProducer({ kind: 'skill-invocation', name: 's' }).label).toBe('s')
     expect(contextProducer({ kind: 'future' }).label).toBe('future')

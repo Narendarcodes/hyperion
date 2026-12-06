@@ -1,4 +1,6 @@
-# HYPERION
+<p align="center"><img src="docs/brand/saarthi-logo.png" alt="SAARTHI" width="480"></p>
+
+# SAARTHI
 
 <div align="center">
 
@@ -14,11 +16,11 @@
 
 ## Overview
 
-**Hyperion** is a sovereign, on-premise agentic AI workbench for confidential engineering document review. Its current focus is assisting NHAI officers in appraising highway Detailed Project Reports (DPRs): structured extraction, cross-document consistency checks, and evidence-linked observations that stay under human review.
+**Saarthi** is a sovereign, on-premise agentic AI workbench for confidential engineering document review. Its current focus is assisting NHAI officers in appraising highway Detailed Project Reports (DPRs): structured extraction, cross-document consistency checks, and evidence-linked observations that stay under human review.
 
 Modern enterprises face a severe dilemma: proprietary CAD blueprints, operational logs, and classified technical manuals cannot be sent to third-party cloud LLM APIs due to strict data sovereignty and compliance laws. Generic local agents often hallucinate, lack domain auditing, and operate as unverified "black boxes."
 
-**Hyperion solves this through 4 foundational pillars:**
+**Saarthi solves this through 4 foundational pillars:**
 
 1. **100% Air-Gapped Local Inference**: Native integration with on-premise LLMs (Qwen, LLaMA, DeepSeek via Ollama / llama.cpp / vLLM / LM Studio) with zero cloud telemetry.
 2. **Indic Conformer Multilingual Voice ASR**: Built-in, low-latency automatic speech recognition supporting 22 Indian languages (Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Odia, Punjabi, Assamese, Urdu, and more) for plant-floor voice prompting.
@@ -29,11 +31,11 @@ Modern enterprises face a severe dilemma: proprietary CAD blueprints, operationa
 
 ## Architecture
 
-Hyperion Workbench uses a layered, reactive micro-kernel powered by the Cordis plugin framework:
+Saarthi Workbench uses a layered, reactive micro-kernel powered by the Cordis plugin framework:
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│                      HYPERION WORKBENCH UI (Port 3080)                  │
+│                      SAARTHI WORKBENCH UI (Port 3080)                  │
 │   Chat Stream  •  Voice Mic (ASR)  •  Trajectory Panel  •  Workspace    │
 │   Mission View (2D Office)  •  Settings  •  Trajectory Inspector        │
 └────────────────────────────────────┬────────────────────────────────────┘
@@ -88,7 +90,7 @@ Hyperion Workbench uses a layered, reactive micro-kernel powered by the Cordis p
 - Prevents runaway tool execution through strict per-call timeout policies.
 - Small-model binary-file guidance: automatic per-extension hints on `FS_NOT_TEXT` (pdf, docx, xlsx, images).
 
-### 4. Hyperion Mission View — Living Office Simulation
+### 4. Saarthi Mission View — Living Office Simulation
 - Dynamic agents with dedicated personal cabins (desk, monitor, chair, status indicator).
 - Shared collaborative work areas (Documents, Knowledge Base, Analysis, Tools/Code, Testing, Verification, Report/Delivery, Orchestrator) with deterministic seat allocation.
 - Multi-step real-execution workflows: Cabin → Knowledge Base → Code → Testing → Verification → Orchestrator → Cabin.
@@ -136,8 +138,8 @@ Open-weight models registered with capability, modality, and compute profile. Ta
 
 ```sh
 # 1. Clone the repository
-git clone https://github.com/Narendarcodes/hyperion.git
-cd hyperion
+git clone https://github.com/Narendarcodes/saarthi.git
+cd saarthi
 
 # 2. Install workspace dependencies
 pnpm install
@@ -145,7 +147,7 @@ pnpm install
 # 3. Build host and client packages
 pnpm run build
 
-# 4. Launch the Hyperion Workbench Web Interface
+# 4. Launch the Saarthi Workbench Web Interface
 pnpm dsh web
 ```
 
@@ -188,7 +190,7 @@ The workbench runs **local-first** by default. See [`.env.example`](.env.example
 
 ## Benchmark Comparison
 
-| Metric / Dimension | Cloud AI Assistants (Copilot/Claude) | Generic Local Agents | **Hyperion Workbench** |
+| Metric / Dimension | Cloud AI Assistants (Copilot/Claude) | Generic Local Agents | **Saarthi Workbench** |
 | :--- | :--- | :--- | :--- |
 | **Data Privacy** | Cloud transmission (High risk) | Local (Variable) | **100% Air-Gapped On-Premise** |
 | **Regional Language Voice** | English-centric / Cloud ASR | None | **Indic Conformer (22 Indian Langs)** |
@@ -205,7 +207,7 @@ The workbench runs **local-first** by default. See [`.env.example`](.env.example
 ## Repository Structure
 
 ```
-hyperion/
+saarthi/
 ├── .env.example              # Environment template (local-first, no keys required)
 ├── landing/                  # Industrial interactive landing page (HTML/CSS/GSAP)
 │   ├── index.html            # Hero, workflow, capabilities, sovereignty, roles, run
@@ -378,7 +380,7 @@ pnpm run hygiene
 
 ## Engine Heritage
 
-Hyperion Workbench runs on our fork of **DeepSeek Harness** — the open-source all-plugin agent runtime built on the Cordis framework.
+Saarthi Workbench runs on our fork of **DeepSeek Harness** — the open-source all-plugin agent runtime built on the Cordis framework.
 
 We chose it because the harness — not the model — decides how much of a model's capability becomes completed, reliable work. DeepSeek's published benchmarks (Terminal-Bench 87.9, Cybergym 83.3, Toolathlon 74.1, all via Harness minimal mode with fixed sampling and maximal reasoning effort) demonstrate that the runtime architecture is the force multiplier.
 
@@ -390,6 +392,6 @@ Same model weights, different harness: an independent rerun of V4-Flash on a thi
 
 ## Attribution
 
-Hyperion Workbench builds upon the open-source Cordis plugin framework and foundational runtime primitives from DeepSeek Harness, extending them into a fully sovereign, voice-enabled, and explainable industrial AI workstation.
+Saarthi Workbench builds upon the open-source Cordis plugin framework and foundational runtime primitives from DeepSeek Harness, extending them into a fully sovereign, voice-enabled, and explainable industrial AI workstation.
 
 **Engine:** Our fork of DeepSeek Harness (open-source, all-plugin Cordis runtime) **Sandbox policy direction:** NVIDIA OpenShell (Apache 2.0)

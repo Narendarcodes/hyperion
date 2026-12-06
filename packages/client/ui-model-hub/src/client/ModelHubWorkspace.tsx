@@ -145,7 +145,7 @@ export const ModelHubWorkspace: React.FC = () => {
           </div>
           <div className={css.brandTitles}>
             <span className={css.brandTitle}>Model Hub</span>
-            <span className={css.brandTagline}>HYPERION Local Engine & System Compute</span>
+            <span className={css.brandTagline}>SAARTHI Local Engine & System Compute</span>
           </div>
         </div>
 
@@ -260,7 +260,7 @@ export const ModelHubWorkspace: React.FC = () => {
               e.stopPropagation()
               closeModelHub()
             }}
-            title="Return to HYPERION Workspace (Esc)"
+            title="Return to SAARTHI Workspace (Esc)"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <line x1="18" y1="6" x2="6" y2="18" />

@@ -1,7 +1,7 @@
 [project]
 name = "hyperion-extract"
 version = "0.1.0"
-description = "Hyperion DPR sidecar: ingestion, extraction adapters (mock/replay; live = hardware task), facts, lineage, T2P/TCS, two-corpus RAG. Local only."
+description = "Saarthi DPR sidecar: ingestion, extraction adapters (mock/replay; live = hardware task), facts, lineage, T2P/TCS, two-corpus RAG. Local only."
 requires-python = ">=3.10"
 dependencies = ["pymupdf>=1.24,<2", "numpy>=1.26", "pillow>=10", "psycopg[binary]>=3.2"]
 # PyMuPDF: AGPL-3.0 (O1). Pinned below 2.x until Phase A is re-tested on 2.x.

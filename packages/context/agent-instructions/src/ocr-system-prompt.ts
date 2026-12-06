@@ -1,5 +1,5 @@
 /**
- * OCR Specialist System Prompt builder for HYPERION Workbench.
+ * OCR Specialist System Prompt builder for SAARTHI Workbench.
  * Enforces structured OCR output, character preservation, uncertainty markers,
  * and strict non-repetition / anti-sequence completion rules.
  *

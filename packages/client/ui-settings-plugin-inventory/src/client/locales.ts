@@ -44,7 +44,7 @@ export const en = {
   unloading: 'Unloading',
 } satisfies Record<PluginInventoryLocaleKey, string>
 
-/** Hindi dictionary (Hyperion; partial keys fall back to English). */
+/** Hindi dictionary (Saarthi; partial keys fall back to English). */
 export const hi = {
   tab: 'प्लगिन सूची',
   loading: 'प्लगिन पढ़े जा रहे हैं…',
@@ -85,7 +85,7 @@ export const hi = {
   unloading: 'अनलोड हो रहा है',
 } satisfies Partial<Record<keyof typeof en, string>>
 
-/** Telugu dictionary (Hyperion; partial keys fall back to English). */
+/** Telugu dictionary (Saarthi; partial keys fall back to English). */
 export const te = {
   tab: 'ప్లగిన్ జాబితా',
   loading: 'ప్లగిన్లు చదవబడుతున్నాయి…',

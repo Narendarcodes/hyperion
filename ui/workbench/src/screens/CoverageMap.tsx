@@ -42,14 +42,14 @@ export function CoverageMap({checks, saved, decidable, onOpen, onArea}: Props) {
     <section className="hy-w4 hy-w2" aria-labelledby="hy-w2-title">
       <header>
         <h2 id="hy-w2-title">What was checked, and what was not</h2>
-        <p className="hy-w2__lede">Rows follow the RFP volumes and EPC schedules. A hatched cell means Hyperion did not check it: the officer must.</p>
+        <p className="hy-w2__lede">Hatched cells were not checked automatically and need manual review.</p>
       </header>
 
       <div className="hy-w2__bar">
         <label className="hy-w2__toggle">
           <input type="checkbox" checked={includeProposed} onChange={e => { setIncludeProposed(e.target.checked); setSel(null); }} />
-          <span>Include proposed rules</span>
-          <span className="hy-w2__hint">TCS-C*, XDOC, T2P-08..12 are not yet expert-approved</span>
+          <span>Include proposed checks</span>
+          <span className="hy-w2__hint">Awaiting expert approval</span>
         </label>
         <p className="hy-w2__count" aria-live="polite">
           <b>{cov.rowsWithoutCoverage.length} of {cov.rows.length}</b> rows have no automated coverage · {cov.counted} checks counted
@@ -101,7 +101,7 @@ export function CoverageMap({checks, saved, decidable, onOpen, onArea}: Props) {
       <ul className="hy-w2__legend" aria-label="Legend">
         <li><StatusMark state="Failed" /> at least one check failed</li>
         <li><StatusMark state="Needs review" /> waiting for review</li>
-        <li><StatusMark state="Couldn't confirm" /> the engine could not confirm</li>
+        <li><StatusMark state="Couldn't confirm" /> could not be confirmed</li>
         <li><StatusMark state="Passed" /> all checks passed</li>
         <li><span className="hy-w2-swatch" aria-hidden="true" /> Not checked: manual review</li>
       </ul>
@@ -117,7 +117,6 @@ export function CoverageMap({checks, saved, decidable, onOpen, onArea}: Props) {
         </div>
       ) : null}
 
-      <p className="hy-w4__engine">Machine-generated, pending officer review. Columns come from each check's area; rows from the documents its evidence cites.</p>
     </section>
   );
 }

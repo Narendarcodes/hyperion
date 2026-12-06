@@ -111,7 +111,7 @@ export type AtRow = {what: string; says: string; sources: EvidenceSource[]; plac
 export function whatDocsSay(c: LiveCorridor | null, placed: Placed[], km: number, docId: string | null): {rows: AtRow[]; here: Placed[]} {
   const rows: AtRow[] = [];
   if (!c) {
-    rows.push({what: 'Schedule B', says: 'Placeholder: corridor.json not loaded, so the schedule tracks are not shown.', sources: [], placeholder: true});
+    rows.push({what: 'Schedule B', says: 'No corridor data loaded.', sources: [], placeholder: true});
   } else {
     const src = (page: number, cell?: string): EvidenceSource => ({doc: shortDoc(c.doc), page, cell, docId});
     const seg = (id: string) => c.tracks.find(t => t.id === id)?.segments ?? [];

@@ -86,7 +86,7 @@ export function AreaReview({snapshot, corridorOverride}: {snapshot: Snapshot | n
             <div className="hy-area__tally">
               {RESULTS.map(r => <span key={r} data-r={r}><b>{t[r]}</b>{r}</span>)}
             </div>
-            <span className="hy-area__src">{project} · {checks.length} checks · machine-generated, pending officer review</span>
+            <span className="hy-area__src">{project} · {checks.length} checks · draft</span>
           </div>
           <div className="hy-area__tiles">
             {areas.map(a => {
@@ -160,7 +160,7 @@ function Drawer({check, onClose}: {check: Check; onClose: () => void}) {
           </div>
         ))}
       </div>
-      <p className="hy-drawer__fine">Proposed check: it has no finding in the review log yet, so it cannot take an officer decision.</p>
+      <p className="hy-drawer__fine">Proposed check · no result to decide on yet.</p>
     </aside>
   );
 }

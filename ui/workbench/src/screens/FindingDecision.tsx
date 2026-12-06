@@ -46,7 +46,7 @@ export function FindingDecision({findings, finding: f, entries, status, reviewer
   const trail = auditTrail(f, entries);
   const offline = status === 'offline';
   const controlsOff = busy || state.locked || offline || status === 'checking';
-  const clause = f.clause ? `${f.clause.standard} ${f.clause.edition} cl. ${f.clause.clause_no}` : 'Internal consistency check (no IRC clause)';
+  const clause = f.clause ? `${f.clause.standard} ${f.clause.edition} cl. ${f.clause.clause_no}` : 'Consistency check';
 
   async function submit(d: LogDecision) {
     const err = validateDecision(d, note);
@@ -55,7 +55,7 @@ export function FindingDecision({findings, finding: f, entries, status, reviewer
     const r = await save(f, d, note, observation);
     setBusy(false);
     if (r.ok) { setMsg({kind: 'ok', text: `${decisionLabel(d)}: saved to the review log`}); setNote(''); }
-    else setMsg({kind: r.offline ? 'offline' : 'error', text: r.offline ? 'Not saved: sidecar offline' : `Not saved: ${r.error}`});
+    else setMsg({kind: r.offline ? 'offline' : 'error', text: r.offline ? 'Not saved: offline' : `Not saved: ${r.error}`});
   }
 
   return (
@@ -63,14 +63,14 @@ export function FindingDecision({findings, finding: f, entries, status, reviewer
       <button type="button" className="hy-w4__back" onClick={onBack}>Back to checks</button>
       <header className="hy-w4__head">
         <h2 id="hy-w4-title">{plainTitle(f)}</h2>
-        <p className="hy-w4__engine">Engine message: <span className="hy-mono">{f.message}</span></p>
+        <p className="hy-w4__engine">{f.message}</p>
         <div className="hy-w4__meta">
           <StatusMark state={f.state} />
           <span>Proposed severity: <b>{f.severity}</b></span>
           <span className="hy-mono">{f.rule_id}@{f.rule_version}</span>
           <span>{f.title}</span>
           <span>{clause}</span>
-          <span className="hy-w4__machine">Machine-generated, pending officer review</span>
+          <span className="hy-w4__machine">Draft</span>
         </div>
       </header>
 
@@ -103,9 +103,9 @@ export function FindingDecision({findings, finding: f, entries, status, reviewer
       <section aria-labelledby="hy-w4-decide" className="hy-w4__decide">
         <h3 id="hy-w4-decide">Officer decision</h3>
         <div className="hy-w4__sidecar" data-s={status} role="status">
-          {status === 'online' ? <>Review log connected · recording as <b>{reviewer ?? 'officer'}</b></> : null}
-          {status === 'checking' ? 'Checking the review log…' : null}
-          {offline ? <><b>Sidecar offline</b> · decisions cannot be saved until the bridge and sidecar are running (HYPERION_SIDECAR_DIR).</> : null}
+          {status === 'online' ? <>Signed in as <b>{reviewer ?? 'officer'}</b></> : null}
+          {status === 'checking' ? 'Connecting…' : null}
+          {offline ? <><b>Offline</b> · decisions can't be saved until the review engine is running.</> : null}
         </div>
         {state.decision ? (
           <p className="hy-w4__current">
@@ -118,7 +118,7 @@ export function FindingDecision({findings, finding: f, entries, status, reviewer
           <textarea value={observation} onChange={e => setObservation(e.target.value)} rows={3} readOnly={state.locked} disabled={offline} />
         </label>
         <label className="hy-w4__field">
-          {state.locked ? 'Reason for unlocking (required)' : 'Note for the record (required for Not applicable and Disagree)'}
+          {state.locked ? 'Reason for unlocking (required)' : 'Note (required for Not applicable and Disagree)'}
           <textarea value={note} onChange={e => setNote(e.target.value)} rows={2} disabled={offline || busy} />
         </label>
         <div className="hy-w4__acts" role="group" aria-label="Decision">

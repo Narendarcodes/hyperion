@@ -47,8 +47,8 @@ export function CorridorW8({snapshot, corridor}: {snapshot: Snapshot | null; cor
   if (!ext) {
     return (
       <section className="hy-w8">
-        <h1>Corridor brief</h1>
-        <p className="hy-w8__placeholder"><b>Placeholder.</b> No corridor data and no finding with a chainage on this machine. Load <code>public/data/corridor.json</code> (scripts/extract_corridor.py over Schedule B) and <code>public/data/hyperion-workbench.json</code>.</p>
+        <h1>Corridor</h1>
+        <p className="hy-w8__placeholder">No corridor data for this project yet. <a href="#/help#setup">How to add it</a></p>
       </section>
     );
   }
@@ -65,30 +65,30 @@ export function CorridorW8({snapshot, corridor}: {snapshot: Snapshot | null; cor
     <section className="hy-w8" aria-labelledby="hy-w8-title">
       <header className="hy-w8__head">
         <div>
-          <h1 id="hy-w8-title">Corridor brief</h1>
+          <h1 id="hy-w8-title">Corridor</h1>
           <p className="hy-w8__sub">
-            {corridor?.project ?? snapshot?.project ?? 'Project'} · Km {fmt(A)} to {fmt(B)} ({(B - A).toFixed(3)} km)
-            {corridor ? <> · tracks read from {corridor.doc}</> : <> · extent from the findings only (placeholder: corridor.json not loaded)</>}
+            {corridor?.project ?? snapshot?.project ?? 'Project'} · Km {fmt(A)} – {fmt(B)} · {(B - A).toFixed(1)} km
+            {corridor ? <> · Source: {shortDoc(corridor.doc)}</> : <> · Corridor data not loaded</>}
           </p>
-          <p className="hy-w8__sub">For the reviewing officer. Machine-generated, pending officer review. Findings sit at the chainage their own source rows state; none is placed by inference.</p>
         </div>
       </header>
 
-      {doc.stale ? <p className="hy-w8__placeholder" role="note"><b>Check the corridor file.</b> corridor.json was extracted from a different Schedule B revision than the findings; regenerate it with scripts/extract_corridor.py and the current --doc-id.</p> : null}
+      {doc.stale ? <p className="hy-w8__placeholder" role="note"><b>Out of date.</b> Corridor data comes from an older Schedule B revision. Re-run the review to refresh it.</p> : null}
 
       <p className="hy-w8__tally">
-        <b>{placed.length}</b> findings on the corridor:
-        <span className="hy-w8-st" data-k="fail"><Icon name="fail" />{t.fail} Failed</span>
-        <span className="hy-w8-st" data-k="review"><Icon name="review" />{t.review} Needs review</span>
-        <span className="hy-w8-st" data-k="pass"><Icon name="pass" />{t.pass} Passed</span>
-        <span className="hy-w8__muted">· {unplaced.length} more are project-wide (no chainage in their source)</span>
+        <span className="hy-w8__muted">On the corridor</span>
+        {t.fail ? <span className="hy-w8-st" data-k="fail"><Icon name="fail" />{t.fail} Failed</span> : null}
+        {t.review ? <span className="hy-w8-st" data-k="review"><Icon name="review" />{t.review} Needs review</span> : null}
+        {t.pass ? <span className="hy-w8-st" data-k="pass"><Icon name="pass" />{t.pass} Passed</span> : null}
+        {!placed.length ? <span className="hy-w8__muted">None</span> : null}
+        <span className="hy-w8__muted">· {unplaced.length} project-wide</span>
       </p>
 
       <CorridorTimeline key={focus} corridor={corridor} placed={placed} bounds={bounds} km={km} onKm={setKm} onOpen={setOpen} initialSpan={focus ? 3 : undefined} />
 
       <div className="hy-w8__grid">
         <section className="hy-w8__card" aria-labelledby="hy-w8-at">
-          <h2 id="hy-w8-at">At Km {fmt(km)}, what each document says</h2>
+          <h2 id="hy-w8-at">At Km {fmt(km)}</h2>
           <table className="hy-w8__table">
             <tbody>
               {says.map(r => (
@@ -101,23 +101,23 @@ export function CorridorW8({snapshot, corridor}: {snapshot: Snapshot | null; cor
                   <td><Chips sources={chipsFor(p.finding)} /></td>
                 </tr>
               ))}
-              {!here.length ? <tr><th scope="row">Findings</th><td>No finding at this chainage</td><td /></tr> : null}
+              {!here.length ? <tr><th scope="row">Findings</th><td>None here</td><td /></tr> : null}
             </tbody>
           </table>
         </section>
 
         <section className="hy-w8__card" aria-labelledby="hy-w8-list">
-          <h2 id="hy-w8-list">Findings along the corridor</h2>
+          <h2 id="hy-w8-list">By chainage</h2>
           <ol className="hy-w8__list">
             {placed.map(p => <FindingItem key={p.finding.id} p={p} decided={decisionText(review.log.get(p.finding.id))} onGo={() => go(p)} onOpen={() => setOpen(p.finding.id)} />)}
-            {!placed.length ? <li className="hy-w8__placeholder">Placeholder: no finding in this export states a chainage.</li> : null}
+            {!placed.length ? <li className="hy-w8__placeholder">No findings with a chainage.</li> : null}
           </ol>
         </section>
       </div>
 
       <section className="hy-w8__card" aria-labelledby="hy-w8-wide">
-        <h2 id="hy-w8-wide">Project-wide findings (no chainage in their source)</h2>
-        <p className="hy-w8__muted">These compare whole-report values (traffic, pavement, structure totals), so they are not drawn on the strip. {passedElsewhere} passed checks are counted, not listed.</p>
+        <h2 id="hy-w8-wide">Project-wide</h2>
+        <p className="hy-w8__muted">Not tied to a chainage. {passedElsewhere} passed checks not listed.</p>
         <ul className="hy-w8__wide">
           {failedElsewhere.map(f => (
             <li key={f.id}>
@@ -128,7 +128,7 @@ export function CorridorW8({snapshot, corridor}: {snapshot: Snapshot | null; cor
           ))}
         </ul>
       </section>
-      <p className="hy-w8__muted">Map view (OSM with Km anchors): placeholder, planned after W1 to W6. Reviewer: {review.reviewer ?? 'Reviewing officer (demo)'} · decisions {review.status === 'online' ? 'saved to the local engine' : 'not saved: engine offline'}.</p>
+      {review.status === 'offline' ? <p className="hy-w8__muted">Offline · decisions can't be saved.</p> : null}
     </section>
   );
 }
@@ -140,11 +140,11 @@ function FindingItem({p, decided, onGo, onOpen}: {p: Placed; decided: string | n
       <div className="hy-w8__item-head">
         <Status state={f.state} />
         <b>{f.rule_id}</b>
-        <button type="button" className="hy-w8__km" onClick={onGo} aria-label={`Move cursor to Km ${fmt(p.from)}`}>Km {fmt(p.from)}{p.to > p.from ? ` to ${fmt(p.to)}` : ''}</button>
+        <button type="button" className="hy-w8__km" onClick={onGo} aria-label={`Go to Km ${fmt(p.from)}`}>Km {fmt(p.from)}{p.to > p.from ? ` to ${fmt(p.to)}` : ''}</button>
         {decided ? <span className="hy-w8__decided">{decided}</span> : null}
       </div>
       <p>{f.message}</p>
-      <p className="hy-w8__muted">Chainage from {shortDoc(p.basis.evidence.document)} p.{p.basis.evidence.pdf_page_index + 1}: {p.basis.text}.</p>
+      <p className="hy-w8__muted">{shortDoc(p.basis.evidence.document)}, p. {p.basis.evidence.pdf_page_index + 1} · {p.basis.text}</p>
       <div className="hy-w8__item-foot"><Chips sources={chipsFor(f)} /><button type="button" className="hy-w8__open" onClick={onOpen}>Open finding</button></div>
     </li>
   );
@@ -152,5 +152,5 @@ function FindingItem({p, decided, onGo, onOpen}: {p: Placed; decided: string | n
 
 function decisionText(entries: Parameters<typeof currentState>[0]): string | null {
   const s = currentState(entries);
-  return s.decision ? `Officer: ${decisionLabel(s.decision)}` : null;
+  return s.decision ? decisionLabel(s.decision) : null;
 }

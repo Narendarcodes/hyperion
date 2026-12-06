@@ -61,3 +61,22 @@ export function follow(v: View, km: number, bd: Bounds): View {
 
 /** Human label for the window width: "56.2 km", "3.0 km", "400 m". */
 export const spanLabel = (v: View): string => (v.hi - v.lo >= 1 ? `${(v.hi - v.lo).toFixed(1)} km` : `${Math.round((v.hi - v.lo) * 1000)} m`);
+
+/**
+ * Snap a dragged playhead to the nearest target (finding edges, structures) when it is within `tolKm`,
+ * so it lands exactly on a chainage instead of a pixel's worth beside it. Returns the km unchanged otherwise.
+ */
+export function snapKm(km: number, targets: readonly number[], tolKm: number): number {
+  let best = km, d = tolKm;
+  for (const t of targets) {
+    const e = Math.abs(t - km);
+    if (e <= d) { d = e; best = t; }
+  }
+  return r3(best);
+}
+
+/** Overview drag: move the window so the point grabbed at `grabFrac` (0..1 inside the window) follows the pointer km. */
+export function dragWindow(v: View, pointerKm: number, grabFrac: number, bd: Bounds): View {
+  const span = v.hi - v.lo;
+  return clampView({lo: pointerKm - grabFrac * span, hi: pointerKm - grabFrac * span + span}, bd);
+}

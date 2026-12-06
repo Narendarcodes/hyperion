@@ -84,7 +84,8 @@
 .hy-tl__tools button { font: inherit; font-size: 13px; min-width: 30px; border: 0; background: none; color: var(--w8-ink); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
 .hy-tl__tools button:hover { background: var(--w8-sunk); }
 .hy-tl__span { font-family: var(--font-family-code); font-size: 12px; color: var(--w8-ink); }
-.hy-tl__help { margin-left: auto; }
+.hy-tl__help { margin-left: auto; color: var(--w8-accent); font-size: 12px; text-decoration: none; }
+.hy-tl__help:hover { text-decoration: underline; }
 .hy-tl__mini { position: relative; height: 18px; margin: 0 16px 0 calc(var(--tl-lab)); border: 1px solid var(--w8-line); border-radius: 6px; background: var(--w8-sunk); cursor: pointer; touch-action: none; user-select: none; }
 .hy-tl__mtick { position: absolute; top: 3px; bottom: 3px; border-radius: 2px; background: var(--w8-muted); }
 .hy-tl__mtick[data-k='fail'] { background: var(--w8-fail); }
@@ -92,11 +93,20 @@
 .hy-tl__mtick[data-k='pass'] { background: var(--w8-pass); }
 .hy-tl__mhead { position: absolute; top: -2px; bottom: -2px; width: 0; border-left: 2px solid var(--w8-accent); }
 .hy-tl__win { position: absolute; top: -1px; bottom: -1px; min-width: 6px; box-sizing: border-box; border: 2px solid var(--w8-accent); border-radius: 5px; background: color-mix(in srgb, var(--w8-accent) 12%, transparent); cursor: grab; }
+.hy-tl__mini:hover .hy-tl__win { background: color-mix(in srgb, var(--w8-accent) 18%, transparent); }
 .hy-tl__body { position: relative; padding-bottom: 24px; outline: none; }
 .hy-tl__row { display: flex; align-items: stretch; height: 32px; border-top: 1px solid var(--w8-line); }
 .hy-tl__row--ruler { border-top: 0; height: 26px; cursor: ew-resize; touch-action: none; user-select: none; }
 .hy-tl__tracks { cursor: grab; touch-action: none; user-select: none; }
-.hy-tl__tracks:active { cursor: grabbing; }
+.hy-tl__tracks .hy-w8__band { cursor: pointer; }
+/* While a drag is in progress the cursor holds for the whole timeline, even over bands. */
+.hy-tl[data-drag='pan'], .hy-tl[data-drag='pan'] * { cursor: grabbing !important; }
+.hy-tl[data-drag='scrub'], .hy-tl[data-drag='scrub'] * { cursor: ew-resize !important; }
+.hy-tl[data-drag='mini'], .hy-tl[data-drag='mini'] * { cursor: grabbing !important; }
+.hy-tl[data-drag] { user-select: none; }
+.hy-tl__hover { position: absolute; top: 0; bottom: 22px; width: 0; border-left: 1px dashed var(--w8-muted); pointer-events: none; }
+.hy-tl__hover span { position: absolute; top: 3px; left: 0; transform: translateX(-50%); border: 1px solid var(--w8-line); font-family: var(--font-family-code); font-size: 12px; color: var(--w8-muted); background: var(--w8-surface); padding: 0 3px; border-radius: 3px; white-space: nowrap; }
+.hy-tl[data-drag='scrub'] .hy-tl__flag { box-shadow: 0 0 0 2px var(--w8-surface); }
 .hy-tl__lab { width: var(--tl-lab); flex: none; box-sizing: border-box; padding: 0 12px 0 16px; font-size: 12px; font-weight: 600; color: var(--w8-muted); display: flex; align-items: center; }
 .hy-tl__lane { position: relative; flex: 1; margin-right: 16px; overflow: hidden; }
 .hy-tl__tick { position: absolute; top: 4px; transform: translateX(-50%); font-family: var(--font-family-code); font-size: 12px; color: var(--w8-muted); white-space: nowrap; }
@@ -104,6 +114,7 @@
 .hy-tl__head { position: absolute; top: 0; bottom: 22px; width: 0; border-left: 2px solid var(--w8-accent); pointer-events: none; }
 .hy-tl__flag { position: absolute; bottom: -22px; transform: translateX(-50%); background: var(--w8-accent); color: var(--w8-accent-ink); font-family: var(--font-family-code); font-size: 12px; padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
 .hy-tl__knob { position: absolute; top: 0; left: -8px; width: 14px; height: 20px; border-radius: 4px 4px 7px 7px; background: var(--w8-accent); box-shadow: 0 0 0 2px var(--w8-surface); cursor: ew-resize; pointer-events: auto; touch-action: none; }
+.hy-tl__knob::before { content: ''; position: absolute; inset: -6px -8px; } /* larger hit area than the drawn handle */
 .hy-tl__knob::after { content: ''; position: absolute; left: 4px; right: 4px; top: 6px; height: 6px; border-left: 1px solid var(--w8-accent-ink); border-right: 1px solid var(--w8-accent-ink); }
 .hy-tl__off { position: absolute; top: 0; font: inherit; font-family: var(--font-family-code); font-size: 12px; border: 1px solid var(--w8-accent); border-radius: 4px; background: var(--w8-surface); color: var(--w8-accent); padding: 1px 8px; cursor: pointer; }
 .hy-tl__off[data-side='left'] { left: var(--tl-lab); }

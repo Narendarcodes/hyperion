@@ -1,7 +1,7 @@
 // node --experimental-strip-types --test tests/timeline.test.ts
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {MIN_SPAN, centreOn, clampView, fit, follow, fracOf, kmAt, panBy, spanLabel, tickStep, ticks, zoomAt} from '../src/corridor/timeline.ts';
+import {MIN_SPAN, centreOn, clampView, fit, follow, fracOf, kmAt, panBy, dragWindow, snapKm, spanLabel, tickStep, ticks, zoomAt} from '../src/corridor/timeline.ts';
 
 const bd = {a: 100, b: 150};
 test('clamp keeps the window inside the corridor and at least 200 m wide', () => {
@@ -34,4 +34,15 @@ test('km under the pointer and ruler ticks', () => {
   assert.deepEqual(ticks({lo: 110.3, hi: 112}), [110.5, 111, 111.5, 112]);
   assert.equal(spanLabel({lo: 110, hi: 113}), '3.0 km');
   assert.equal(spanLabel({lo: 110, hi: 110.4}), '400 m');
+});
+test('snap lands on the nearest target inside the tolerance only', () => {
+  assert.equal(snapKm(120.27, [120.28, 121.88], 0.05), 120.28);
+  assert.equal(snapKm(120.2, [120.28, 121.88], 0.05), 120.2);
+  assert.equal(snapKm(121.0, [120.98, 121.03], 0.05), 120.98);
+  assert.equal(snapKm(121.0, [], 0.05), 121);
+});
+test('overview drag keeps the grabbed point under the pointer', () => {
+  assert.deepEqual(dragWindow({lo: 110, hi: 120}, 130, 0.5, bd), {lo: 125, hi: 135});
+  assert.deepEqual(dragWindow({lo: 110, hi: 120}, 112, 0.2, bd), {lo: 110, hi: 120});
+  assert.deepEqual(dragWindow({lo: 110, hi: 120}, 149, 0.5, bd), {lo: 140, hi: 150});
 });

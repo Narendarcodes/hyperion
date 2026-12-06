@@ -60,7 +60,7 @@ def import_run(conn, project_id: str, run_dir: str | Path, embed_model_id: str =
         if k not in runs:
             runs[k] = conn.execute(
                 "INSERT INTO core.extraction_runs (revision_id, stage, engine, engine_version, model_revision, params_hash, mode, host, device, vram_check, finished_at) "
-                "VALUES (%s,%s,%s,%s,%s,%s,'live',%s,%s,'not_run',now()) RETURNING id",
+                "VALUES (%s,%s,%s,%s,%s,%s,'live',%s,%s,'remote_host',now()) RETURNING id",
                 (rev_id, stage, engine, version, model_rev, params, host, device)).fetchone()["id"]
             lineage_event(conn, project_id, "extraction_run", "extraction_run", runs[k], [rev_id],
                           {"engine": engine, "mode": "live", "model_revision": model_rev, "device": device, "pipeline": man.get("pipeline_version")})

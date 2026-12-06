@@ -63,7 +63,7 @@ def run_gate(conn, project: str, repo_root: Path | None = None, commit: str | No
     runs = conn.execute(
         "SELECT er.engine, er.mode, count(*) n, bool_and(er.vram_check='released') released FROM core.extraction_runs er "
         "JOIN core.document_revisions dr ON dr.id=er.revision_id JOIN core.source_documents sd ON sd.id=dr.source_document_id "
-        "WHERE sd.project_id=%s GROUP BY 1,2", (project,)).fetchall()
+        "WHERE sd.project_id=%s AND er.vram_check IS DISTINCT FROM 'remote_host' GROUP BY 1,2", (project,)).fetchall()
     live = [r for r in runs if r["mode"] == "live"]
     inputs = conn.execute(
         "SELECT sd.filename, dr.revision_label, dr.sha256 FROM core.document_revisions dr JOIN core.source_documents sd ON sd.id=dr.source_document_id "

@@ -15,6 +15,7 @@ values, like validators.py, and return ``Finding`` lists (empty means passed).
 from __future__ import annotations
 
 import json
+import re
 from collections import defaultdict
 
 from .findings import record
@@ -34,11 +35,13 @@ def _ids(v) -> set[str]:
     return {norm_text(p).replace(" ", "") for p in parts if str(p).strip()}
 
 
+_COUNT_RE = re.compile(r"^\s*(\d+)\s*(?:nos?\.?|numbers?)?\s*$", re.I)
+
+
 def _count(v):
-    try:
-        return int(str(v).strip())
-    except (TypeError, ValueError):
-        return None
+    """Integer count; tolerates the DPR unit suffix ("26 Nos.", "06 No")."""
+    m = _COUNT_RE.match(str(v)) if v is not None else None
+    return int(m.group(1)) if m else None
 
 
 # ------------------------------------------------------------------ pure checks

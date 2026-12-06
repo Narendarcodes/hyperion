@@ -498,7 +498,7 @@ manifest = {
         "vlm": {"id": VLM_ID, "revision": VLM_REV, "dtype": "float16" if DEVICE == "cuda" else "float32", "max_pixels": MAX_PIXELS, "device": DEVICE},
         "layout_ocr_tables": {"engine": "docling", "version": pkg_version("docling"), "docling_ibm_models": pkg_version("docling-ibm-models"),
                               "easyocr": pkg_version("easyocr")},
-        "embeddings": {"id": "google/embeddinggemma (Kaggle, transformers/embeddinggemma-300m/1)", **EMB},
+        "embeddings": {"id": "google/embeddinggemma-300m (weights from " + (EMB.get("model_dir") or "?") + ")", **EMB},
     },
     "packages": {n: pkg_version(n) for n in ("torch", "transformers", "sentence-transformers", "pymupdf", "docling", "qwen-vl-utils")},
     "documents": [{k: d[k] for k in ("file", "role", "sha256", "pages") if k in d} for d in DOCS],

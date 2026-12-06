@@ -3,12 +3,13 @@ import {useEffect, useState} from 'react';
 /**
  * Screen ids and labels. Based on UI-PLAN.md (owner requirement 3); owner 6 Dec 10:39 IST asked for
  * product naming, so "Project home" reads "Overview", "Review run" reads "Run history", and Help is added.
- * `nav: false` keeps a route reachable by link but out of the side navigation (sample-only or not built).
+ * `nav: false` keeps a route reachable by link but out of the side navigation (not built, or merged:
+ * Review Desk opens the Evaluation Centre). Knowledge Base and Model Hub read the live engine (6 Dec 11:06).
  */
 export const WORKSPACE_SCREENS = [
   {id: 'projects', label: 'Projects', nav: true},
-  {id: 'knowledge-base', label: 'Knowledge Base', nav: false},
-  {id: 'model-hub', label: 'Model Hub', nav: false},
+  {id: 'knowledge-base', label: 'Knowledge Base', nav: true},
+  {id: 'model-hub', label: 'Model Hub', nav: true},
   {id: 'settings', label: 'Settings', nav: true},
   {id: 'help', label: 'Help', nav: true},
 ] as const;

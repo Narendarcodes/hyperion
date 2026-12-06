@@ -362,3 +362,7 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .hy-strip--wide i[data-r='fail'] { background: var(--color-error, #b91c1c); }
 .hy-howto { margin: 0; padding-left: 1.25rem; display: grid; gap: 6px; }
 .hy-howto code { font-family: 'Geist Mono', ui-monospace, monospace; font-size: .85em; }
+
+/* Engine status in the nav footer: dot + words (status is never colour alone). */
+.hy-live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: light-dark(#8a857b, #8a857b); }
+.hy-live-dot[data-live='true'] { background: light-dark(#14653a, #7bd69c); }

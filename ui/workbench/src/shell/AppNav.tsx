@@ -1,9 +1,12 @@
 import {SideNav, SideNavHeading, SideNavItem, SideNavSection} from '@astryxdesign/core/SideNav';
 import {Text} from '@astryxdesign/core/Text';
+import {useSnapshot} from '../data/useSnapshot';
 import {PROJECT_SCREENS, WORKSPACE_SCREENS, hrefFor, type Route} from '../routes';
 
 /** Two-level navigation: WORKSPACE always, PROJECT only when a project is open. */
 export function AppNav({route, projectName}: {route: Route; projectName?: string}) {
+  const {source, loaded} = useSnapshot();
+  const status = !loaded ? 'Connecting…' : source === 'live' ? 'Live · engine connected' : source === 'export' ? 'Engine offline · last export' : 'No review data';
   const activeWorkspace = route.kind === 'workspace' ? route.screen : 'projects';
   return (
     <SideNav
@@ -16,7 +19,7 @@ export function AppNav({route, projectName}: {route: Route; projectName?: string
           headingHref="#/projects"
         />
       }
-      footer={<Text type="supporting" color="secondary">Data stays on this device</Text>}>
+      footer={<Text type="supporting" color="secondary"><span className="hy-live-dot" data-live={source === 'live' ? 'true' : undefined} aria-hidden="true" />{status}</Text>}>
       <SideNavSection title="Workspace">
         {WORKSPACE_SCREENS.filter(s => s.nav).map(s => (
           <SideNavItem

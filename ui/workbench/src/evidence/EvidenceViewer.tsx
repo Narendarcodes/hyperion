@@ -19,6 +19,22 @@ export async function loadPdfjs() {
   return pdfjs;
 }
 
+/** One fetch per document: StrictMode re-runs and reopened chips reuse the bytes (last 4 docs kept). */
+const docCache = new Map<string, Promise<Uint8Array>>();
+function docBytes(docId: string): Promise<Uint8Array> {
+  let p = docCache.get(docId);
+  if (!p) {
+    p = fetch(docUrl(docId)).then(r => {
+      if (!r.ok) throw new Error(`Source page unavailable (HTTP ${r.status})`);
+      return r.arrayBuffer();
+    }).then(b => new Uint8Array(b));
+    p.catch(() => docCache.delete(docId));
+    docCache.set(docId, p);
+    while (docCache.size > 4) docCache.delete(docCache.keys().next().value!);
+  }
+  return p;
+}
+
 function PageCanvas({view}: {view: PageView}) {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -49,7 +65,9 @@ export function EvidenceViewer({source, onClose}: {source: EvidenceSource; onClo
     let destroy: (() => void) | undefined;
     (async () => {
       const pdfjs = await loadPdfjs();
-      const task = pdfjs.getDocument({url: docUrl(source.docId!), disableRange: true, disableStream: true});
+      const bytes = await docBytes(source.docId!);
+      if (cancelled) return;
+      const task = pdfjs.getDocument({data: bytes.slice(0), disableRange: true, disableStream: true});
       destroy = () => void task.destroy();
       const pdf = await task.promise;
       const target = Math.min(Math.max(source.page, 1), pdf.numPages);

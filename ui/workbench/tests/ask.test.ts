@@ -45,3 +45,11 @@ test('evidence chips name the source document and the printed page', () => {
   assert.equal(formatSource(src), 'Traffic.pdf · p. 156 (printed 85) · narrative');
   assert.equal(formatSource({doc: 'A.pdf', page: 5, printed: '5'}), 'A.pdf · p. 5');
 });
+
+test('answer part headings are reader-facing, never component names', async () => {
+  const {PART_LABEL, PART_KINDS} = await import('../src/ask/partLabels.ts');
+  for (const k of PART_KINDS) {
+    assert.ok(PART_LABEL[k], k);
+    assert.notEqual(PART_LABEL[k], k);
+  }
+});

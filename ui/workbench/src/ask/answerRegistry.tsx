@@ -1,3 +1,4 @@
+import {PART_KINDS, PART_LABEL} from './partLabels';
 import type {ReactNode} from 'react';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Blockquote} from '@astryxdesign/core/Blockquote';
@@ -35,7 +36,7 @@ const STATE_WORD: Record<string, string> = {FAIL: 'Failed', MISMATCH: 'Failed', 
   NOT_EVALUATED: "Couldn't confirm", PASS: 'Passed', MATCHED: 'Passed'};
 export const stateWord = (s: string) => STATE_WORD[s.toUpperCase()] ?? s;
 
-export const REGISTERED_KINDS = ['FindingList', 'EvidenceCard', 'ClauseQuote', 'ValueCompare', 'ObservationDraft', 'ClauseCompare', 'PriorityList', 'FindingCards'] as const;
+export const REGISTERED_KINDS = PART_KINDS;
 
 function Body({part}: {part: AnswerPart}): ReactNode {
   switch (part.kind) {
@@ -133,7 +134,7 @@ export function AnswerPartView({part}: {part: AnswerPart}) {
   const sourced = isSourced(part.sources);
   return (
     <div className={sourced ? 'hy-answer-part' : 'hy-answer-part hy-unverified-block'} data-kind={part.kind}>
-      <Text type="supporting" color="secondary">{part.kind}</Text>
+      <Text type="supporting" color="secondary">{PART_LABEL[part.kind]}</Text>
       <div className={sourced ? undefined : 'hy-claim'}><Body part={part} /></div>
       {part.kind === 'FindingCards' ? null : <EvidenceChips sources={part.sources} />}
     </div>

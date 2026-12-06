@@ -3,7 +3,9 @@
 // POST /ask runs llm-ask.mjs only when HYPERION_LLM_BASE_URL + HYPERION_LLM_MODEL are set.
 // Same argv contract as plugins/dsh-dpr-extract/plugin/src/sidecar.ts.
 import {execFile} from 'node:child_process';
-import {createReadStream, statSync} from 'node:fs';
+import {createReadStream, mkdtempSync, readFileSync, rmSync, statSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {askLlm, llmConfig} from './llm-ask.mjs';
 import {handleReview} from './review.mjs';
 
@@ -61,10 +63,25 @@ function send(res, code, body) {
   res.end(JSON.stringify(body));
 }
 
+/** Live snapshot (findings + extraction status) straight from the engine: the same JSON export-workbench writes. */
+function liveSnapshot(cwd, project) {
+  return new Promise(resolve => {
+    const dir = mkdtempSync(join(tmpdir(), 'hy-snap-'));
+    const out = join(dir, 'snapshot.json');
+    execFile(process.env.HYPERION_PYTHON || 'python3', ['-m', 'hyperion_extract.cli', 'export-workbench', project, out],
+      {cwd, timeout: 120_000, windowsHide: true}, err => {
+        let snap = null;
+        try { if (!err) snap = JSON.parse(readFileSync(out, 'utf8')); } catch { snap = null; }
+        rmSync(dir, {recursive: true, force: true});
+        resolve(snap);
+      });
+  });
+}
+
 /** Officer identity recorded on every decision (W4). Set by whoever runs the bridge, never by the page. */
 export const reviewerName = () => (process.env.HYPERION_REVIEWER || '').trim() || 'Reviewing officer (demo)';
 
-/** Vite plugin. Health: GET /api/dpr/health. Decisions (W4): GET|POST /api/dpr/review. Call: POST /api/dpr/tool {name, args}. Source PDF: GET /api/dpr/doc/<revision id>. */
+/** Vite plugin. Health: GET /api/dpr/health. Live data: GET /api/dpr/snapshot (findings), GET /api/dpr/catalog (standards, rules, documents, runs, models). Decisions (W4): GET|POST /api/dpr/review. Call: POST /api/dpr/tool {name, args}. Source PDF: GET /api/dpr/doc/<revision id>. */
 export function dprBridge() {
   return {
     name: 'hyperion-dpr-bridge',
@@ -78,6 +95,12 @@ export function dprBridge() {
             edition: process.env.HYPERION_STD_EDITION || 'IRC:37-2018', tools: ASK_TOOLS, llm: llmConfig()?.model ?? null, review: true, reviewer: reviewerName()});
         }
         if (req.method === 'GET' && req.url?.startsWith('/doc/')) return serveDoc(req.url, res, id => sidecarDocPath(cwd, id));
+        const project = process.env.HYPERION_PROJECT || '';
+        if (req.method === 'GET' && (req.url === '/snapshot' || req.url === '/catalog')) {
+          if (!project) return send(res, 404, {ok: false, error: 'HYPERION_PROJECT not set'});
+          if (req.url === '/catalog') return void runTool(cwd, 'dpr_catalog', {project}).then(env => send(res, env.ok ? 200 : 502, env));
+          return void liveSnapshot(cwd, project).then(snap => (snap ? send(res, 200, snap) : send(res, 502, {ok: false, error: 'export failed'})));
+        }
         if (req.method === 'POST' && req.url === '/ask') {
           const cfg = llmConfig();
           if (!cfg) return send(res, 404, {ok: false, error: 'no LLM configured'});

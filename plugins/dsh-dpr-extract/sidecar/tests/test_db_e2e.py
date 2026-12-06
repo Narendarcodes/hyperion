@@ -241,6 +241,20 @@ def test_tools_inputs_status_and_unknown(conn, world):
     assert T.run_tool(conn, "dpr_facts", {"project": PID, "prefix": "traffic.vdf"})["count"] >= 2
 
 
+def test_catalog_reads_what_the_engine_holds(conn, world):
+    cat = T.run_tool(conn, "dpr_catalog", {"project": PID})
+    assert {"standards", "rules", "documents", "extraction", "embedding_models"} <= set(cat)
+    assert any(s["edition"] == "IRC:37-2018" and s["clauses"] > 0 for s in cat["standards"])
+    assert cat["rules"] and all(r["approval_status"] for r in cat["rules"])
+    docs = cat["documents"]
+    assert docs and all(d["page_count"] > 0 and len(d["sha256"]) == 64 for d in docs)
+    assert sum(d["facts"] for d in docs) == conn.execute(
+        "SELECT count(*) n FROM core.engineering_facts WHERE project_id=%s AND is_active", (PID,)).fetchone()["n"]
+    with pytest.raises(T.ToolError, match="missing required"):
+        T.run_tool(conn, "dpr_catalog", {})
+    json.dumps(cat, default=str)  # the bridge sends it as JSON
+
+
 def test_export_snapshot_shape(conn, world):
     snap = T.export_workbench(conn, PID)
     assert snap["schema"] == "hyperion.workbench.v1" and snap["sample"] is False

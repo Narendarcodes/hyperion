@@ -187,9 +187,45 @@ def dpr_extract_status(conn, args, emb):
             "note": "mock/replay runs make no hardware claim"}
 
 
+def dpr_catalog(conn, args, emb):
+    """Read-only catalogue for the workbench (Knowledge Base, Documents, Engine screens): what the engine actually
+    holds. Standards with clause/chunk counts, rules with approval status and last result, registered documents
+    with revision, pages and fact counts, extraction runs, embedding models. Nothing here is invented or cached."""
+    (project,) = _req(args, "project")
+    standards = conn.execute(
+        "SELECT d.standard_id, d.title, d.issuer, e.edition, e.status, e.page_count, e.revision_sha256, "
+        "(SELECT count(*) FROM standards.clauses c WHERE c.edition_id=e.id) clauses, "
+        "(SELECT count(*) FROM standards.chunks k WHERE k.edition_id=e.id AND k.is_active) chunks, "
+        "(SELECT count(*) FROM standards.clauses c WHERE c.edition_id=e.id AND c.verification_status<>'unverified') clauses_verified, "
+        "(SELECT count(DISTINCT r.id) FROM validation.rules r WHERE r.edition=e.edition) rules "
+        "FROM standards.editions e JOIN standards.documents d ON d.id=e.document_id ORDER BY d.standard_id, e.edition").fetchall()
+    rules = conn.execute(
+        "SELECT r.id, r.version, r.module, r.title, r.approval_status, r.internal_consistency, r.standard_id, r.edition, "
+        "c.clause_no, (SELECT vr.result_state FROM validation.validation_runs vr WHERE vr.rule_id=r.id AND vr.rule_version=r.version "
+        "AND vr.project_id=%s ORDER BY vr.started_at DESC LIMIT 1) last_state, "
+        "(SELECT count(*) FROM validation.validation_runs vr WHERE vr.rule_id=r.id AND vr.rule_version=r.version AND vr.project_id=%s) runs "
+        "FROM validation.rules r LEFT JOIN standards.clauses c ON c.id=r.clause_id ORDER BY r.module, r.id, r.version",
+        (project, project)).fetchall()
+    documents = conn.execute(
+        "SELECT dr.id, sd.filename, sd.doc_type, dr.revision_label, dr.sha256, dr.bytes, dr.page_count, dr.processing_status, "
+        "dr.registered_at, "
+        "(SELECT count(*) FROM core.page_classifications pc WHERE pc.revision_id=dr.id) pages_classified, "
+        "(SELECT count(*) FROM core.page_classifications pc WHERE pc.revision_id=dr.id AND pc.text_layer_usable) pages_text, "
+        "(SELECT count(*) FROM core.engineering_facts f WHERE f.revision_id=dr.id AND f.is_active) facts, "
+        "(SELECT count(*) FROM core.evidence_chunks ch WHERE ch.revision_id=dr.id AND ch.is_active) chunks "
+        "FROM core.document_revisions dr JOIN core.source_documents sd ON sd.id=dr.source_document_id "
+        "WHERE sd.project_id=%s AND dr.superseded_by IS NULL ORDER BY sd.doc_type, sd.filename", (project,)).fetchall()
+    models = conn.execute("SELECT id, name, revision, dims, is_mock FROM core.embedding_models ORDER BY created_at").fetchall()
+    for d in documents:
+        d["registered_at"] = d["registered_at"].isoformat() if d.get("registered_at") else None
+        d["id"] = str(d["id"])
+    return {"project": project, "standards": standards, "rules": rules, "documents": documents,
+            "extraction": dpr_extract_status(conn, {"project": project}, None), "embedding_models": models}
+
+
 TOOLS = {f.__name__: f for f in (dpr_register, dpr_ingest, std_ingest, dpr_facts, dpr_evidence_search, dpr_standards_search,
                                  dpr_applicability, dpr_validate, dpr_findings, dpr_review, dpr_review_history,
-                                 dpr_extract_status)}
+                                 dpr_extract_status, dpr_catalog)}
 WRITES = {"dpr_register", "dpr_ingest", "std_ingest", "dpr_applicability", "dpr_validate", "dpr_review",
           "dpr_evidence_search", "dpr_standards_search"}  # searches log a retrieval_run row
 

@@ -1,72 +1,63 @@
-import {useState} from 'react';
-import {Badge} from '@astryxdesign/core/Badge';
-import {Banner} from '@astryxdesign/core/Banner';
-import {Button} from '@astryxdesign/core/Button';
-import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {HStack} from '@astryxdesign/core/HStack';
-import {Switch} from '@astryxdesign/core/Switch';
-import {Table, type TableColumn} from '@astryxdesign/core/Table';
-import {Text} from '@astryxdesign/core/Text';
-import {VStack} from '@astryxdesign/core/VStack';
-import {SampleLabel} from '../evidence/EvidenceChip';
+import {Spinner} from '@astryxdesign/core/Spinner';
+import {useEngine} from '../data/useSnapshot';
+import {EngineOffline} from './EngineOffline';
+import '../review/engine.css';
 
-/**
- * Knowledge Base (UI-PLAN build-order step 8, slice 8). PLACEHOLDER ONLY: codes, titles,
- * editions and counts are invented ("Sample / UNVERIFIED"); no real standard text is shown.
- */
-const COLLECTIONS = ['IRC codes', 'IRC SPs', 'MoRTH', 'NHAI circulars', 'Concession agreements', 'Project-specific'];
-type Std = {id: string; collection: string; code: string; title: string; edition: string; clauses: number; rules: number; state: 'Current' | 'Superseded'};
-const STANDARDS: Std[] = [
-  {id: 'k1', collection: 'IRC codes', code: 'SAMPLE-IRC-1', title: 'Sample code title 1', edition: 'Sample ed. 2', clauses: 12, rules: 4, state: 'Current'},
-  {id: 'k2', collection: 'IRC codes', code: 'SAMPLE-IRC-1', title: 'Sample code title 1', edition: 'Sample ed. 1', clauses: 11, rules: 0, state: 'Superseded'},
-  {id: 'k3', collection: 'IRC SPs', code: 'SAMPLE-SP-1', title: 'Sample special publication', edition: 'Sample ed. 1', clauses: 8, rules: 2, state: 'Current'},
-  {id: 'k4', collection: 'MoRTH', code: 'SAMPLE-MORTH-1', title: 'Sample specification section', edition: 'Sample ed. 1', clauses: 20, rules: 3, state: 'Current'},
-  {id: 'k5', collection: 'NHAI circulars', code: 'SAMPLE-CIRC-1', title: 'Sample circular', edition: 'Sample date', clauses: 3, rules: 1, state: 'Current'},
-];
-
+/** Knowledge Base: the standards the engine has ingested and the rules that cite them, read live from the engine. */
 export function KnowledgeBase() {
-  const [packs, setPacks] = useState<Record<string, boolean>>({'Sample rule pack A': true, 'Sample rule pack B': false});
-  const [selected, setSelected] = useState<Std>(STANDARDS[0]);
-  const columns: TableColumn<Std>[] = [
-    {key: 'code', header: 'Code', width: {type: 'pixel', value: 170}, renderCell: s => <Button label={s.code} size="sm" variant={selected.id === s.id ? 'primary' : 'ghost'} onClick={() => setSelected(s)} />},
-    {key: 'title', header: 'Title'},
-    {key: 'edition', header: 'Edition'},
-    {key: 'clauses', header: 'Clauses', align: 'end'},
-    {key: 'rules', header: 'Rules', align: 'end'},
-    {key: 'state', header: 'Status', width: {type: 'pixel', value: 120}, renderCell: s => <Badge label={s.state} variant={s.state === 'Current' ? 'success' : 'neutral'} />},
-  ];
+  const {catalog, loaded} = useEngine();
+  if (!loaded) return <Spinner label="Loading standards" />;
+  const approved = catalog?.rules.filter(r => r.approval_status === 'expert_confirmed').length ?? 0;
   return (
-    <VStack gap={4}>
-      <HStack hAlign="between" vAlign="center">
-        <Heading level={1}>Knowledge Base</Heading>
-        <SampleLabel what="Every standard, edition and count on this screen" />
-      </HStack>
-      <Banner status="warning" title="Sample / UNVERIFIED standards" description="Placeholder codes and editions only; no real IRC, MoRTH or NHAI text. Editions will be pinned per project." collapsible={false} />
-      <div style={{display: 'grid', gridTemplateColumns: '220px minmax(0, 1fr)', gap: 16, alignItems: 'start'}}>
-        <Card padding={3}>
-          <VStack gap={2}>
-            <Text weight="semibold">Collections</Text>
-            {COLLECTIONS.map(c => <Text key={c} type="supporting">{c} <span className="hy-muted">({STANDARDS.filter(s => s.collection === c).length})</span></Text>)}
-            <Text weight="semibold">Rule packs</Text>
-            {Object.entries(packs).map(([k, v]) => <Switch key={k} label={k} value={v} onChange={c => setPacks(p => ({...p, [k]: c}))} />)}
-            <Text type="supporting" color="secondary">Toggles are local only (not saved).</Text>
-          </VStack>
-        </Card>
-        <VStack gap={3}>
-        <Table data={STANDARDS} columns={columns} idKey="id" hasHover />
-        <Card padding={3}>
-          <VStack gap={2}>
-            <Text weight="semibold">Clause preview</Text>
-            <Text type="supporting">{selected.code} · {selected.edition}</Text>
-            <Text type="supporting" color="secondary">Sample clause 1.1: placeholder text, not a real standard.</Text>
-            <Text weight="semibold">Used by</Text>
-            <Text type="supporting">{selected.rules} sample rule(s) · sample findings S-001, S-004</Text>
-            <SampleLabel what="Sample clause preview" />
-          </VStack>
-        </Card>
-        </VStack>
-      </div>
-    </VStack>
+    <section className="hy-eng" aria-labelledby="hy-kb">
+      <header>
+        <h1 id="hy-kb">Knowledge Base</h1>
+        <p className="hy-eng__sub">Standards and rules the review engine uses.</p>
+      </header>
+      {!catalog ? <EngineOffline what="standards and rules" /> : (
+        <>
+          <ul className="hy-eng__stats">
+            <li><b>{catalog.standards.length}</b><span>Standards</span></li>
+            <li><b>{catalog.standards.reduce((n, s) => n + s.clauses, 0)}</b><span>Clauses</span></li>
+            <li><b>{catalog.rules.length}</b><span>Rules</span></li>
+            <li><b>{approved}</b><span>Expert-approved rules</span></li>
+          </ul>
+          <section className="hy-eng__card" aria-labelledby="hy-kb-std">
+            <h2 id="hy-kb-std">Standards</h2>
+            {catalog.standards.length ? (
+              <table>
+                <thead><tr><th scope="col">Code</th><th scope="col">Title</th><th scope="col">Edition</th><th scope="col">Status</th><th scope="col" className="num">Pages</th><th scope="col" className="num">Clauses</th><th scope="col" className="num">Passages</th><th scope="col" className="num">Rules</th></tr></thead>
+                <tbody>{catalog.standards.map(s => (
+                  <tr key={`${s.standard_id}-${s.edition}`}>
+                    <th scope="row">{s.standard_id}</th><td>{s.title}</td><td>{s.edition}</td>
+                    <td><span className="hy-eng__tag" data-k={s.status === 'current' ? 'ok' : undefined}>{s.status === 'current' ? 'Current' : s.status}</span></td>
+                    <td className="num">{s.page_count}</td><td className="num">{s.clauses}</td><td className="num">{s.chunks}</td><td className="num">{s.rules}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            ) : <p className="hy-eng__muted">No standards ingested yet.</p>}
+          </section>
+          <section className="hy-eng__card" aria-labelledby="hy-kb-rules">
+            <h2 id="hy-kb-rules">Rules</h2>
+            <div className="hy-eng__scroll">
+              <table>
+                <thead><tr><th scope="col">Rule</th><th scope="col">Check</th><th scope="col">Basis</th><th scope="col">Approval</th><th scope="col">Last result</th></tr></thead>
+                <tbody>{catalog.rules.map(r => (
+                  <tr key={`${r.id}@${r.version}`}>
+                    <th scope="row" className="hy-mono">{r.id}<span className="hy-eng__muted"> v{r.version}</span></th>
+                    <td>{r.title}</td>
+                    <td>{r.internal_consistency ? 'Consistency check' : `${r.edition ?? r.standard_id ?? ''}${r.clause_no ? ` cl. ${r.clause_no}` : ''}`}</td>
+                    <td><span className="hy-eng__tag" data-k={r.approval_status === 'expert_confirmed' ? 'ok' : 'warn'}>{APPROVAL[r.approval_status] ?? r.approval_status}</span></td>
+                    <td>{r.last_state ?? 'Not run'}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          </section>
+        </>
+      )}
+    </section>
   );
 }
+
+const APPROVAL: Record<string, string> = {pending_expert_verification: 'Awaiting expert', expert_confirmed: 'Approved', rejected: 'Rejected'};

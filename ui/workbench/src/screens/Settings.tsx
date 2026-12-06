@@ -1,70 +1,40 @@
-import {useState} from 'react';
-import {Banner} from '@astryxdesign/core/Banner';
-import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {HStack} from '@astryxdesign/core/HStack';
-import {Switch} from '@astryxdesign/core/Switch';
-import {Text} from '@astryxdesign/core/Text';
-import {VStack} from '@astryxdesign/core/VStack';
-import {SampleLabel} from '../evidence/EvidenceChip';
+import {Spinner} from '@astryxdesign/core/Spinner';
+import {useEngine} from '../data/useSnapshot';
+import {EngineOffline} from './EngineOffline';
+import '../review/engine.css';
 
 /**
- * Settings (UI-PLAN build-order step 8, slice 8): review policy + data & privacy.
- * Local component state only: nothing is saved, sent or audit-logged yet (the audit log needs
- * the engine API). Defaults follow the owner's requirement 7.
+ * Settings: what this workspace is actually configured to do, read from the running engine. The review rules
+ * listed are enforced in code (letter.ts, decisions.ts, answerRegistry.tsx), so they are stated, not toggled.
  */
-const POLICY = [
-  {k: 'officer', label: 'Officer decision required on every finding', on: true},
-  {k: 'blockCritical', label: 'Block approval while a Critical finding is open', on: true},
-  {k: 'noUnsourced', label: 'No unsourced AI text in the register', on: true},
-  {k: 'twoOfficer', label: 'Two-officer sign-off (optional)', on: false},
-];
-const PRIVACY = [
-  {k: 'onDevice', label: 'On-device processing only', on: true},
-];
-
 export function Settings() {
-  const [v, setV] = useState<Record<string, boolean>>(Object.fromEntries([...POLICY, ...PRIVACY].map(p => [p.k, p.on])));
-  const [changes, setChanges] = useState<string[]>([]);
-  const toggle = (k: string, label: string, c: boolean) => {
-    setV(s => ({...s, [k]: c}));
-    setChanges(l => [`${label}: ${c ? 'on' : 'off'} (local only, not saved)`, ...l].slice(0, 5));
-  };
-  const group = (title: string, items: typeof POLICY) => (
-    <Card padding={3}>
-      <VStack gap={2}>
-        <Text weight="semibold">{title}</Text>
-        {items.map(p => <Switch key={p.k} label={p.label} value={v[p.k]} onChange={c => toggle(p.k, p.label, c)} />)}
-      </VStack>
-    </Card>
-  );
+  const {health, loaded} = useEngine();
+  if (!loaded) return <Spinner label="Loading settings" />;
   return (
-    <VStack gap={4}>
-      <HStack hAlign="between" vAlign="center">
-        <Heading level={1}>Settings</Heading>
-        <SampleLabel what="Settings are not saved yet" />
-      </HStack>
-      <Banner status="warning" title="Not saved" description="Changes here are not saved yet." collapsible={false} />
-      {group('Review policy', POLICY)}
-      <Card padding={3}>
-        <VStack gap={1}>
-          <Text weight="semibold">Cost-impact severity threshold</Text>
-          <Text type="supporting" color="secondary">Not set.</Text>
-        </VStack>
-      </Card>
-      {group('Data & privacy', PRIVACY)}
-      <Card padding={3}>
-        <VStack gap={1}>
-          <Text weight="semibold">Retention and storage path</Text>
-          <Text type="supporting" color="secondary">Not available.</Text>
-        </VStack>
-      </Card>
-      <Card padding={3}>
-        <VStack gap={1}>
-          <Text weight="semibold">Changes this session</Text>
-          {changes.length ? changes.map((c, i) => <Text key={i} type="supporting">{c}</Text>) : <Text type="supporting" color="secondary">No changes.</Text>}
-        </VStack>
-      </Card>
-    </VStack>
+    <section className="hy-eng" aria-labelledby="hy-set">
+      <header><h1 id="hy-set">Settings</h1></header>
+      <section className="hy-eng__card" aria-labelledby="hy-set-w">
+        <h2 id="hy-set-w">Workspace</h2>
+        {health ? (
+          <dl>
+            <dt>Project</dt><dd>{health.project ?? 'Not set'}</dd>
+            <dt>Reviewing officer</dt><dd>{health.reviewer}</dd>
+            <dt>Standard edition</dt><dd>{health.edition}</dd>
+            <dt>Assistant model</dt><dd>{health.llm ?? 'Not configured'}</dd>
+            <dt>Decisions</dt><dd>{health.review ? 'Saved to the review log' : 'Not saved'}</dd>
+          </dl>
+        ) : <EngineOffline what="workspace settings" />}
+      </section>
+      <section className="hy-eng__card" aria-labelledby="hy-set-r">
+        <h2 id="hy-set-r">Review rules</h2>
+        <dl>
+          <dt>Officer decision</dt><dd>Required on every finding before it can enter the letter.</dd>
+          <dt>Locking</dt><dd>Accepted findings are locked. Unlocking needs a reason and is kept in the history.</dd>
+          <dt>Notes</dt><dd>Required for Not applicable and Disagree.</dd>
+          <dt>Sources</dt><dd>Assistant statements without a source page are marked Unverified and never counted.</dd>
+          <dt>Data</dt><dd>Reports, findings and decisions stay on this device.</dd>
+        </dl>
+      </section>
+    </section>
   );
 }

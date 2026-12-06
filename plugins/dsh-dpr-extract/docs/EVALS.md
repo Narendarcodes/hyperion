@@ -155,3 +155,43 @@ Docs/sec and chunks/sec for EmbeddingGemma 2 fp32 on the demo laptop and GPU hos
 
 ## 6. Release gate (A9)
 Blocking: **lineage contract (ARCHITECTURE §12a): 100% of findings resolve to source document, revision, page, extracted value, rule (id+version) and standards clause or the internal-consistency marker**; auto-accepted-but-wrong = 0; seeded validation fixtures 100%/0 FP; 6/6 known issues; scope leakage 0; edition separation 0; citation validity 100%; applicability safety gate 0; hallucinated clause rate 0; lineage 100%; VRAM release 20/20 (if live GPU runs are claimed). Everything else is reported, not blocking. Every run records commit SHA, input SHA-256s, model ids, date (IST) and the "candidate gold" label where applicable.
+
+## 7. Live run results, 2026-12-06 (mode=live)
+
+Run: Kaggle 2x T4, Qwen2.5-VL-7B-Instruct fp16 (rev cc594898) + Docling 2.156.0 + PyMuPDF text layer; embeddings EmbeddingGemma-300m (768-d, unsloth mirror rev bfa3c846) on Colab T4. 592 pages, 254 facts, 139 drawings, 177 VLM calls, 7309 s. Imported with `import-live`, gate PASS, 0 lineage violations. Code: `feat/dpr-extract` a50e1203 and later.
+
+### 7.1 Reference set and its standing
+- **Reference = AI first-pass review** (pkg/02_review_results): a frontier multimodal model (named by the owner as "Fable") read the page images directly, with no OCR/LLM output used as truth. 20 pages, 473 key facts, 1,253 full-table cells. TCS transcriptions were self-validated by arithmetic (Length = To - From on all 126 rows, chainage continuous 116+670 to 172+900, 56,230 m).
+- Status: **exploratory, not gold.** The LLM is not the sole judge: every number below is also checked by deterministic rules (text-layer presence, arithmetic, cross-document rules). Human review (section 7.5) upgrades it to gold.
+
+### 7.2 Methodology (hybrid = three independent checks)
+1. **Field accuracy vs reference** (`sidecar/scripts/eval_live_accuracy.py`): each live value is normalised (case, spaces, commas, numeric form) and compared with the reference value for the same fact code or TCS cell. Verdicts: correct / wrong / missing.
+2. **Text-layer verification** (pipeline `verified` flag): the extracted value must appear in the PDF text layer of the cited page. Catches hallucinated values, not right-value-wrong-field errors.
+3. **Arithmetic self-consistency** (no reference needed): TCS Length = To - From, and each row starts where the previous one ends.
+
+Metrics: precision = correct / extracted; recall = extracted / reference facts; accuracy = correct / reference facts.
+
+### 7.3 Results
+| Check | Scope | Result |
+|---|---|---|
+| Scalar facts vs reference | 16 facts (traffic + pavement VDF, LDF, count locations) | 13 correct, 1 wrong, 2 missing: **precision 92.9%, recall 87.5%, accuracy 81.2%** |
+| TCS Schedule cells vs reference | 126 rows x 4 cells = 504 | **504/504 correct (100%)** |
+| All field checks | 520 | precision 99.8%, recall 99.6%, accuracy 99.4% |
+| Text-layer verification | 254 facts | **253/254 (99.6%)** found on the cited page |
+| TCS arithmetic | 126 rows | Length = To - From 126/126; chainage continuous 125/125 links |
+
+Known extraction gaps (fix or flag before demo): `traffic.vdf.3axle` missing; `pavement.count_location.axle_load` missing; `pavement.count_location.msa` holds a numeric MSA value (wrong field, passes text-layer check because the number is on that page). Structure row lists (Schedule A, Main Report, Schedule B) were not extracted as rows, only summary counts.
+
+Context, Phase A OCR benchmark on the same reference (section 3): best non-generative baseline 95.6% key-fact accuracy; best single VLM (ovis) 84.4%; on TCS pages all engines 100%. The live hybrid keeps the baseline's coverage and adds VLM structure on tables.
+
+### 7.4 Findings quality (validate, 41 findings)
+Passed 9, Failed 28, Inconclusive 4 (Not evaluated 9 rule slots). Auto-triage of the 28 Failed (not human-verified): **12 likely real DPR issues** (VDF LCV/Bus swap between Traffic p134 and Pavement p15; 5 structure-count disagreements; 5 TCS-vs-Schedule B 6.1/5.4 mismatches) and **16 likely extraction gaps** (summary count with 0 rows listed, empty total, unparseable chainage, MSA wrong field). Proposed: show "0 rows listed" as Inconclusive when the VLM extracted no rows (owner decision pending).
+
+### 7.5 Human review (gold upgrade)
+Files (private, never git): `data-private/human_review/human_review.csv` (40 field rows: all 16 scalars + 24 random TCS cells, seed 7) and `findings_review.csv` (41 findings with auto-triage). Reviewer fills `human_verdict`, note, name, date. Rerun `eval_live_accuracy.py`; it applies `human_review.csv` overrides and reports `human_overrides_applied`. Once every row is reviewed, the reference is labelled **candidate gold (human-confirmed)**. See docs/HUMAN-REVIEW.md.
+
+### 7.6 Reproduce
+```
+HYP_DATA=/workspace/hyp-live/data-private python3 sidecar/scripts/eval_live_accuracy.py
+```
+Writes `eval/accuracy_summary.json` and `eval/accuracy_detail.csv` under HYP_DATA (private). Prints aggregates only.

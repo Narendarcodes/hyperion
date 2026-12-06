@@ -127,7 +127,7 @@ export function CorridorTimeline({corridor, placed, bounds, km, onKm, onOpen, se
           <button type="button" onClick={() => setView(centreOn(km, 3, bounds))} title="3 km around the playhead">3 km</button>
         </div>
         <span className="hy-tl__span" aria-live="polite">Showing {fmt(view.lo)} to {fmt(view.hi)} · {spanLabel(view)}</span>
-        {!compact ? <span className="hy-tl__help">Ctrl + scroll to zoom · drag tracks to pan · drag the ruler to move the playhead</span> : null}
+        {!compact ? <span className="hy-tl__help">Ctrl + scroll to zoom · drag tracks to pan · drag the blue handle or the ruler to move the playhead</span> : null}
       </div>
 
       <div className="hy-tl__mini" ref={mini} onPointerDown={miniDown} onPointerMove={miniMove} onPointerUp={() => { drag.current = null; }}
@@ -194,7 +194,17 @@ export function CorridorTimeline({corridor, placed, bounds, km, onKm, onOpen, se
             </div>
           ) : null}
         </div>
-        {playheadIn ? <div className="hy-tl__head" style={{left: `calc(var(--tl-lab) + (100% - var(--tl-lab) - 16px) * ${pct(km) / 100})`}} aria-hidden="true"><span>Km {fmt(km)}</span></div> : null}
+        {playheadIn ? (
+          <div className="hy-tl__head" style={{left: `calc(var(--tl-lab) + (100% - var(--tl-lab) - 16px) * ${pct(km) / 100})`}}>
+            <span className="hy-tl__knob" title="Drag the playhead" aria-hidden="true"
+              onPointerDown={e => { e.stopPropagation(); (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); drag.current = {x: e.clientX, view, moved: false, mode: 'scrub'}; }}
+              onPointerMove={move} onPointerUp={() => { drag.current = null; }} />
+            <span className="hy-tl__flag" aria-hidden="true">Km {fmt(km)}</span>
+          </div>
+        ) : (
+          <button type="button" className="hy-tl__off" data-side={km < view.lo ? 'left' : 'right'} onClick={() => setView(v => centreOn(km, v.hi - v.lo, bounds))}
+            title="Bring the playhead into view">{km < view.lo ? '◀ ' : ''}Playhead at Km {fmt(km)}{km > view.hi ? ' ▶' : ''}</button>
+        )}
       </div>
     </div>
   );

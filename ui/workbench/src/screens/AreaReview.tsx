@@ -58,7 +58,7 @@ export function AreaReview({snapshot, corridorOverride}: {snapshot: Snapshot | n
 
   if (selFinding && snapshot) {
     return <FindingDecision findings={snapshot.findings} finding={selFinding} entries={saved.get(selFinding.id)} status={review.status}
-      reviewer={review.reviewer} save={review.save} onBack={() => setOpen(null)} />;
+      reviewer={review.reviewer} save={review.save} onBack={() => setOpen(null)} onOpenFinding={setOpen} />;
   }
 
   return (

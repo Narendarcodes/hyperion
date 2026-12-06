@@ -12,6 +12,8 @@ import {DECISION_OPTIONS, auditTrail, currentState, decisionLabel, fmtIST, paneS
 import type {SaveResult, SidecarStatus} from '../review/useReviewLog';
 import {Icon, StatusMark} from '../review/StatusMark';
 import '../review/w4.css';
+import '../review/w8.css';
+import {CorridorDock} from '../corridor/CorridorDock';
 
 type Props = {
   findings: SnapshotFinding[];
@@ -21,9 +23,11 @@ type Props = {
   reviewer: string | null;
   save: (f: SnapshotFinding, d: LogDecision, note: string, observation: string) => Promise<SaveResult>;
   onBack: () => void;
+  /** Open another finding (from the corridor drawer). */
+  onOpenFinding?: (id: string) => void;
 };
 
-export function FindingDecision({findings, finding: f, entries, status, reviewer, save, onBack}: Props) {
+export function FindingDecision({findings, finding: f, entries, status, reviewer, save, onBack, onOpenFinding}: Props) {
   const state = currentState(entries);
   const [observation, setObservation] = useState(state.observation ?? f.message);
   const [note, setNote] = useState('');
@@ -143,6 +147,7 @@ export function FindingDecision({findings, finding: f, entries, status, reviewer
           {!entries?.length ? <li data-kind="Officer"><span className="hy-w4-trail__kind">Officer</span><span className="hy-w4-trail__what">Decision required</span></li> : null}
         </ol>
       </section>
+      <CorridorDock findings={findings} finding={f} onOpen={onOpenFinding} />
     </article>
   );
 }
